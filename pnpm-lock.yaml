@@ -171,10 +171,10 @@ importers:
         version: 21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3)
       '@fohte/eslint-config':
         specifier: 0.5.3
-        version: 0.5.3(9b1d48118d954658122c9b55ed8474fc)
+        version: 0.5.3(ceebf0c63235cac9b731806c612eefdf)
       '@ninoseki/eslint-plugin-neverthrow':
-        specifier: 0.3.2
-        version: 0.3.2(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: 0.4.0
+        version: 0.4.0(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -2637,8 +2637,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@ninoseki/eslint-plugin-neverthrow@0.3.2':
-    resolution: {integrity: sha512-CtN6Ys/03EEkREOtcdRsCMWLuSUAqvUQ1NvriMgec3pWN+M0UEAq3z3Yjrv1xv7/BcMEsjXvHy0mPdHzvNVBLA==}
+  '@ninoseki/eslint-plugin-neverthrow@0.4.0':
+    resolution: {integrity: sha512-2RoeIpC6NGr4YSAjD2Qn/8s1v27Y6bNQ9IGVmtnQv7LlGEgaxxam/RozDSjQCoEa1eVNQ4x9mK+LJBht445m3A==}
     engines: {node: '>=24'}
     peerDependencies:
       '@typescript-eslint/parser': '>=8.0.0'
@@ -11619,7 +11619,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fohte/eslint-config@0.5.3(9b1d48118d954658122c9b55ed8474fc)':
+  '@fohte/eslint-config@0.5.3(ceebf0c63235cac9b731806c612eefdf)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.7.2(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
       '@eslint/eslintrc': 3.3.6(supports-color@10.2.2)
@@ -11632,7 +11632,7 @@ snapshots:
       eslint-plugin-simple-import-sort: 13.0.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
       neverthrow: 8.2.0
     optionalDependencies:
-      '@ninoseki/eslint-plugin-neverthrow': 0.3.2(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      '@ninoseki/eslint-plugin-neverthrow': 0.4.0(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@shadcn/lint': 0.2.5(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-tailwindcss: 4.4.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tailwindcss@4.3.5)(typescript@6.0.3)
       typescript: 6.0.3
@@ -12319,7 +12319,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.3
     optional: true
 
-  '@ninoseki/eslint-plugin-neverthrow@0.3.2(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
+  '@ninoseki/eslint-plugin-neverthrow@0.4.0(@typescript-eslint/parser@8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@typescript-eslint/parser': 8.66.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/utils': 8.70.0(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
