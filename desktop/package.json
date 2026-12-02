@@ -18,7 +18,7 @@
     "test:unit": "vitest run"
   },
   "devDependencies": {
-    "electron": "44.11.5",
+    "electron": "44.11.6",
     "electron-builder": "26.18.0",
     "neverthrow": "8.2.0",
     "tsup": "8.5.1"
