@@ -27,6 +27,11 @@ export const tasksDeleteApp = new Hono().delete(
     const { providerSessionIds, reparentedChildIds } = await db.transaction(
       async (tx) => {
         await lockTaskRelationWrites(tx)
+        await tx
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(eq(tasks.id, id))
+          .for('update')
         // Reparent children to the deleted task's parent (or top-level if
         // none) before deleting, so the tree structure above the deleted task
         // is preserved. The parent is re-read from the row here rather than
@@ -53,6 +58,7 @@ export const tasksDeleteApp = new Hono().delete(
             eq(taskAgentSessions.agentSessionId, agentSessions.id),
           )
           .where(eq(taskAgentSessions.taskId, id))
+          .orderBy(agentSessions.provider, agentSessions.sessionId)
 
         await tx.delete(tasks).where(eq(tasks.id, id))
 

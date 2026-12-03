@@ -5165,23 +5165,31 @@ describe('tasks CRUD API', () => {
 
     it('publishes linked agent sessions when deleting a task', async () => {
       const task = await createTask('Task with an agent session')
-      const sessionRes = await app.request('/api/agent-sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: 'claude_code',
-          sessionId: 'task-delete-session',
-          cwd: '/tmp/example',
-          label: null,
-          lastMessage: null,
-        }),
-      })
-      const session = await jsonBody<{ id: string }>(sessionRes)
-      await app.request(`/api/tasks/${task.id}/agent-sessions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agentSessionId: session.id }),
-      })
+      const createSession = async (provider: 'claude_code' | 'codex') => {
+        const response = await app.request('/api/agent-sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider,
+            sessionId: 'shared-session',
+            cwd: '/tmp/example',
+            label: null,
+            lastMessage: null,
+          }),
+        })
+        return jsonBody<{ id: string }>(response)
+      }
+      const sessions = await Promise.all([
+        createSession('claude_code'),
+        createSession('codex'),
+      ])
+      for (const session of sessions) {
+        await app.request(`/api/tasks/${task.id}/agent-sessions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agentSessionId: session.id }),
+        })
+      }
 
       const events: ChangeEvent[] = []
       stopWatchingChanges = subscribeToChangeEvents((event) =>
@@ -5201,7 +5209,8 @@ describe('tasks CRUD API', () => {
             origin: null,
             taskIds: [task.id],
             providerSessionIds: [
-              { provider: 'claude_code', sessionId: 'task-delete-session' },
+              { provider: 'claude_code', sessionId: 'shared-session' },
+              { provider: 'codex', sessionId: 'shared-session' },
             ],
           },
         ],
