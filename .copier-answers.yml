@@ -7,7 +7,7 @@ monorepo_node_workspace: true
 pr_title_check: false
 project_name: tq
 repo_id: '1183869860'
-repo_language: ja
+repo_language: en
 subpackages:
 -   name: web
     spa: true
