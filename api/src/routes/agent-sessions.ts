@@ -8,7 +8,10 @@ import type { DbTransaction } from '#db/connection'
 import { db } from '#db/connection'
 import { agentSessions, taskAgentSessions, tasks } from '#db/schema'
 import { getAgentSessionActiveCriteria } from '#lib/agent-session-activity'
-import { setChangeEventTaskIds } from '#lib/change-events'
+import {
+  setChangeEventProviderSessionIds,
+  setChangeEventTaskIds,
+} from '#lib/change-events'
 import type { AgentProvider } from '#schemas/agent-session'
 import {
   agentProviderSchema,
@@ -199,7 +202,10 @@ export const agentSessionsApp = new Hono()
     const pruneResult = await ResultAsync.fromPromise(
       db.transaction(async (tx) => {
         const staleSessions = await tx
-          .select({ id: agentSessions.id })
+          .select({
+            id: agentSessions.id,
+            sessionId: agentSessions.sessionId,
+          })
           .from(agentSessions)
           .where(
             lt(
@@ -209,7 +215,9 @@ export const agentSessionsApp = new Hono()
           )
           .for('update')
         const staleSessionIds = staleSessions.map(({ id }) => id)
-        if (staleSessionIds.length === 0) return []
+        if (staleSessionIds.length === 0) {
+          return { taskIds: [], providerSessionIds: [] }
+        }
 
         const taskIds = (
           await tx
@@ -222,7 +230,10 @@ export const agentSessionsApp = new Hono()
           .delete(agentSessions)
           .where(inArray(agentSessions.id, staleSessionIds))
 
-        return taskIds
+        return {
+          taskIds,
+          providerSessionIds: staleSessions.map(({ sessionId }) => sessionId),
+        }
       }),
       (error) => error,
     )
@@ -234,10 +245,15 @@ export const agentSessionsApp = new Hono()
     }
 
     const taskIds = new Set(upserted.taskIds)
+    const providerSessionIds = new Set([upserted.session.sessionId])
     if (pruneResult.isOk()) {
-      for (const taskId of pruneResult.value) taskIds.add(taskId)
+      for (const taskId of pruneResult.value.taskIds) taskIds.add(taskId)
+      for (const sessionId of pruneResult.value.providerSessionIds) {
+        providerSessionIds.add(sessionId)
+      }
     }
     setChangeEventTaskIds(c, [...taskIds].sort())
+    setChangeEventProviderSessionIds(c, [...providerSessionIds].sort())
 
     return c.json(agentSessionToResponse(upserted.session), 200)
   })
@@ -350,6 +366,7 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
+    setChangeEventProviderSessionIds(c, [session.sessionId])
     return c.json(agentSessionToResponse(session), 200)
   })
   // Resolves tq's internal id from the (provider, session_id) pair a hook
@@ -386,7 +403,7 @@ export const agentSessionsApp = new Hono()
 
     const deleted = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: agentSessions.id })
+        .select({ id: agentSessions.id, sessionId: agentSessions.sessionId })
         .from(agentSessions)
         .where(
           and(
@@ -403,14 +420,15 @@ export const agentSessionsApp = new Hono()
         .where(eq(agentSessions.id, existing.id))
         .returning()
 
-      return rows.length > 0 ? taskIds : null
+      return rows.length > 0 ? { taskIds, sessionId: existing.sessionId } : null
     })
 
     if (deleted == null) {
       return c.json({ error: 'Agent session not found' }, 404)
     }
 
-    setChangeEventTaskIds(c, deleted)
+    setChangeEventTaskIds(c, deleted.taskIds)
+    setChangeEventProviderSessionIds(c, [deleted.sessionId])
     return c.body(null, 204)
   })
   .post('/by-session/:provider/:sessionId/archive', async (c) => {
@@ -443,6 +461,7 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
+    setChangeEventProviderSessionIds(c, [session.sessionId])
     return c.json(agentSessionToResponse(session), 200)
   })
   .get('/:id/tasks', async (c) => {

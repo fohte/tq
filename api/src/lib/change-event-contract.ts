@@ -28,6 +28,7 @@ export interface ChangeEvent {
   id: string | null
   origin: string | null
   taskIds: string[] | null
+  providerSessionIds?: string[]
 }
 
 const changeResourceSet: ReadonlySet<string> = new Set(CHANGE_RESOURCES)

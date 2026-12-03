@@ -620,6 +620,7 @@ describe('agent sessions API', () => {
             id: null,
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: ['fresh-session', 'stale-session'],
           },
         ],
       })
@@ -1591,6 +1592,7 @@ describe('agent sessions API', () => {
           id: null,
           origin: null,
           taskIds: [task.id],
+          providerSessionIds: ['child-session'],
         },
       ])
     })
@@ -1612,6 +1614,7 @@ describe('agent sessions API', () => {
           id: null,
           origin: null,
           taskIds: [],
+          providerSessionIds: ['unlinked-session'],
         },
       ])
     })
@@ -1638,6 +1641,7 @@ describe('agent sessions API', () => {
           id: session.id,
           origin: null,
           taskIds: [firstTask.id, secondTask.id].sort(),
+          providerSessionIds: ['session-1'],
         },
       ])
     })
@@ -1669,6 +1673,7 @@ describe('agent sessions API', () => {
             id: 'claude_code',
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: ['session-1'],
           },
         ],
       })
@@ -1698,6 +1703,7 @@ describe('agent sessions API', () => {
             id: 'claude_code',
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: ['session-1'],
           },
         ],
       })

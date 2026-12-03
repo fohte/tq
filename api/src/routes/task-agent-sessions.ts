@@ -4,7 +4,10 @@ import { Hono } from 'hono'
 
 import { db } from '#db/connection'
 import { agentSessions, taskAgentSessions } from '#db/schema'
-import { setChangeEventTaskIds } from '#lib/change-events'
+import {
+  setChangeEventProviderSessionIds,
+  setChangeEventTaskIds,
+} from '#lib/change-events'
 import { agentSessionToResponse } from '#routes/agent-sessions'
 import { findTaskByIdOrNumber, type TaskEnv } from '#routes/tasks/shared'
 import { linkAgentSessionSchema } from '#schemas/task-agent-session'
@@ -62,6 +65,7 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
       .returning()
 
     setChangeEventTaskIds(c, [taskId])
+    setChangeEventProviderSessionIds(c, [session.sessionId])
     return c.json(
       agentSessionToResponse(session),
       inserted.length > 0 ? 201 : 200,
@@ -70,6 +74,11 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
   .delete('/:agentSessionId', async (c) => {
     const taskId = c.get('task').id
     const agentSessionId = c.req.param('agentSessionId')
+
+    const session = await db.query.agentSessions.findFirst({
+      where: eq(agentSessions.id, agentSessionId),
+      columns: { sessionId: true },
+    })
 
     const deleted = await db
       .delete(taskAgentSessions)
@@ -86,5 +95,8 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
     }
 
     setChangeEventTaskIds(c, [taskId])
+    if (session) {
+      setChangeEventProviderSessionIds(c, [session.sessionId])
+    }
     return c.body(null, 204)
   })
