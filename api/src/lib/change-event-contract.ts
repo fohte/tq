@@ -1,3 +1,5 @@
+import type { AgentProvider } from '#schemas/agent-session'
+
 export const CHANGE_RESOURCES = [
   'task',
   'project',
@@ -23,11 +25,17 @@ export const CHANGE_RESOURCES = [
 
 export type ChangeResource = (typeof CHANGE_RESOURCES)[number]
 
+export interface ProviderSessionId {
+  provider: AgentProvider
+  sessionId: string
+}
+
 export interface ChangeEvent {
   resource: ChangeResource
   id: string | null
   origin: string | null
   taskIds: string[] | null
+  providerSessionIds?: ProviderSessionId[]
 }
 
 const changeResourceSet: ReadonlySet<string> = new Set(CHANGE_RESOURCES)

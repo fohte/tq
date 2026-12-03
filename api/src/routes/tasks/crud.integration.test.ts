@@ -5163,6 +5163,60 @@ describe('tasks CRUD API', () => {
       expect(getRes.status).toBe(404)
     })
 
+    it('publishes linked agent sessions when deleting a task', async () => {
+      const task = await createTask('Task with an agent session')
+      const createSession = async (provider: 'claude_code' | 'codex') => {
+        const response = await app.request('/api/agent-sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider,
+            sessionId: 'shared-session',
+            cwd: '/tmp/example',
+            label: null,
+            lastMessage: null,
+          }),
+        })
+        return jsonBody<{ id: string }>(response)
+      }
+      const sessions = await Promise.all([
+        createSession('claude_code'),
+        createSession('codex'),
+      ])
+      for (const session of sessions) {
+        await app.request(`/api/tasks/${task.id}/agent-sessions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agentSessionId: session.id }),
+        })
+      }
+
+      const events: ChangeEvent[] = []
+      stopWatchingChanges = subscribeToChangeEvents((event) =>
+        events.push(event),
+      )
+      const res = await app.request(`/api/tasks/${task.id}`, {
+        method: 'DELETE',
+      })
+      const snapshot = () => ({ status: res.status, events })
+
+      expect(snapshot()).toEqual({
+        status: 204,
+        events: [
+          {
+            resource: 'task',
+            id: task.id,
+            origin: null,
+            taskIds: [task.id],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: 'shared-session' },
+              { provider: 'codex', sessionId: 'shared-session' },
+            ],
+          },
+        ],
+      })
+    })
+
     it('accepts the task number in place of the UUID', async () => {
       const created = await createTask('Task')
 

@@ -584,7 +584,18 @@ describe('agent sessions API', () => {
         },
         '2030-01-01T00:00:00.000Z',
       )
+      const staleCodex = await upsertSessionAtTime(
+        {
+          provider: 'codex',
+          sessionId: 'stale-session',
+          cwd: '/home/fohte/project',
+          label: null,
+          lastMessage: null,
+        },
+        '2030-01-01T00:00:00.000Z',
+      )
       await postLink(task.id, stale.id)
+      await postLink(task.id, staleCodex.id)
       const events = watchChangeEvents()
 
       // 41 days later, comfortably past the 30-day threshold.
@@ -600,6 +611,9 @@ describe('agent sessions API', () => {
       )
 
       const staleRes = await app.request(`/api/agent-sessions/${stale.id}`)
+      const staleCodexRes = await app.request(
+        `/api/agent-sessions/${staleCodex.id}`,
+      )
       expect(staleRes.status).toBe(404)
 
       const freshRes = await app.request(
@@ -607,12 +621,14 @@ describe('agent sessions API', () => {
       )
       const snapshot = () => ({
         staleStatus: staleRes.status,
+        staleCodexStatus: staleCodexRes.status,
         freshStatus: freshRes.status,
         events,
       })
 
       expect(snapshot()).toEqual({
         staleStatus: 404,
+        staleCodexStatus: 404,
         freshStatus: 200,
         events: [
           {
@@ -620,6 +636,11 @@ describe('agent sessions API', () => {
             id: null,
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: 'fresh-session' },
+              { provider: 'claude_code', sessionId: 'stale-session' },
+              { provider: 'codex', sessionId: 'stale-session' },
+            ],
           },
         ],
       })
@@ -1591,6 +1612,9 @@ describe('agent sessions API', () => {
           id: null,
           origin: null,
           taskIds: [task.id],
+          providerSessionIds: [
+            { provider: 'claude_code', sessionId: 'child-session' },
+          ],
         },
       ])
     })
@@ -1612,6 +1636,9 @@ describe('agent sessions API', () => {
           id: null,
           origin: null,
           taskIds: [],
+          providerSessionIds: [
+            { provider: 'claude_code', sessionId: 'unlinked-session' },
+          ],
         },
       ])
     })
@@ -1638,6 +1665,9 @@ describe('agent sessions API', () => {
           id: session.id,
           origin: null,
           taskIds: [firstTask.id, secondTask.id].sort(),
+          providerSessionIds: [
+            { provider: 'claude_code', sessionId: 'session-1' },
+          ],
         },
       ])
     })
@@ -1669,6 +1699,9 @@ describe('agent sessions API', () => {
             id: 'claude_code',
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: 'session-1' },
+            ],
           },
         ],
       })
@@ -1698,6 +1731,9 @@ describe('agent sessions API', () => {
             id: 'claude_code',
             origin: null,
             taskIds: [task.id],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: 'session-1' },
+            ],
           },
         ],
       })

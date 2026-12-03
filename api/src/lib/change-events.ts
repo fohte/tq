@@ -1,7 +1,11 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { routePath } from 'hono/route'
 
-import type { ChangeEvent, ChangeResource } from '#lib/change-event-contract'
+import type {
+  ChangeEvent,
+  ChangeResource,
+  ProviderSessionId,
+} from '#lib/change-event-contract'
 import type { TaskEnv } from '#routes/tasks/shared'
 
 export type { ChangeEvent } from '#lib/change-event-contract'
@@ -43,6 +47,7 @@ type ChangeEventEnv = {
 declare module 'hono' {
   interface ContextVariableMap {
     changeEventTaskIds?: string[] | null
+    changeEventProviderSessionIds?: ProviderSessionId[]
   }
 }
 
@@ -51,6 +56,13 @@ export function setChangeEventTaskIds(
   taskIds: string[] | null,
 ): void {
   c.set('changeEventTaskIds', taskIds)
+}
+
+export function setChangeEventProviderSessionIds(
+  c: Context,
+  providerSessionIds: ProviderSessionId[],
+): void {
+  c.set('changeEventProviderSessionIds', providerSessionIds)
 }
 
 export function subscribeToChangeEvents(
@@ -127,6 +139,7 @@ export const changeEventMiddleware: MiddlewareHandler<ChangeEventEnv> = async (
 
   const id = idFromRoute(routePattern, resource, c)
   const configuredTaskIds = c.get('changeEventTaskIds')
+  const providerSessionIds = c.get('changeEventProviderSessionIds')
   publishChangeEvent({
     resource,
     id,
@@ -137,5 +150,6 @@ export const changeEventMiddleware: MiddlewareHandler<ChangeEventEnv> = async (
           ? [id]
           : null
         : configuredTaskIds,
+    ...(providerSessionIds === undefined ? {} : { providerSessionIds }),
   })
 }

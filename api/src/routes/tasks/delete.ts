@@ -2,8 +2,11 @@ import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 
 import { db } from '#db/connection'
-import { tasks } from '#db/schema'
-import { setChangeEventTaskIds } from '#lib/change-events'
+import { agentSessions, taskAgentSessions, tasks } from '#db/schema'
+import {
+  setChangeEventProviderSessionIds,
+  setChangeEventTaskIds,
+} from '#lib/change-events'
 import {
   getTaskChangeEventIds,
   getTaskChecklistOwnerIds,
@@ -21,32 +24,60 @@ export const tasksDeleteApp = new Hono().delete(
     const relatedTaskIdsBefore = await getTaskChangeEventIds([id])
     const checklistOwnerIds = await getTaskChecklistOwnerIds(id)
 
-    const reparentedChildIds = await db.transaction(async (tx) => {
-      await lockTaskRelationWrites(tx)
-      // Reparent children to the deleted task's parent (or top-level if
-      // none) before deleting, so the tree structure above the deleted task
-      // is preserved. The parent is re-read from the row here rather than
-      // taken from `existing` so a concurrent delete of an ancestor (which
-      // takes the same row lock via its own reparent update) can't leave
-      // this pointing at an already-deleted parent.
-      const reparentedChildren = await tx
-        .update(tasks)
-        .set({
-          parentId: sql`(select ${tasks.parentId} from ${tasks} where ${tasks.id} = ${id})`,
-          updatedAt: new Date(),
-        })
-        .where(eq(tasks.parentId, id))
-        .returning({ id: tasks.id })
+    const { providerSessionIds, reparentedChildIds } = await db.transaction(
+      async (tx) => {
+        await lockTaskRelationWrites(tx)
+        await tx
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(eq(tasks.id, id))
+          .for('update')
+        // Reparent children to the deleted task's parent (or top-level if
+        // none) before deleting, so the tree structure above the deleted task
+        // is preserved. The parent is re-read from the row here rather than
+        // taken from `existing` so a concurrent delete of an ancestor (which
+        // takes the same row lock via its own reparent update) can't leave
+        // this pointing at an already-deleted parent.
+        const reparentedChildren = await tx
+          .update(tasks)
+          .set({
+            parentId: sql`(select ${tasks.parentId} from ${tasks} where ${tasks.id} = ${id})`,
+            updatedAt: new Date(),
+          })
+          .where(eq(tasks.parentId, id))
+          .returning({ id: tasks.id })
 
-      await tx.delete(tasks).where(eq(tasks.id, id))
+        const providerSessionIds = await tx
+          .select({
+            provider: agentSessions.provider,
+            sessionId: agentSessions.sessionId,
+          })
+          .from(taskAgentSessions)
+          .innerJoin(
+            agentSessions,
+            eq(taskAgentSessions.agentSessionId, agentSessions.id),
+          )
+          .where(eq(taskAgentSessions.taskId, id))
+          .orderBy(agentSessions.provider, agentSessions.sessionId)
 
-      // Clean up orphaned recurrence rule
-      if (existing.recurrenceRuleId != null) {
-        await deleteRecurrenceRuleIfUnreferenced(tx, existing.recurrenceRuleId)
-      }
+        await tx.delete(tasks).where(eq(tasks.id, id))
 
-      return reparentedChildren.map(({ id: childId }) => childId)
-    })
+        // Clean up orphaned recurrence rule
+        if (existing.recurrenceRuleId != null) {
+          await deleteRecurrenceRuleIfUnreferenced(
+            tx,
+            existing.recurrenceRuleId,
+          )
+        }
+
+        return {
+          providerSessionIds,
+          reparentedChildIds: reparentedChildren.map(
+            ({ id: childId }) => childId,
+          ),
+        }
+      },
+    )
 
     const affectedTaskIdsAfter = await getTaskChangeEventIds([
       ...(existing.parentId == null ? [] : [existing.parentId]),
@@ -59,6 +90,9 @@ export const tasksDeleteApp = new Hono().delete(
         ...affectedTaskIdsAfter,
       ]),
     ])
+    if (providerSessionIds.length > 0) {
+      setChangeEventProviderSessionIds(c, providerSessionIds)
+    }
 
     return c.body(null, 204)
   },

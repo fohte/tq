@@ -4,14 +4,23 @@ import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { ResultAsync } from 'neverthrow'
 
-import type { DbTransaction } from '#db/connection'
 import { db } from '#db/connection'
 import { agentSessions, taskAgentSessions, tasks } from '#db/schema'
 import { getAgentSessionActiveCriteria } from '#lib/agent-session-activity'
-import { setChangeEventTaskIds } from '#lib/change-events'
-import type { AgentProvider } from '#schemas/agent-session'
 import {
-  agentProviderSchema,
+  setChangeEventProviderSessionIds,
+  setChangeEventTaskIds,
+} from '#lib/change-events'
+import {
+  agentSessionSummaryColumns,
+  agentSessionSummaryToResponse,
+  agentSessionToResponse,
+  findAgentSessionBySessionId,
+  listTaskIdsForSession,
+  parseAgentProvider,
+  STALE_SESSION_MAX_AGE_MS,
+} from '#routes/agent-session-shared'
+import {
   listAgentSessionsByTaskQuerySchema,
   listAgentSessionsQuerySchema,
   updateAgentSessionSchema,
@@ -19,87 +28,7 @@ import {
 } from '#schemas/agent-session'
 import { taskSummaryColumns } from '#services/task-links'
 
-// Claude Code's own `cleanupPeriodDays` setting (default 30 days) already
-// deletes the transcript a session would resume from, so a row idle past
-// this age can never be resumed regardless of what tq does with it:
-// https://code.claude.com/docs/en/settings-reference#cleanupperioddays
-const STALE_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
-
-function parseAgentProvider(value: string): AgentProvider | undefined {
-  const parsed = agentProviderSchema.safeParse(value)
-  return parsed.success ? parsed.data : undefined
-}
-
-function findAgentSessionBySessionId(
-  tx: DbTransaction,
-  provider: AgentProvider,
-  sessionId: string,
-) {
-  return tx.query.agentSessions.findFirst({
-    where: and(
-      eq(agentSessions.provider, provider),
-      eq(agentSessions.sessionId, sessionId),
-    ),
-  })
-}
-
-async function listTaskIdsForSession(
-  tx: DbTransaction,
-  agentSessionId: string,
-): Promise<string[]> {
-  const links = await tx
-    .select({ taskId: taskAgentSessions.taskId })
-    .from(taskAgentSessions)
-    .where(eq(taskAgentSessions.agentSessionId, agentSessionId))
-
-  return links.map(({ taskId }) => taskId).sort()
-}
-
-export function agentSessionToResponse(
-  session: typeof agentSessions.$inferSelect,
-) {
-  return {
-    ...agentSessionSummaryToResponse(session),
-    lastMessage: session.lastMessage,
-  }
-}
-
-const agentSessionSummaryColumns = {
-  id: agentSessions.id,
-  provider: agentSessions.provider,
-  sessionId: agentSessions.sessionId,
-  parentSessionId: agentSessions.parentSessionId,
-  context: agentSessions.context,
-  cwd: agentSessions.cwd,
-  label: agentSessions.label,
-  customLabel: agentSessions.customLabel,
-  startedAt: agentSessions.startedAt,
-  lastActiveAt: agentSessions.lastActiveAt,
-  endedAt: agentSessions.endedAt,
-  archivedAt: agentSessions.archivedAt,
-}
-
-type AgentSessionSummary = Pick<
-  typeof agentSessions.$inferSelect,
-  keyof typeof agentSessionSummaryColumns
->
-
-function agentSessionSummaryToResponse(session: AgentSessionSummary) {
-  return {
-    id: session.id,
-    provider: session.provider,
-    sessionId: session.sessionId,
-    parentSessionId: session.parentSessionId,
-    context: session.context,
-    cwd: session.cwd,
-    label: session.label,
-    customLabel: session.customLabel,
-    startedAt: session.startedAt.toISOString(),
-    lastActiveAt: session.lastActiveAt.toISOString(),
-    endedAt: session.endedAt?.toISOString() ?? null,
-    archivedAt: session.archivedAt?.toISOString() ?? null,
-  }
-}
+export { agentSessionToResponse } from '#routes/agent-session-shared'
 
 export const agentSessionsApp = new Hono()
   .post('/', zValidator('json', upsertAgentSessionSchema), async (c) => {
@@ -199,7 +128,11 @@ export const agentSessionsApp = new Hono()
     const pruneResult = await ResultAsync.fromPromise(
       db.transaction(async (tx) => {
         const staleSessions = await tx
-          .select({ id: agentSessions.id })
+          .select({
+            id: agentSessions.id,
+            provider: agentSessions.provider,
+            sessionId: agentSessions.sessionId,
+          })
           .from(agentSessions)
           .where(
             lt(
@@ -209,7 +142,9 @@ export const agentSessionsApp = new Hono()
           )
           .for('update')
         const staleSessionIds = staleSessions.map(({ id }) => id)
-        if (staleSessionIds.length === 0) return []
+        if (staleSessionIds.length === 0) {
+          return { taskIds: [], providerSessionIds: [] }
+        }
 
         const taskIds = (
           await tx
@@ -222,7 +157,13 @@ export const agentSessionsApp = new Hono()
           .delete(agentSessions)
           .where(inArray(agentSessions.id, staleSessionIds))
 
-        return taskIds
+        return {
+          taskIds,
+          providerSessionIds: staleSessions.map(({ provider, sessionId }) => ({
+            provider,
+            sessionId,
+          })),
+        }
       }),
       (error) => error,
     )
@@ -234,10 +175,25 @@ export const agentSessionsApp = new Hono()
     }
 
     const taskIds = new Set(upserted.taskIds)
+    const providerSessionIds = [
+      {
+        provider: upserted.session.provider,
+        sessionId: upserted.session.sessionId,
+      },
+    ]
     if (pruneResult.isOk()) {
-      for (const taskId of pruneResult.value) taskIds.add(taskId)
+      for (const taskId of pruneResult.value.taskIds) taskIds.add(taskId)
+      providerSessionIds.push(...pruneResult.value.providerSessionIds)
     }
     setChangeEventTaskIds(c, [...taskIds].sort())
+    setChangeEventProviderSessionIds(
+      c,
+      providerSessionIds.sort((left, right) =>
+        left.provider === right.provider
+          ? left.sessionId.localeCompare(right.sessionId)
+          : left.provider.localeCompare(right.provider),
+      ),
+    )
 
     return c.json(agentSessionToResponse(upserted.session), 200)
   })
@@ -350,6 +306,9 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
+    setChangeEventProviderSessionIds(c, [
+      { provider: session.provider, sessionId: session.sessionId },
+    ])
     return c.json(agentSessionToResponse(session), 200)
   })
   // Resolves tq's internal id from the (provider, session_id) pair a hook
@@ -386,7 +345,11 @@ export const agentSessionsApp = new Hono()
 
     const deleted = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: agentSessions.id })
+        .select({
+          id: agentSessions.id,
+          provider: agentSessions.provider,
+          sessionId: agentSessions.sessionId,
+        })
         .from(agentSessions)
         .where(
           and(
@@ -403,14 +366,23 @@ export const agentSessionsApp = new Hono()
         .where(eq(agentSessions.id, existing.id))
         .returning()
 
-      return rows.length > 0 ? taskIds : null
+      return rows.length > 0
+        ? {
+            taskIds,
+            providerSessionId: {
+              provider: existing.provider,
+              sessionId: existing.sessionId,
+            },
+          }
+        : null
     })
 
     if (deleted == null) {
       return c.json({ error: 'Agent session not found' }, 404)
     }
 
-    setChangeEventTaskIds(c, deleted)
+    setChangeEventTaskIds(c, deleted.taskIds)
+    setChangeEventProviderSessionIds(c, [deleted.providerSessionId])
     return c.body(null, 204)
   })
   .post('/by-session/:provider/:sessionId/archive', async (c) => {
@@ -443,6 +415,9 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
+    setChangeEventProviderSessionIds(c, [
+      { provider: session.provider, sessionId: session.sessionId },
+    ])
     return c.json(agentSessionToResponse(session), 200)
   })
   .get('/:id/tasks', async (c) => {
