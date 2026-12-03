@@ -204,6 +204,7 @@ export const agentSessionsApp = new Hono()
         const staleSessions = await tx
           .select({
             id: agentSessions.id,
+            provider: agentSessions.provider,
             sessionId: agentSessions.sessionId,
           })
           .from(agentSessions)
@@ -232,7 +233,10 @@ export const agentSessionsApp = new Hono()
 
         return {
           taskIds,
-          providerSessionIds: staleSessions.map(({ sessionId }) => sessionId),
+          providerSessionIds: staleSessions.map(({ provider, sessionId }) => ({
+            provider,
+            sessionId,
+          })),
         }
       }),
       (error) => error,
@@ -245,15 +249,36 @@ export const agentSessionsApp = new Hono()
     }
 
     const taskIds = new Set(upserted.taskIds)
-    const providerSessionIds = new Set([upserted.session.sessionId])
+    const providerSessionIds = new Map([
+      [
+        JSON.stringify([upserted.session.provider, upserted.session.sessionId]),
+        {
+          provider: upserted.session.provider,
+          sessionId: upserted.session.sessionId,
+        },
+      ],
+    ])
     if (pruneResult.isOk()) {
       for (const taskId of pruneResult.value.taskIds) taskIds.add(taskId)
-      for (const sessionId of pruneResult.value.providerSessionIds) {
-        providerSessionIds.add(sessionId)
+      for (const providerSessionId of pruneResult.value.providerSessionIds) {
+        providerSessionIds.set(
+          JSON.stringify([
+            providerSessionId.provider,
+            providerSessionId.sessionId,
+          ]),
+          providerSessionId,
+        )
       }
     }
     setChangeEventTaskIds(c, [...taskIds].sort())
-    setChangeEventProviderSessionIds(c, [...providerSessionIds].sort())
+    setChangeEventProviderSessionIds(
+      c,
+      [...providerSessionIds.values()].sort((left, right) =>
+        left.provider === right.provider
+          ? left.sessionId.localeCompare(right.sessionId)
+          : left.provider.localeCompare(right.provider),
+      ),
+    )
 
     return c.json(agentSessionToResponse(upserted.session), 200)
   })
@@ -366,7 +391,9 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
-    setChangeEventProviderSessionIds(c, [session.sessionId])
+    setChangeEventProviderSessionIds(c, [
+      { provider: session.provider, sessionId: session.sessionId },
+    ])
     return c.json(agentSessionToResponse(session), 200)
   })
   // Resolves tq's internal id from the (provider, session_id) pair a hook
@@ -403,7 +430,11 @@ export const agentSessionsApp = new Hono()
 
     const deleted = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: agentSessions.id, sessionId: agentSessions.sessionId })
+        .select({
+          id: agentSessions.id,
+          provider: agentSessions.provider,
+          sessionId: agentSessions.sessionId,
+        })
         .from(agentSessions)
         .where(
           and(
@@ -420,7 +451,15 @@ export const agentSessionsApp = new Hono()
         .where(eq(agentSessions.id, existing.id))
         .returning()
 
-      return rows.length > 0 ? { taskIds, sessionId: existing.sessionId } : null
+      return rows.length > 0
+        ? {
+            taskIds,
+            providerSessionId: {
+              provider: existing.provider,
+              sessionId: existing.sessionId,
+            },
+          }
+        : null
     })
 
     if (deleted == null) {
@@ -428,7 +467,7 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, deleted.taskIds)
-    setChangeEventProviderSessionIds(c, [deleted.sessionId])
+    setChangeEventProviderSessionIds(c, [deleted.providerSessionId])
     return c.body(null, 204)
   })
   .post('/by-session/:provider/:sessionId/archive', async (c) => {
@@ -461,7 +500,9 @@ export const agentSessionsApp = new Hono()
     }
 
     setChangeEventTaskIds(c, taskIds)
-    setChangeEventProviderSessionIds(c, [session.sessionId])
+    setChangeEventProviderSessionIds(c, [
+      { provider: session.provider, sessionId: session.sessionId },
+    ])
     return c.json(agentSessionToResponse(session), 200)
   })
   .get('/:id/tasks', async (c) => {

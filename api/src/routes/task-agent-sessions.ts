@@ -65,7 +65,9 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
       .returning()
 
     setChangeEventTaskIds(c, [taskId])
-    setChangeEventProviderSessionIds(c, [session.sessionId])
+    setChangeEventProviderSessionIds(c, [
+      { provider: session.provider, sessionId: session.sessionId },
+    ])
     return c.json(
       agentSessionToResponse(session),
       inserted.length > 0 ? 201 : 200,
@@ -77,7 +79,7 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
 
     const session = await db.query.agentSessions.findFirst({
       where: eq(agentSessions.id, agentSessionId),
-      columns: { sessionId: true },
+      columns: { provider: true, sessionId: true },
     })
 
     const deleted = await db
@@ -96,7 +98,9 @@ export const taskAgentSessionsApp = new Hono<TaskEnv>()
 
     setChangeEventTaskIds(c, [taskId])
     if (session) {
-      setChangeEventProviderSessionIds(c, [session.sessionId])
+      setChangeEventProviderSessionIds(c, [
+        { provider: session.provider, sessionId: session.sessionId },
+      ])
     }
     return c.body(null, 204)
   })

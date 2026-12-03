@@ -116,7 +116,9 @@ describe('task <-> agent session links API', () => {
             id: task.id,
             origin: null,
             taskIds: [task.id],
-            providerSessionIds: [session.sessionId],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: session.sessionId },
+            ],
           },
         ],
       })
@@ -271,7 +273,9 @@ describe('task <-> agent session links API', () => {
             id: task.id,
             origin: null,
             taskIds: [task.id],
-            providerSessionIds: [session.sessionId],
+            providerSessionIds: [
+              { provider: 'claude_code', sessionId: session.sessionId },
+            ],
           },
         ],
       })

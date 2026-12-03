@@ -23,12 +23,17 @@ export const CHANGE_RESOURCES = [
 
 export type ChangeResource = (typeof CHANGE_RESOURCES)[number]
 
+export interface ProviderSessionId {
+  provider: string
+  sessionId: string
+}
+
 export interface ChangeEvent {
   resource: ChangeResource
   id: string | null
   origin: string | null
   taskIds: string[] | null
-  providerSessionIds?: string[]
+  providerSessionIds?: ProviderSessionId[]
 }
 
 const changeResourceSet: ReadonlySet<string> = new Set(CHANGE_RESOURCES)
