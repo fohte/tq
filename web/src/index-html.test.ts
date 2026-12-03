@@ -21,13 +21,15 @@ function extractLinkHrefs(html: string, rel: string): string[] {
   ).filter((href): href is string => href !== undefined)
 }
 
-function readIndexHtmlHead() {
+function readIndexHtmlMetadata() {
   const html = fs.readFileSync(
     path.resolve(dirname, '..', 'index.html'),
     'utf-8',
   )
 
   return {
+    documentLanguage: html.match(/<html\s+lang="([^"]*)"/)?.[1],
+    appLanguage: html.match(/<div\s+id="root"\s+lang="([^"]*)"/)?.[1],
     themeColor: extractMetaContent(html, 'theme-color'),
     appleMobileWebAppCapable: extractMetaContent(
       html,
@@ -43,8 +45,10 @@ function readIndexHtmlHead() {
 }
 
 describe('index.html', () => {
-  it('declares the favicon and the Apple home screen meta/link tags', () => {
-    expect(readIndexHtmlHead()).toEqual({
+  it('declares its document languages and the Apple home screen metadata', () => {
+    expect(readIndexHtmlMetadata()).toEqual({
+      documentLanguage: 'en',
+      appLanguage: 'ja',
       themeColor: pwaManifest.theme_color,
       appleMobileWebAppCapable: 'yes',
       appleMobileWebAppTitle: 'tq',
