@@ -175,31 +175,20 @@ export const agentSessionsApp = new Hono()
     }
 
     const taskIds = new Set(upserted.taskIds)
-    const providerSessionIds = new Map([
-      [
-        JSON.stringify([upserted.session.provider, upserted.session.sessionId]),
-        {
-          provider: upserted.session.provider,
-          sessionId: upserted.session.sessionId,
-        },
-      ],
-    ])
+    const providerSessionIds = [
+      {
+        provider: upserted.session.provider,
+        sessionId: upserted.session.sessionId,
+      },
+    ]
     if (pruneResult.isOk()) {
       for (const taskId of pruneResult.value.taskIds) taskIds.add(taskId)
-      for (const providerSessionId of pruneResult.value.providerSessionIds) {
-        providerSessionIds.set(
-          JSON.stringify([
-            providerSessionId.provider,
-            providerSessionId.sessionId,
-          ]),
-          providerSessionId,
-        )
-      }
+      providerSessionIds.push(...pruneResult.value.providerSessionIds)
     }
     setChangeEventTaskIds(c, [...taskIds].sort())
     setChangeEventProviderSessionIds(
       c,
-      [...providerSessionIds.values()].sort((left, right) =>
+      providerSessionIds.sort((left, right) =>
         left.provider === right.provider
           ? left.sessionId.localeCompare(right.sessionId)
           : left.provider.localeCompare(right.provider),

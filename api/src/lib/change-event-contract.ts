@@ -1,3 +1,5 @@
+import type { AgentProvider } from '#schemas/agent-session'
+
 export const CHANGE_RESOURCES = [
   'task',
   'project',
@@ -24,7 +26,7 @@ export const CHANGE_RESOURCES = [
 export type ChangeResource = (typeof CHANGE_RESOURCES)[number]
 
 export interface ProviderSessionId {
-  provider: string
+  provider: AgentProvider
   sessionId: string
 }
 
