@@ -95,7 +95,7 @@ describe('page_get', () => {
       id: '<uuid>',
       taskId: '<uuid>',
       title: 'Investigation notes',
-      content: '# Findings\n\nSome long content.',
+      text: '# Findings\n\nSome long content.',
       format: 'markdown',
       sortOrder: 0,
       createdAt: '<timestamp>',

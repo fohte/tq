@@ -25,8 +25,22 @@ export function authorHeader(
   return { [AUTHOR_HEADER]: authorHeaderValue(agent) }
 }
 
+function renameContentKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(renameContentKeys)
+  if (value == null || typeof value !== 'object') return value
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, nestedValue]) => [
+      key === 'content' ? 'text' : key,
+      renameContentKeys(nestedValue),
+    ]),
+  )
+}
+
 export function toolResult(data: unknown): CallToolResult {
   return {
-    content: [{ type: 'text', text: JSON.stringify(data ?? null) }],
+    content: [
+      { type: 'text', text: JSON.stringify(renameContentKeys(data ?? null)) },
+    ],
   }
 }
