@@ -60,19 +60,19 @@ describe('memo MCP tools', () => {
     expect(memoToolOutput(empty, created, updated, stale, current)).toEqual({
       empty: {
         context: 'work',
-        content: '',
+        text: '',
         revision: 0,
         updatedAt: null,
       },
       created: {
         context: 'work',
-        content: 'Captured through MCP',
+        text: 'Captured through MCP',
         revision: 1,
         updatedAt: '<timestamp>',
       },
       updated: {
         context: 'work',
-        content: 'Revised through MCP',
+        text: 'Revised through MCP',
         revision: 2,
         updatedAt: '<timestamp>',
       },
@@ -87,7 +87,7 @@ describe('memo MCP tools', () => {
       },
       current: {
         context: 'work',
-        content: 'Revised through MCP',
+        text: 'Revised through MCP',
         revision: 2,
         updatedAt: '<timestamp>',
       },

@@ -145,7 +145,7 @@ describe('comment_create tool', () => {
     expect(parseToolData(result, ['taskId'])).toEqual({
       id: '<uuid>',
       taskId: task.id,
-      content: 'A comment',
+      text: 'A comment',
       createdAt: '<timestamp>',
       updatedAt: '<timestamp>',
       author: { kind: 'llm', agent: 'mcp' },
@@ -165,7 +165,7 @@ describe('comment_create tool', () => {
     expect(parseToolData(result, ['taskId'])).toEqual({
       id: '<uuid>',
       taskId: task.id,
-      content: 'A comment',
+      text: 'A comment',
       createdAt: '<timestamp>',
       updatedAt: '<timestamp>',
       author: { kind: 'llm', agent: 'test-agent' },
@@ -305,7 +305,7 @@ describe('comment_update tool', () => {
     expect(parseToolData(result, ['id', 'taskId'])).toEqual({
       id: comment.id,
       taskId: task.id,
-      content: 'Updated content',
+      text: 'Updated content',
       createdAt: '<timestamp>',
       updatedAt: '<timestamp>',
       author: { kind: 'llm', agent: 'mcp' },
@@ -327,7 +327,7 @@ describe('comment_update tool', () => {
     expect(parseToolData(result, ['id', 'taskId'])).toEqual({
       id: comment.id,
       taskId: task.id,
-      content: 'Updated content',
+      text: 'Updated content',
       createdAt: '<timestamp>',
       updatedAt: '<timestamp>',
       author: { kind: 'llm', agent: 'test-agent' },
@@ -398,7 +398,7 @@ describe('comment_list tool', () => {
       {
         id: '<uuid>',
         taskId: task.id,
-        content: 'A long comment body',
+        text: 'A long comment body',
         createdAt: '<timestamp>',
         updatedAt: '<timestamp>',
         author: { kind: 'human', agent: null },

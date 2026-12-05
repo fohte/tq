@@ -14,6 +14,13 @@ setupTestDb()
 
 let client: Client
 
+function commentForRest(
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const { text, ...metadata } = data
+  return { ...metadata, content: text }
+}
+
 beforeEach(async () => {
   client = await connectMcpClient()
 })
@@ -31,8 +38,10 @@ describe('REST/MCP parity', () => {
       content: 'A comment',
     })
     const data = withoutLinkSync(
-      passthroughSchema<Record<string, unknown>>().parse(
-        parseToolJson(created),
+      commentForRest(
+        passthroughSchema<Record<string, unknown>>().parse(
+          parseToolJson(created),
+        ),
       ),
     )
 
@@ -59,8 +68,10 @@ describe('REST/MCP parity', () => {
       agent: 'claude-opus-5',
     })
     const data = withoutLinkSync(
-      passthroughSchema<Record<string, unknown>>().parse(
-        parseToolJson(updated),
+      commentForRest(
+        passthroughSchema<Record<string, unknown>>().parse(
+          parseToolJson(updated),
+        ),
       ),
     )
 
