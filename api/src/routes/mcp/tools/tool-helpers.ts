@@ -49,13 +49,27 @@ function renameContentKeys(value: unknown): unknown {
   if (!isRecord(value)) return value
 
   const keys = Object.keys(value)
+  let preservedTextKey: string | undefined
+  if (keys.includes('content') && keys.includes('text')) {
+    preservedTextKey = 'textValue'
+    let suffix = 1
+    while (keys.includes(preservedTextKey)) {
+      preservedTextKey = `textValue${String(suffix)}`
+      suffix += 1
+    }
+  }
   let renamedEntries: [string, unknown][] | undefined
   for (let index = 0; index < keys.length; index += 1) {
     const key = keys[index]
     if (key == null) continue
     const nestedValue = value[key]
     const renamedValue = renameContentKeys(nestedValue)
-    const renamedKey = key === 'content' ? 'text' : key
+    const renamedKey =
+      key === 'content'
+        ? 'text'
+        : key === 'text'
+          ? (preservedTextKey ?? key)
+          : key
     if (
       renamedEntries == null &&
       (renamedKey !== key || renamedValue !== nestedValue)

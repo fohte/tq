@@ -21,7 +21,7 @@ let client: Client
 
 function pageListItem(page: Record<string, unknown>, preview: string | null) {
   const metadata = Object.fromEntries(
-    Object.entries(page).filter(([key]) => !['content', 'text'].includes(key)),
+    Object.entries(page).filter(([key]) => key !== 'text'),
   )
   return { ...metadata, preview, contentTruncated: false }
 }
