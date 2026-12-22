@@ -52,8 +52,6 @@ interface Mention {
   start: number
   digitsStart: number
   end: number
-  /** `tq ` as written, or empty. */
-  label: string
   digits: string
   /** A number absent from the text, standing in for this one mention. */
   probe: string
@@ -71,7 +69,6 @@ function findMentions(text: string): Mention[] {
       start: start - label.length,
       digitsStart: match.index + 1,
       end: match.index + match[0].length,
-      label,
       digits: match[0].slice(1),
       probe: String(probe),
     }
@@ -160,21 +157,12 @@ async function planRewrite(
   }
   if (kept.size === 0) return unchanged(skipped)
 
-  // The rewrite must change nothing but the spelling, and keep every reference.
-  const tqDoc = await parseDoc(respell(text, mentions, kept, (m) => m.probe))
-  const labelByProbe = new Map([...kept].map((m) => [m.probe, m.label]))
-  const undone = JSON.stringify(tqDoc?.toJSON()).replace(
-    /tq-(\d{9})/g,
-    (spelled, probe: string) => {
-      const label = labelByProbe.get(probe)
-      return label == null ? spelled : `${label}#${probe}`
-    },
-  )
+  // Only the references have to survive: `**` or `~~` touching a number can be
+  // read differently once the number starts with a letter.
   const rewritten = respell(text, mentions, kept, (m) => m.digits)
   if (
-    undone !== probeJson ||
     referencedNumbers(await parseDoc(rewritten)).join() !==
-      referencedNumbers(original).join()
+    referencedNumbers(original).join()
   ) {
     return unverifiable()
   }
