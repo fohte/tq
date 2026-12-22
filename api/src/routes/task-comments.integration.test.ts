@@ -146,22 +146,36 @@ describe('task comments API', () => {
   })
 
   describe('GET /api/tasks/:taskId/comments/:commentId', () => {
-    it('returns one comment with its author using the task number', async () => {
+    it('accepts the task number and UUID', async () => {
       const task = await createTask('My task')
       await createComment(task.id, 'Another comment')
       const comment = await createComment(task.id, 'Requested comment', {
         'X-Author': 'llm:example-agent',
       })
 
-      const res = await app.request(
-        `/api/tasks/${String(task.number)}/comments/${comment.id}`,
+      const responses = await Promise.all([
+        app.request(`/api/tasks/${String(task.number)}/comments/${comment.id}`),
+        app.request(`/api/tasks/${task.id}/comments/${comment.id}`),
+      ])
+      const actual = await Promise.all(
+        responses.map((res) => responseSnapshot<CommentResponse>(res)),
       )
-
-      expect(res.status).toBe(200)
-      expect(await jsonBody<CommentResponse>(res)).toEqual({
-        ...withoutLinkSync(comment),
-        author: { kind: 'llm', agent: 'example-agent' },
-      })
+      expect(actual).toEqual([
+        {
+          status: 200,
+          body: {
+            ...withoutLinkSync(comment),
+            author: { kind: 'llm', agent: 'example-agent' },
+          },
+        },
+        {
+          status: 200,
+          body: {
+            ...withoutLinkSync(comment),
+            author: { kind: 'llm', agent: 'example-agent' },
+          },
+        },
+      ])
     })
 
     it('returns 404 for a non-existent task', async () => {
@@ -169,8 +183,10 @@ describe('task comments API', () => {
         `/api/tasks/${TEST_UUID}/comments/${TEST_UUID}`,
       )
 
-      expect(res.status).toBe(404)
-      expect(await jsonBody(res)).toEqual({ error: 'Task not found' })
+      expect(await responseSnapshot(res)).toEqual({
+        status: 404,
+        body: { error: 'Task not found' },
+      })
     })
 
     it('returns 404 for a non-existent comment', async () => {
@@ -180,8 +196,10 @@ describe('task comments API', () => {
         `/api/tasks/${task.id}/comments/${TEST_UUID}`,
       )
 
-      expect(res.status).toBe(404)
-      expect(await jsonBody(res)).toEqual({ error: 'Comment not found' })
+      expect(await responseSnapshot(res)).toEqual({
+        status: 404,
+        body: { error: 'Comment not found' },
+      })
     })
 
     it('returns 404 when the comment belongs to another task', async () => {
@@ -193,8 +211,10 @@ describe('task comments API', () => {
         `/api/tasks/${task2.id}/comments/${comment.id}`,
       )
 
-      expect(res.status).toBe(404)
-      expect(await jsonBody(res)).toEqual({ error: 'Comment not found' })
+      expect(await responseSnapshot(res)).toEqual({
+        status: 404,
+        body: { error: 'Comment not found' },
+      })
     })
   })
 
@@ -291,6 +311,10 @@ async function createTask(title: string) {
     )
   }
   return jsonBody<{ id: string; number: number }>(res)
+}
+
+async function responseSnapshot<T = unknown>(res: Response) {
+  return { status: res.status, body: await jsonBody<T>(res) }
 }
 
 async function createComment(

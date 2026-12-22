@@ -10,24 +10,21 @@ import {
 import { createCommentSchema, updateCommentSchema } from '#schemas/task-comment'
 
 const listCommentsSchema = z.object({ taskId: taskIdOrNumber })
+const createCommentInputSchema = createCommentSchema.extend({
+  taskId: taskIdOrNumber,
+})
+const commentIdSchema = pathSegmentSchema('Comment ID').describe(
+  'The id of the comment.',
+)
 const commentRefSchema = z.object({
   taskId: taskIdOrNumber.describe(
     'The id (UUID) or number of the task the comment belongs to.',
   ),
-  commentId: pathSegmentSchema('Comment ID').describe('The id of the comment.'),
-})
-const createCommentInputSchema = createCommentSchema.extend({
-  taskId: taskIdOrNumber,
-})
-const commentIdSchema = pathSegmentSchema('Comment ID')
-const updateCommentInputSchema = updateCommentSchema.extend({
-  taskId: taskIdOrNumber,
   commentId: commentIdSchema,
 })
-const deleteCommentSchema = z.object({
-  taskId: taskIdOrNumber,
-  commentId: commentIdSchema,
-})
+const updateCommentInputSchema = updateCommentSchema.extend(
+  commentRefSchema.shape,
+)
 export const commentOperations = [
   defineOperation(listCommentsSchema, {
     path: ['comment', 'list'],
@@ -122,7 +119,7 @@ export const commentOperations = [
         }),
       ),
   }),
-  defineOperation(deleteCommentSchema, {
+  defineOperation(commentRefSchema, {
     path: ['comment', 'delete'],
     description: 'Delete a comment from a task.',
     positionalArgs: ['taskId', 'commentId'],

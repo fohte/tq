@@ -190,7 +190,9 @@ describe('comment get', () => {
     )
 
     expect(
-      cliOutcome(exitCode, stderr, stdout, { requests: calls.map(request) }),
+      cliOutcome(exitCode, stderr, stdout, {
+        requests: calls.map(request),
+      }),
     ).toEqual({
       exitCode: 0,
       stderr: [],
@@ -240,7 +242,10 @@ describe('comment get', () => {
     )
 
     expect(
-      cliOutcome(exitCode, stderr, stdout, { requests: calls.map(request) }),
+      cliOutcome(exitCode, stderr, stdout, {
+        requests: calls.map(request),
+        content: await readFile(outputPath, 'utf8'),
+      }),
     ).toEqual({
       exitCode: 0,
       stderr: [],
@@ -267,10 +272,8 @@ describe('comment get', () => {
           body: undefined,
         },
       ],
+      content: 'The full comment body',
     })
-    await expect(readFile(outputPath, 'utf8')).resolves.toBe(
-      'The full comment body',
-    )
   })
 })
 
