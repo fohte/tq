@@ -1,7 +1,11 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/db/migrate.ts'],
+  entry: [
+    'src/index.ts',
+    'src/db/migrate.ts',
+    'src/db/rewrite-task-mentions.ts',
+  ],
   format: ['esm'],
   // Keep in sync with the node version in .mise.toml.
   target: 'node24',

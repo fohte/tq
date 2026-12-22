@@ -8,6 +8,9 @@ import { DATABASE_URL } from '#env'
 const client = postgres(DATABASE_URL)
 const defaultDb = drizzle(client, { schema })
 
+// For short-lived scripts: idle connections keep the process alive.
+export const closeDb = () => client.end()
+
 export type DbTransaction = Parameters<
   typeof defaultDb.transaction
 >[0] extends (tx: infer T) => unknown

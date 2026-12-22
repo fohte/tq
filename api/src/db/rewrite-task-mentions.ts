@@ -1,0 +1,17 @@
+// One-off command: `node dist/db/rewrite-task-mentions.js [--apply]`.
+// Without `--apply` it only prints what it would rewrite.
+import { parseArgs } from 'node:util'
+
+import { closeDb } from '#db/connection'
+import { rewriteStoredTaskMentions } from '#services/task-mention-rewrite'
+
+// Strict by default: an unknown argument fails before anything runs.
+const { values } = parseArgs({ options: { apply: { type: 'boolean' } } })
+
+await rewriteStoredTaskMentions({
+  apply: values.apply === true,
+  print: (result) => {
+    console.log(JSON.stringify(result, null, 2))
+  },
+})
+await closeDb()
