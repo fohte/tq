@@ -1,5 +1,6 @@
 // Temporary rewrite of `#<number>` task references in stored bodies to
-// `tq-<number>`, run through `src/db/rewrite-task-mentions.ts`.
+// `tq-<number>`, run through `src/db/rewrite-task-mentions.ts`. Delete it once
+// it has run with `--apply` after `#<number>` stopped being a reference.
 import type { Node } from '@milkdown/kit/prose/model'
 import { and, eq, getTableName, like, sql } from 'drizzle-orm'
 
