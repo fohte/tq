@@ -1,5 +1,5 @@
 // One-off command: `node dist/db/rewrite-task-mentions.js [--apply]`.
-// Without `--apply` it only prints what it would rewrite.
+// Without `--apply` it writes nothing and only prints the counts.
 import { parseArgs } from 'node:util'
 
 import { closeDb } from '#db/connection'

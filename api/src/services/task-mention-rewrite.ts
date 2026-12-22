@@ -181,7 +181,8 @@ async function planRewrite(
   return { text: rewritten, refs: kept.size, skipped }
 }
 
-// Every column holding a Markdown body.
+// The bodies to rewrite. `task_waits.body` and description templates are not
+// among them.
 const BODY_COLUMNS = [
   { table: tasks, key: tasks.id, body: tasks.description },
   { table: projects, key: projects.id, body: projects.description },
