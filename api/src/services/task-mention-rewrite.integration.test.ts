@@ -276,8 +276,10 @@ describe('rewriteStoredTaskMentions', () => {
       '/#12 a-#12 #12-foo https://example.com/?q=#12',
       { skippedRefs: { wouldStopReferring: 4 } },
     ],
-    // `**` is literal text before the rewrite and bold after it.
+    // Formatting next to a number can change: the first `**` pair is literal
+    // text before the rewrite and bold after it, the second the other way round.
     ['これは**#12**です #34', 'これは**tq-12**です tq-34', TWO],
+    ['**完了。**#12', '**完了。**tq-12', ONE],
     ['#99', '#99', { skippedRefs: { noSuchTask: 1 } }],
     ['#56', '#56', { skippedRefs: { taskNewerThanBody: 1 } }],
     [

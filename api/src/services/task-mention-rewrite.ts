@@ -157,8 +157,8 @@ async function planRewrite(
   }
   if (kept.size === 0) return unchanged(skipped)
 
-  // Only the references have to survive: `**` or `~~` touching a number can be
-  // read differently once the number starts with a letter.
+  // Only the references have to survive. `**` or `~~` touching a number can be
+  // read differently once it starts with a letter, gaining or losing formatting.
   const rewritten = respell(text, mentions, kept, (m) => m.digits)
   if (
     referencedNumbers(await parseDoc(rewritten)).join() !==
