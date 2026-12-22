@@ -1,7 +1,9 @@
 // Pure constants module (no db side-effect imports) so the web package can
 // import it without pulling in server-only dependencies.
 
-// Requires a non-word, non-`#` character (or string start) before the `#` and
-// forbids a trailing word character, so `#123` matches but `foo#123`,
-// `##123`, and `#123abc` don't.
-export const MENTION_PATTERN = /(?<![\w#])#(\d+)(?!\w)/g
+// Group 1 is the task number. Nine digits at most fit `tasks.number` (a
+// Postgres `integer`). Bare URLs reach this pattern as plain text; their
+// lookbehind is ASCII-only so that Japanese text right after a URL still
+// matches, and sits after `tq-` so that it scans back from candidates only.
+export const MENTION_PATTERN =
+  /(?:(?<![\w#])#|(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-])))(\d{1,9})(?!\w)/gi

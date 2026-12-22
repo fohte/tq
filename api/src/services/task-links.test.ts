@@ -40,6 +40,37 @@ describe('extractMentionedNumbers', () => {
   it('extracts a mention wrapped in punctuation', () => {
     expect(extractMentionedNumbers('(#7)')).toEqual([7])
   })
+
+  it.each([
+    ['see tq-123.', [123]],
+    ['TQ-123', [123]],
+    ['タスクtq-123を', [123]],
+    ['(tq-7)', [7]],
+    ['#5 and tq-6', [5, 6]],
+    ['https://example.com and tq-8', [8]],
+    ['https://example.comとtq-8', [8]],
+    ['#12-foo', [12]],
+    ['tq-999999999 #888888888', [999999999, 888888888]],
+  ])('extracts the mentions in %j', (text, numbers) => {
+    expect(extractMentionedNumbers(text)).toEqual(numbers)
+  })
+
+  it.each([
+    'feature/tq-123',
+    'https://example.com/tq-123',
+    'https://example.com/search?q=tq-123',
+    'https://example.com/page#tq-123',
+    'tq-123-fix-foo',
+    'my-tq-123',
+    'footq-123',
+    'tq-123abc',
+    'tq-infra',
+    'tq-1234567890',
+    'tq-20300102030405',
+    '#20300102030405',
+  ])('extracts nothing from %j', (text) => {
+    expect(extractMentionedNumbers(text)).toEqual([])
+  })
 })
 
 describe('extractMentionedTaskRefs', () => {

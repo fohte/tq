@@ -16,7 +16,7 @@ function insertMention(
   number: number,
 ): void {
   view.dispatch(
-    view.state.tr.insertText(`#${String(number)} `, range.from, range.to),
+    view.state.tr.insertText(`tq-${String(number)} `, range.from, range.to),
   )
   view.focus()
 }

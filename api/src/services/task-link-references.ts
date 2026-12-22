@@ -23,14 +23,14 @@ function dedupeRefs(refs: Iterable<NumericOrId>): NumericOrId[] {
   ]
 }
 
-// Combines `#123`-style mentions with `https://<APP_DOMAIN>/tasks/...`-style
+// Combines `tq-123` / `#123` mentions with `https://<APP_DOMAIN>/tasks/...`
 // URLs pasted into task text. A task URL may key off either the human-facing
 // number or the UUID primary key (see `findTaskByIdOrNumber`), so a numeric
-// URL ref is folded in alongside `#123` mentions as the same `kind: 'number'`.
+// URL ref is folded in alongside mentions as the same `kind: 'number'`.
 //
 // Parses `text` into the same ProseMirror doc shape the frontend editor
 // produces and runs the regex matchers per textblock run rather than against
-// the raw string, so a `#123` inside a code span, a code block, or a link's
+// the raw string, so a mention inside a code span, a code block, or a link's
 // display text (masked by `collectTextBlockRuns`, shared with `web` via the
 // `api` package) is excluded the same way it is in the editor.
 export async function extractMentionedTaskRefs(

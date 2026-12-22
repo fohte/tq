@@ -76,13 +76,14 @@ function printLinkSync(linkSync: LinkSyncSummary | undefined): void {
   if (linkSync.added.length > 0) {
     lines.push('Linked tasks:')
     for (const task of linkSync.added) {
-      lines.push(`  #${String(task.number)} ${stripControlChars(task.title)}`)
+      lines.push(`  tq-${String(task.number)} ${stripControlChars(task.title)}`)
     }
   }
   if (linkSync.unresolvedRefs.length > 0) {
     lines.push('Task references with no matching task:')
     for (const ref of linkSync.unresolvedRefs) {
-      const value = ref.kind === 'number' ? `#${String(ref.value)}` : ref.value
+      const value =
+        ref.kind === 'number' ? `tq-${String(ref.value)}` : ref.value
       const sources = ref.sources.map(formatRefSource).join(', ')
       lines.push(`  ${value} in ${sources}`)
     }

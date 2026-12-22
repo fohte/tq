@@ -138,7 +138,7 @@ describe('printOperationJsonWithLinkSync', () => {
     })
 
     expect(write.mock.calls).toEqual([
-      ['Linked tasks:\n  #76 Fix bug\n  #12 Add feature\n'],
+      ['Linked tasks:\n  tq-76 Fix bug\n  tq-12 Add feature\n'],
     ])
   })
 
@@ -166,7 +166,7 @@ describe('printOperationJsonWithLinkSync', () => {
     expect(write.mock.calls).toEqual([
       [
         'Task references with no matching task:\n' +
-          '  #465 in description\n' +
+          '  tq-465 in description\n' +
           '  abc123 in comment 3f2a1c9e-0000-0000-0000-000000000000\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
       ],
@@ -194,9 +194,9 @@ describe('printOperationJsonWithLinkSync', () => {
     expect(write.mock.calls).toEqual([
       [
         'Linked tasks:\n' +
-          '  #76 Fix bug\n' +
+          '  tq-76 Fix bug\n' +
           'Task references with no matching task:\n' +
-          '  #465 in page "Notes"\n' +
+          '  tq-465 in page "Notes"\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
       ],
     ])
@@ -226,7 +226,7 @@ describe('printOperationJsonWithLinkSync', () => {
     expect(write.mock.calls).toEqual([
       [
         'Task references with no matching task:\n' +
-          '  #465 in description, page "Notes"\n' +
+          '  tq-465 in description, page "Notes"\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
       ],
     ])

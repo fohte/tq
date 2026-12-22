@@ -46,9 +46,41 @@ describe('taskMentionProvider.findMatches', () => {
     expect(numbers('(#7)')).toEqual([7])
   })
 
+  it.each([
+    ['see tq-123.', [123]],
+    ['TQ-123', [123]],
+    ['タスクtq-123を', [123]],
+    ['(tq-7)', [7]],
+    ['#5 and tq-6', [5, 6]],
+    ['https://example.com and tq-8', [8]],
+    ['https://example.comとtq-8', [8]],
+    ['#12-foo', [12]],
+    ['tq-999999999 #888888888', [999999999, 888888888]],
+  ])('finds the mentions in %j', (text, expected) => {
+    expect(numbers(text)).toEqual(expected)
+  })
+
+  it.each([
+    'feature/tq-123',
+    'https://example.com/tq-123',
+    'https://example.com/search?q=tq-123',
+    'https://example.com/page#tq-123',
+    'tq-123-fix-foo',
+    'my-tq-123',
+    'footq-123',
+    'tq-123abc',
+    'tq-infra',
+    'tq-1234567890',
+    'tq-20300102030405',
+    '#20300102030405',
+  ])('finds nothing in %j', (text) => {
+    expect(numbers(text)).toEqual([])
+  })
+
   it('reports the raw text and start/end offsets of the match', () => {
-    expect(taskMentionProvider.findMatches('see #123 here')).toEqual([
+    expect(taskMentionProvider.findMatches('see #123 and tq-45')).toEqual([
       { start: 4, end: 8, raw: '#123', data: { number: 123 } },
+      { start: 13, end: 18, raw: 'tq-45', data: { number: 45 } },
     ])
   })
 })
