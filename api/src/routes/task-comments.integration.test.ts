@@ -145,6 +145,59 @@ describe('task comments API', () => {
     })
   })
 
+  describe('GET /api/tasks/:taskId/comments/:commentId', () => {
+    it('returns one comment with its author using the task number', async () => {
+      const task = await createTask('My task')
+      await createComment(task.id, 'Another comment')
+      const comment = await createComment(task.id, 'Requested comment', {
+        'X-Author': 'llm:example-agent',
+      })
+
+      const res = await app.request(
+        `/api/tasks/${String(task.number)}/comments/${comment.id}`,
+      )
+
+      expect(res.status).toBe(200)
+      expect(await jsonBody<CommentResponse>(res)).toEqual({
+        ...withoutLinkSync(comment),
+        author: { kind: 'llm', agent: 'example-agent' },
+      })
+    })
+
+    it('returns 404 for a non-existent task', async () => {
+      const res = await app.request(
+        `/api/tasks/${TEST_UUID}/comments/${TEST_UUID}`,
+      )
+
+      expect(res.status).toBe(404)
+      expect(await jsonBody(res)).toEqual({ error: 'Task not found' })
+    })
+
+    it('returns 404 for a non-existent comment', async () => {
+      const task = await createTask('My task')
+
+      const res = await app.request(
+        `/api/tasks/${task.id}/comments/${TEST_UUID}`,
+      )
+
+      expect(res.status).toBe(404)
+      expect(await jsonBody(res)).toEqual({ error: 'Comment not found' })
+    })
+
+    it('returns 404 when the comment belongs to another task', async () => {
+      const task1 = await createTask('Task 1')
+      const task2 = await createTask('Task 2')
+      const comment = await createComment(task1.id, 'Comment on task 1')
+
+      const res = await app.request(
+        `/api/tasks/${task2.id}/comments/${comment.id}`,
+      )
+
+      expect(res.status).toBe(404)
+      expect(await jsonBody(res)).toEqual({ error: 'Comment not found' })
+    })
+  })
+
   describe('PATCH /api/tasks/:taskId/comments/:commentId', () => {
     it('updates a comment', async () => {
       const task = await createTask('My task')

@@ -61,6 +61,27 @@ export const taskCommentsApp = new Hono<TaskEnv>()
       200,
     )
   })
+  .get('/:taskId/comments/:commentId', async (c) => {
+    const taskId = c.get('task').id
+    const commentId = c.req.param('commentId')
+
+    const comment = await db.query.taskComments.findFirst({
+      where: and(
+        eq(taskComments.id, commentId),
+        eq(taskComments.taskId, taskId),
+      ),
+    })
+    if (!comment) {
+      return c.json({ error: 'Comment not found' }, 404)
+    }
+
+    const authors = await getCommentAuthors([commentId])
+
+    return c.json(
+      commentToResponse(comment, authors.get(commentId) ?? null),
+      200,
+    )
+  })
   .post(
     '/:taskId/comments',
     zValidator('json', createCommentSchema),

@@ -692,6 +692,7 @@ describe('operation tool input schemas', () => {
       checklist_update: true,
       comment_create: true,
       comment_delete: false,
+      comment_get: false,
       comment_list: false,
       comment_update: true,
       description_template_get: false,
@@ -804,6 +805,7 @@ describe('operation tool annotations', () => {
         readOnlyHint: false,
         destructiveHint: true,
       },
+      comment_get: { readOnlyHint: true },
       comment_list: { readOnlyHint: true },
       comment_update: {
         readOnlyHint: false,

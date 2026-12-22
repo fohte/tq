@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -155,6 +155,122 @@ describe('comment list', () => {
         requestCount: fetchStub.mock.calls.length,
       }),
     ).toEqual(expected)
+  })
+})
+
+describe('comment get', () => {
+  let tmpDir: string | undefined
+
+  afterEach(async () => {
+    if (tmpDir != null) {
+      await rm(tmpDir, { recursive: true, force: true })
+      tmpDir = undefined
+    }
+  })
+
+  it('prints one comment with its full content', async () => {
+    const comment = {
+      id: 'comment-id',
+      taskId: 'task-id',
+      content: 'The full comment body',
+      createdAt: '2026-01-02T03:04:05.000Z',
+      updatedAt: '2026-01-02T03:04:05.000Z',
+      author: { kind: 'human', agent: null },
+    }
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(JSON.stringify(comment), { status: 200 }),
+    )
+    const stderr = spyStderr()
+    const stdout = spyStdout()
+
+    const exitCode = await runCli(
+      ['--api-url', apiUrl, 'comment', 'get', '42', 'comment-id'],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      cliOutcome(exitCode, stderr, stdout, { requests: calls.map(request) }),
+    ).toEqual({
+      exitCode: 0,
+      stderr: [],
+      stdout: [[`${JSON.stringify(comment, null, 2)}\n`]],
+      requests: [
+        {
+          method: 'GET',
+          pathname: '/api/tasks/42/comments/comment-id',
+          query: {},
+          body: undefined,
+        },
+      ],
+    })
+  })
+
+  it('writes the comment content to --output', async () => {
+    const comment = {
+      id: 'comment-id',
+      taskId: 'task-id',
+      content: 'The full comment body',
+      createdAt: '2026-01-02T03:04:05.000Z',
+      updatedAt: '2026-01-02T03:04:05.000Z',
+      author: { kind: 'human', agent: null },
+    }
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(JSON.stringify(comment), { status: 200 }),
+    )
+    const stderr = spyStderr()
+    const stdout = spyStdout()
+
+    tmpDir = await mkdtemp(join(tmpdir(), 'tq-cli-comment-get-'))
+    const outputPath = join(tmpDir, 'content.md')
+
+    const exitCode = await runCli(
+      [
+        '--api-url',
+        apiUrl,
+        'comment',
+        'get',
+        '42',
+        'comment-id',
+        '--output',
+        outputPath,
+      ],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      cliOutcome(exitCode, stderr, stdout, { requests: calls.map(request) }),
+    ).toEqual({
+      exitCode: 0,
+      stderr: [],
+      stdout: [
+        [
+          `${JSON.stringify(
+            {
+              id: 'comment-id',
+              taskId: 'task-id',
+              createdAt: '2026-01-02T03:04:05.000Z',
+              updatedAt: '2026-01-02T03:04:05.000Z',
+              author: { kind: 'human', agent: null },
+            },
+            null,
+            2,
+          )}\n`,
+        ],
+      ],
+      requests: [
+        {
+          method: 'GET',
+          pathname: '/api/tasks/42/comments/comment-id',
+          query: {},
+          body: undefined,
+        },
+      ],
+    })
+    await expect(readFile(outputPath, 'utf8')).resolves.toBe(
+      'The full comment body',
+    )
   })
 })
 

@@ -10,6 +10,12 @@ import {
 import { createCommentSchema, updateCommentSchema } from '#schemas/task-comment'
 
 const listCommentsSchema = z.object({ taskId: taskIdOrNumber })
+const commentRefSchema = z.object({
+  taskId: taskIdOrNumber.describe(
+    'The id (UUID) or number of the task the comment belongs to.',
+  ),
+  commentId: pathSegmentSchema('Comment ID').describe('The id of the comment.'),
+})
 const createCommentInputSchema = createCommentSchema.extend({
   taskId: taskIdOrNumber,
 })
@@ -42,6 +48,36 @@ export const commentOperations = [
       requestJson(
         client.api.tasks[':taskId'].comments.$get({
           param: { taskId: String(taskId) },
+        }),
+      ),
+  }),
+  defineOperation(commentRefSchema, {
+    path: ['comment', 'get'],
+    description: 'Get a single comment with its full content by id.',
+    positionalArgs: ['taskId', 'commentId'],
+    kind: 'read',
+    routes: ['GET /api/tasks/:taskId/comments/:commentId'],
+    cli: {
+      output: {
+        kind: 'json',
+        fileOutput: {
+          kind: 'content',
+          option: {
+            name: 'output',
+            description:
+              'Write the comment content to a file instead of stdout',
+          },
+          field: 'content',
+        },
+      },
+    },
+    run: (client, { taskId, commentId }) =>
+      requestJson(
+        client.api.tasks[':taskId'].comments[':commentId'].$get({
+          param: {
+            taskId: String(taskId),
+            commentId: encodePathSegment(commentId),
+          },
         }),
       ),
   }),
