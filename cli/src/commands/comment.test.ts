@@ -226,7 +226,7 @@ describe('comment create', () => {
     expect(stderr.mock.calls).toEqual([
       [
         'Linked tasks:\n' +
-          '  #76 Fix bug\n' +
+          '  tq-76 Fix bug\n' +
           'Task references with no matching task:\n' +
           '  abc123 in comment c1\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
@@ -425,7 +425,7 @@ describe('comment update', () => {
     expect(stderr.mock.calls).toEqual([
       [
         'Linked tasks:\n' +
-          '  #76 Fix bug\n' +
+          '  tq-76 Fix bug\n' +
           'Task references with no matching task:\n' +
           '  abc123 in comment c1\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",

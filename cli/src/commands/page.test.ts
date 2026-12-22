@@ -357,7 +357,7 @@ describe('page create', () => {
     expect(stderr.mock.calls).toEqual([
       [
         'Task references with no matching task:\n' +
-          '  #465 in page "Notes"\n' +
+          '  tq-465 in page "Notes"\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
       ],
     ])
@@ -462,7 +462,7 @@ describe('page update', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  #76 Fix bug\n']])
+    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  tq-76 Fix bug\n']])
   })
 })
 

@@ -129,7 +129,7 @@ describe('task create', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  #76 Fix bug\n']])
+    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  tq-76 Fix bug\n']])
   })
 
   it('sends --parent-id as-is, accepting either a task id or number', async () => {
@@ -687,7 +687,7 @@ describe('task update', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  #76 Fix bug\n']])
+    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  tq-76 Fix bug\n']])
   })
 
   it('rejects the call before making any fetch call when no flags are given', async () => {
