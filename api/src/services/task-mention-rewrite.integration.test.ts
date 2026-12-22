@@ -240,6 +240,8 @@ describe('rewriteStoredTaskMentions', () => {
     ['tq \\#12', 'tq-12', ONE],
     ['\\\\#12', '\\\\tq-12', ONE],
     ['## #12 の件', '## tq-12 の件', ONE],
+    // A tracker label counts only within the same block.
+    ['## Related issues\n\n- #12', '## Related issues\n\n- tq-12', ONE],
     [
       '- [ ] #12\n\n| a |\n| - |\n| #34 |',
       '- [ ] tq-12\n\n| a |\n| - |\n| tq-34 |',
