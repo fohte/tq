@@ -10,7 +10,7 @@ interface InlineReferenceMatch<TData> {
 }
 
 // A provider bundles everything needed to turn one kind of inline text
-// pattern (e.g. `#123` task mentions) into a live-preview chip: detecting it
+// pattern (e.g. `tq-123` task mentions) into a live-preview chip: detecting it
 // and rendering it. Resolving the match's metadata is the Chip's own
 // responsibility (it renders `raw` as a fallback until its data loads).
 export interface InlineReferenceProvider<TData> {

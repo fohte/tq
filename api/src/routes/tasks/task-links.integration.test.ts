@@ -293,6 +293,25 @@ describe('task mention links', () => {
     })
   })
 
+  it.each([
+    [
+      'the description',
+      (id: string, text: string) => patchTask(id, { description: text }),
+    ],
+    ['a page', (id: string, text: string) => createPage(id, 'Notes', text)],
+    ['a comment', (id: string, text: string) => createComment(id, text)],
+  ])('links from a `tq-N` mention in %s', async (_, write) => {
+    const source = await createTask('Source')
+    const target = await createTask('Target')
+
+    await write(source.id, `See tq-${String(target.number)}`)
+
+    expect(await getLinks(source.id)).toEqual({
+      outgoing: [linkedTaskDetail(target)],
+      incoming: [],
+    })
+  })
+
   it("reflects a linked task's own labels and child-completion count", async () => {
     const source = await createTask('Source')
     const target = await createTask('Target', { labels: ['foo'] })
@@ -844,6 +863,25 @@ describe('linkSync on write responses', () => {
     expect(body.linkSync).toEqual({
       added: [linkSummary(target)],
       unresolvedRefs: [],
+    })
+  })
+
+  it('accepts a number too long to be a task number without reporting it', async () => {
+    const source = await createTask('Source')
+
+    const res = await app.request(`/api/tasks/${source.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        description: 'See tq-20300102030405 and #20300102030405',
+      }),
+    })
+    const body = await jsonBody<TaskResponse>(res)
+
+    const snapshot = () => ({ status: res.status, linkSync: body.linkSync })
+    expect(snapshot()).toEqual({
+      status: 200,
+      linkSync: { added: [], unresolvedRefs: [] },
     })
   })
 

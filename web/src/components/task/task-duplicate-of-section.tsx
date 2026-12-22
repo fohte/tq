@@ -6,8 +6,8 @@ import type { LinkedTaskSummary } from '#hooks/use-tasks'
 
 // Separate from TaskLinkedTasksSection: `duplicateOfTask` is a human-entered
 // relation (set when closing a task as a duplicate), while linked tasks are
-// derived from #123 mentions — keeping them visually apart avoids implying
-// they're the same kind of data.
+// derived from mentions in body text — keeping them visually apart avoids
+// implying they're the same kind of data.
 export function TaskDuplicateOfSection({
   duplicateOfTask,
 }: {
