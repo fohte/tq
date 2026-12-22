@@ -1,13 +1,9 @@
 // Pure constants module (no db side-effect imports) so the web package can
 // import it without pulling in server-only dependencies.
 
-// Matches `tq-123` (in any letter case) and `#123`; group 1 is the number.
-//
-// - `tq-123` is rejected inside URLs, paths, and longer names such as branch
-//   names, which reach this pattern as plain text. The URL lookbehind sits
-//   after `tq-` so that it only scans backwards from actual candidates.
-// - `#123` is rejected after a word character or another `#`.
-// - Nine digits at most, so that every match fits `tasks.number` (a Postgres
-//   `integer`).
+// Group 1 is the task number. Nine digits at most fit `tasks.number` (a
+// Postgres `integer`). Bare URLs reach this pattern as plain text; their
+// lookbehind is ASCII-only so that Japanese text right after a URL still
+// matches, and sits after `tq-` so that it scans back from candidates only.
 export const MENTION_PATTERN =
   /(?:(?<![\w#])#|(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-])))(\d{1,9})(?!\w)/gi
