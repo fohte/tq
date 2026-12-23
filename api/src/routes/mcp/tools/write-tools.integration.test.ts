@@ -386,12 +386,32 @@ describe('comment_update tool', () => {
 })
 
 describe('comment_list tool', () => {
-  it('returns comments with their full content', async () => {
+  it('omits comment content by default', async () => {
     const task = await createTask('Has comments')
     await createComment(task.id, 'A long comment body')
 
     const result = await callMcpTool(client, 'comment_list', {
       taskId: task.id,
+    })
+
+    expect(parseToolData(result, ['taskId'])).toEqual([
+      {
+        id: '<uuid>',
+        taskId: task.id,
+        createdAt: '<timestamp>',
+        updatedAt: '<timestamp>',
+        author: { kind: 'human', agent: null },
+      },
+    ])
+  })
+
+  it('returns comments with their full content when full is set', async () => {
+    const task = await createTask('Has comments')
+    await createComment(task.id, 'A long comment body')
+
+    const result = await callMcpTool(client, 'comment_list', {
+      taskId: task.id,
+      full: true,
     })
 
     expect(parseToolData(result, ['taskId'])).toEqual([

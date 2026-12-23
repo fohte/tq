@@ -8,7 +8,7 @@ import { commentKeys } from '#lib/query-keys'
 type Comment = InferResponseType<
   (typeof api.api.tasks)[':taskId']['comments']['$get'],
   200
->[number]
+>[number] & { content: string }
 
 export type { Comment }
 
@@ -18,8 +18,14 @@ export function useTaskComments(taskId: string) {
     queryFn: async () => {
       const res = await api.api.tasks[':taskId'].comments.$get({
         param: { taskId },
+        query: {},
       })
-      return unwrapOrThrow(assertOk(res)).json()
+      return (
+        unwrapOrThrow(assertOk(res))
+          .json()
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Without view=row the API returns content, which the Hono response type does not express.
+          .then((response) => response as Comment[])
+      )
     },
   })
 }
