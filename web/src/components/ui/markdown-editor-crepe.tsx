@@ -28,6 +28,7 @@ import { createInlineReferencePlugin } from '#lib/inline-reference/plugin'
 import { inlineReferenceProviders } from '#lib/inline-reference/providers/index'
 import { taskMentionAutocompletePlugin } from '#lib/inline-reference/providers/task-mention-autocomplete-plugin'
 import { createInlineReferenceViewModeStore } from '#lib/inline-reference/view-mode'
+import { linkDestinationSchema } from '#lib/link-schema'
 import { listIndentKeymap } from '#lib/list-indent-keymap'
 
 export interface CrepeEditorProps {
@@ -186,6 +187,7 @@ function CrepeEditor({
       .use(assetBlockNodeView)
       .use(assetInlineNodeView)
       .use(upload)
+      .use(linkDestinationSchema)
       .config((ctx) => {
         ctx.update(uploadConfig.key, (prev) => ({
           ...prev,

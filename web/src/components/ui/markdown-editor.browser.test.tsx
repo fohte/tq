@@ -682,3 +682,74 @@ describe('MarkdownEditor images and lists', () => {
     )
   })
 })
+
+const APP_SCHEME_LINK = '[memo](obsidian://open?file=note)'
+
+function dispatchClipboardEvent(
+  target: Element,
+  type: 'cut' | 'paste',
+  clipboardData: DataTransfer,
+) {
+  target.dispatchEvent(
+    new ClipboardEvent(type, {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+// The display `href` of such a link is empty, so these check that the pasted
+// link does not take its destination from it.
+describe('MarkdownEditor pasting a link with an app scheme', () => {
+  it('keeps the destination of a link pasted as plain Markdown', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue="" onChange={onChange} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.milkdown .ProseMirror p')).not.toBeNull()
+    })
+    const root = getEditorRoot(container)
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', APP_SCHEME_LINK)
+
+    dispatchClipboardEvent(root, 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([[`${APP_SCHEME_LINK}\n`]])
+    })
+  })
+
+  it('keeps the destination of a link cut and pasted within the editor', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue={APP_SCHEME_LINK} onChange={onChange} />,
+    )
+    await findEditorText('memo')
+    const root = getEditorRoot(container)
+    assertDefined(
+      root instanceof HTMLElement ? root : null,
+      'the editor root is an HTML element',
+    ).focus()
+    await waitForEditorFocus(root)
+    const paragraph = assertDefined(
+      root.querySelector('p'),
+      'editor renders the link in a paragraph',
+    )
+    document.getSelection()?.selectAllChildren(paragraph)
+    // ProseMirror reads the DOM selection on `selectionchange`.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const clipboardData = new DataTransfer()
+
+    dispatchClipboardEvent(root, 'cut', clipboardData)
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([['']])
+    })
+    dispatchClipboardEvent(root, 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([[''], [`${APP_SCHEME_LINK}\n`]])
+    })
+  })
+})
