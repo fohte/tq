@@ -58,6 +58,14 @@ function getEditorRoot(container: Element) {
   )
 }
 
+// ProseMirror places the caret from the pointer's coordinates, which synthetic
+// clicks do not carry.
+async function clickPastEndOfLine(element: Element) {
+  await browserUserEvent.click(element, {
+    position: { x: element.clientWidth - 1, y: element.clientHeight / 2 },
+  })
+}
+
 function getEditSessionResult(
   wrapper: Element,
   events: string[],
@@ -367,9 +375,8 @@ describe('MarkdownEditor edit sessions', () => {
       container.querySelector('.milkdown .ProseMirror blockquote'),
       'editor renders the blockquote',
     )
-    const user = userEvent.setup()
-    await user.click(blockquote)
-    await user.keyboard('!')
+    await clickPastEndOfLine(blockquote)
+    await browserUserEvent.keyboard('!')
     await screen.findByText('A blockquote at the very end.!')
     await waitFor(() => {
       expect(onChange.mock.calls).toEqual([
@@ -377,7 +384,7 @@ describe('MarkdownEditor edit sessions', () => {
       ])
     })
 
-    await user.keyboard('{Backspace}')
+    await browserUserEvent.keyboard('{Backspace}')
     await screen.findByText('A blockquote at the very end.')
 
     await waitFor(() => {
@@ -399,9 +406,8 @@ describe('MarkdownEditor edit sessions', () => {
       container.querySelector('.milkdown .ProseMirror p'),
       'editor renders a paragraph',
     )
-    const user = userEvent.setup()
-    await user.click(paragraph)
-    await user.keyboard('!')
+    await clickPastEndOfLine(paragraph)
+    await browserUserEvent.keyboard('!')
     await screen.findByText('Editable content.!')
 
     await waitFor(() => {
