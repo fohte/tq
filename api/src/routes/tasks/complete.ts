@@ -31,6 +31,7 @@ import {
 import { getTaskFieldValuesByTaskId } from '#services/task-field-values'
 import { lockTaskRelationWrites } from '#services/task-relations'
 import { dispatchTaskStatusChangedWebhook } from '#services/task-status-webhooks'
+import { checkUserRequestClose } from '#services/user-request-tasks'
 
 export const tasksCompleteApp = new Hono().post(
   '/:id/complete',
@@ -106,6 +107,21 @@ export const tasksCompleteApp = new Hono().post(
         return {
           kind: 'error' as const,
           body: taskConventionViolationBody(conventionViolation, 'completion'),
+          status: 400 as const,
+        }
+      }
+
+      const userRequestViolation = await checkUserRequestClose(
+        tx,
+        author,
+        id,
+        reason,
+        duplicateTarget?.id,
+      )
+      if (userRequestViolation !== null) {
+        return {
+          kind: 'error' as const,
+          body: { error: userRequestViolation },
           status: 400 as const,
         }
       }
