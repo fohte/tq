@@ -24,6 +24,7 @@ const REGISTERED_TOOL_NAMES = [
   'checklist_update',
   'comment_create',
   'comment_delete',
+  'comment_get',
   'comment_list',
   'comment_update',
   'description_template_get',

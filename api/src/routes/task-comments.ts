@@ -31,6 +31,12 @@ function commentToResponse(
   }
 }
 
+function findTaskComment(taskId: string, commentId: string) {
+  return db.query.taskComments.findFirst({
+    where: and(eq(taskComments.id, commentId), eq(taskComments.taskId, taskId)),
+  })
+}
+
 const factory = createFactory<TaskEnv, '/:taskId/comments'>()
 
 const requireTask = factory.createMiddleware(async (c, next) => {
@@ -58,6 +64,22 @@ export const taskCommentsApp = new Hono<TaskEnv>()
 
     return c.json(
       comments.map((c) => commentToResponse(c, authors.get(c.id) ?? null)),
+      200,
+    )
+  })
+  .get('/:taskId/comments/:commentId', async (c) => {
+    const taskId = c.get('task').id
+    const commentId = c.req.param('commentId')
+
+    const comment = await findTaskComment(taskId, commentId)
+    if (!comment) {
+      return c.json({ error: 'Comment not found' }, 404)
+    }
+
+    const authors = await getCommentAuthors([commentId])
+
+    return c.json(
+      commentToResponse(comment, authors.get(commentId) ?? null),
       200,
     )
   })
@@ -120,12 +142,7 @@ export const taskCommentsApp = new Hono<TaskEnv>()
       const commentId = c.req.param('commentId')
       const author = c.get('author')
 
-      const existing = await db.query.taskComments.findFirst({
-        where: and(
-          eq(taskComments.id, commentId),
-          eq(taskComments.taskId, taskId),
-        ),
-      })
+      const existing = await findTaskComment(taskId, commentId)
       if (!existing) {
         return c.json({ error: 'Comment not found' }, 404)
       }
@@ -181,12 +198,7 @@ export const taskCommentsApp = new Hono<TaskEnv>()
     const previousTaskLinkIds = await getOutgoingTaskLinkIds(taskId)
     const commentId = c.req.param('commentId')
 
-    const existing = await db.query.taskComments.findFirst({
-      where: and(
-        eq(taskComments.id, commentId),
-        eq(taskComments.taskId, taskId),
-      ),
-    })
+    const existing = await findTaskComment(taskId, commentId)
     if (!existing) {
       return c.json({ error: 'Comment not found' }, 404)
     }
