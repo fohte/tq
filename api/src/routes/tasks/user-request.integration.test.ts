@@ -105,6 +105,11 @@ async function closedState(taskId: string) {
   }
 }
 
+const outcome = (
+  httpStatus: number,
+  task: Awaited<ReturnType<typeof closedState>>,
+) => ({ httpStatus, ...task })
+
 const closeRoutes = [
   {
     route: 'POST /complete',
@@ -161,8 +166,8 @@ describe.each(closeRoutes)('closing a user-request task by $route', (r) => {
       duplicateOfTaskId: target.number,
     })
 
-    expect(res.status).toBe(200)
-    expect(await closedState(task.id)).toEqual({
+    expect(outcome(res.status, await closedState(task.id))).toEqual({
+      httpStatus: 200,
       status: 'completed',
       statusReason: 'duplicate',
       duplicateOf: [target.id],
@@ -199,15 +204,19 @@ describe('changing the reason of a closed user-request task', () => {
     })
     const before = await snapshot()
 
-    expect(await closeAs(task.id, { statusReason: 'not_planned' })).toEqual(
-      refused(errors.notPlanned),
-    )
-    expect(
+    const results = []
+    results.push(await closeAs(task.id, { statusReason: 'not_planned' }))
+    results.push(
       await closeAs(task.id, {
         statusReason: 'duplicate',
         duplicateOfTaskId: unlabeled.id,
       }),
-    ).toEqual(refused(errors.duplicate))
+    )
+
+    expect(results).toEqual([
+      refused(errors.notPlanned),
+      refused(errors.duplicate),
+    ])
     expect(await snapshot()).toEqual(before)
   })
 
@@ -240,19 +249,23 @@ describe('other operations by an LLM author', () => {
     const labelPath = `/api/labels/${String(label?.id)}`
     const before = await snapshot()
 
-    expect(
+    const results = []
+    results.push(
       await send('PATCH', `/api/tasks/${task.id}`, {
         title: 'Changed',
         labels: ['User-Request'],
       }),
-    ).toEqual(refused(errors.removeLabel))
-    expect(await send('DELETE', `/api/tasks/${task.id}`)).toEqual(
+    )
+    results.push(await send('DELETE', `/api/tasks/${task.id}`))
+    results.push(await send('PATCH', labelPath, { name: 'renamed' }))
+    results.push(await send('DELETE', labelPath))
+
+    expect(results).toEqual([
+      refused(errors.removeLabel),
       refused(errors.deleteTask),
-    )
-    expect(await send('PATCH', labelPath, { name: 'renamed' })).toEqual(
       refused(errors.changeLabel),
-    )
-    expect(await send('DELETE', labelPath)).toEqual(refused(errors.changeLabel))
+      refused(errors.changeLabel),
+    ])
     expect(await snapshot()).toEqual(before)
   })
 
@@ -265,19 +278,22 @@ describe('other operations by an LLM author', () => {
       isError: true,
       content: [{ type: 'text', text }],
     })
-    expect(
-      await callMcpTool(client, 'task_delete', { taskId: task.id }),
-    ).toEqual(toolError(errors.deleteTask))
-    expect(
+    const results = []
+    results.push(await callMcpTool(client, 'task_delete', { taskId: task.id }))
+    results.push(
       await callMcpTool(client, 'label_update', {
         id: label?.id,
         name: 'renamed',
         agent: 'example-agent',
       }),
-    ).toEqual(toolError(errors.changeLabel))
-    expect(
-      await callMcpTool(client, 'label_delete', { id: label?.id }),
-    ).toEqual(toolError(errors.changeLabel))
+    )
+    results.push(await callMcpTool(client, 'label_delete', { id: label?.id }))
+
+    expect(results).toEqual([
+      toolError(errors.deleteTask),
+      toolError(errors.changeLabel),
+      toolError(errors.changeLabel),
+    ])
     expect(await snapshot()).toEqual(before)
   })
 
