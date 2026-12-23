@@ -46,7 +46,8 @@ export async function checkUserRequestClose(
   }
 
   if (duplicateTargetId !== undefined) {
-    // Locked so the target cannot be closed or lose the label before commit.
+    // Locked so a concurrent task update cannot close the target or remove its
+    // label before commit.
     const [target] = await tx
       .select({ status: tasks.status })
       .from(tasks)
@@ -90,7 +91,6 @@ export async function checkUserRequestDelete(
   return `An LLM author cannot delete a task labeled "${USER_REQUEST_LABEL}". ${ASK_USER}`
 }
 
-// Covers deleting and renaming the label itself.
 export function checkUserRequestLabelChange(
   author: Author,
   labelName: string,
