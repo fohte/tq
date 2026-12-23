@@ -98,7 +98,7 @@ describe('stored link parse results', () => {
 
     const result = await syncTaskLinks(source.id)
 
-    expect(parsedBodies()).toEqual([a, b, c])
+    expect(parsedBodies()).toEqual([a, b, c].sort())
     expect(result).toEqual({
       outgoing: targets.map(summary),
       added: targets.map(summary),
