@@ -10,7 +10,7 @@ import { extractMentionedNumbers } from '#services/task-mention-numbers'
 // Stored results are reused until the body changes, so bump this whenever the
 // same body would yield different refs (including changes in the helpers this
 // module imports or a markdown parser upgrade). A missed bump leaves stale refs.
-const EXTRACTION_RULE_VERSION = 1
+const EXTRACTION_RULE_VERSION = 2
 
 // APP_DOMAIN is included because it decides which URLs count as refs.
 export const EXTRACTION_HASH_SEED = `${String(EXTRACTION_RULE_VERSION)}:${APP_DOMAIN}:`
