@@ -258,6 +258,7 @@ export const taskWriteOperations = [
     description: 'Delete a task.',
     positionalArgs: [{ name: 'id', field: 'taskId' }],
     kind: 'delete',
+    attribution: 'agent',
     routes: ['DELETE /api/tasks/:id'],
     surface: {
       only: 'mcp',
@@ -437,7 +438,10 @@ export const taskWriteOperations = [
       'Complete a task. LLM-authored completions require a statusReason: ' +
       'completed for work that is done, not_planned when work will not be ' +
       'done, or duplicate when another task tracks the same work. ' +
-      '`duplicateOfTaskId` is used only when `statusReason` is duplicate.',
+      '`duplicateOfTaskId` is used only when `statusReason` is duplicate. ' +
+      'LLM authors cannot close a task labeled `user-request` as ' +
+      'not_planned, and can close it as duplicate only when ' +
+      '`duplicateOfTaskId` is a todo task that also has that label.',
     positionalArgs: [{ name: 'id', field: 'taskId' }],
     kind: 'write',
     attribution: 'agent',
@@ -452,7 +456,7 @@ export const taskWriteOperations = [
       },
       optionDescriptions: {
         statusReason:
-          'Reason for closing: completed for work that is done, not_planned when work will not be done, or duplicate when another task tracks the same work. Required for LLM authors.',
+          'Reason for closing: completed for work that is done, not_planned when work will not be done, or duplicate when another task tracks the same work. Required for LLM authors. For tasks labeled user-request, LLM authors cannot use not_planned, and can use duplicate only with --duplicate-of pointing to a todo task that also has that label.',
         duplicateOfTaskId:
           'Task id or number this task is a duplicate of (only used when --reason duplicate)',
       },

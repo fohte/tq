@@ -1486,8 +1486,11 @@ Options:
   --reason <reason>        Reason for closing: completed for work that is done,
                            not_planned when work will not be done, or duplicate
                            when another task tracks the same work. Required for
-                           LLM authors. (choices: "completed", "not_planned",
-                           "duplicate")
+                           LLM authors. For tasks labeled user-request, LLM
+                           authors cannot use not_planned, and can use duplicate
+                           only with --duplicate-of pointing to a todo task that
+                           also has that label. (choices: "completed",
+                           "not_planned", "duplicate")
   --duplicate-of <taskId>  Task id or number this task is a duplicate of (only
                            used when --reason duplicate)
   -h, --help               display help for command

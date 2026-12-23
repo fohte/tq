@@ -10,6 +10,7 @@ import {
   listLabelsQuerySchema,
   updateLabelSchema,
 } from '#schemas/label'
+import { checkUserRequestLabelChange } from '#services/user-request-tasks'
 
 function labelToResponse(label: typeof labels.$inferSelect) {
   return {
@@ -89,6 +90,13 @@ export const labelsApp = new Hono()
     }
 
     if (input.name !== undefined && input.name !== existing.name) {
+      const violation = checkUserRequestLabelChange(
+        c.get('author'),
+        existing.name,
+      )
+      if (violation !== null) {
+        return c.json({ error: violation }, 400)
+      }
       const conflicting = await db.query.labels.findFirst({
         where: eq(labels.name, input.name),
       })
@@ -131,6 +139,14 @@ export const labelsApp = new Hono()
     })
     if (!existing) {
       return c.json({ error: 'Label not found' }, 404)
+    }
+
+    const violation = checkUserRequestLabelChange(
+      c.get('author'),
+      existing.name,
+    )
+    if (violation !== null) {
+      return c.json({ error: violation }, 400)
     }
 
     const affectedTasks = await db
