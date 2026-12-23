@@ -138,6 +138,8 @@ function CrepeEditor({
       defaultValue: defaultValue ?? '',
       ...(placeholder != null ? { placeholder } : {}),
       featureConfigs: {
+        // Numbers every nesting level with digits.
+        [Crepe.Feature.ListItem]: { orderedListMarkers: ['decimal'] },
         [Crepe.Feature.BlockEdit]: {
           blockHandle: {
             // Keeps the handle flush against the block; at this offset it

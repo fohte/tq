@@ -333,9 +333,11 @@ describe('MarkdownEditor live references', () => {
       />,
     )
 
-    const link = await screen.findByRole('link', {
-      name: UNSAFE_SCHEME_LINK_TEXT,
-    })
+    // The anchor's `href` is empty, so it has no `link` role to query by.
+    const link = assertDefined(
+      (await findEditorText(UNSAFE_SCHEME_LINK_TEXT)).closest('a'),
+      'a Markdown link always renders an anchor',
+    )
     const wrapper = assertDefined(
       container.querySelector('.milkdown-wrapper'),
       'MarkdownEditor always renders its wrapper',

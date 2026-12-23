@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { userEvent as browserUserEvent } from 'vitest/browser'
 
 import { MarkdownEditor } from '#components/ui/markdown-editor'
 import {
@@ -243,9 +244,12 @@ describe('MarkdownEditor edit sessions', () => {
         container.querySelector('.milkdown-wrapper'),
         'MarkdownEditor always renders its wrapper',
       )
-      assertDefined(
-        container.querySelector(selector),
-        'the editor renders the trailing block',
+      // CodeMirror initializes after the surrounding text renders.
+      await waitFor(() =>
+        assertDefined(
+          container.querySelector(selector),
+          'the editor renders the trailing block',
+        ),
       )
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'open editor' }))
@@ -619,5 +623,62 @@ describe('MarkdownEditor external updates', () => {
     expect(
       screen.queryByText('A blockquote at the very end.!?'),
     ).not.toBeInTheDocument()
+  })
+})
+
+function getRevealResult(revealed: string | null, changes: [string][]) {
+  return { revealed, changes }
+}
+
+describe('MarkdownEditor images and lists', () => {
+  it('keeps the alt text of an image while its source is revealed and left', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <ControlledEditingHarness
+        events={[]}
+        defaultValue={'Some intro text.\n\n![A red barn](/barn.png)'}
+        onChange={onChange}
+        initiallyEditing
+      />,
+    )
+    const image = await screen.findByRole(
+      'img',
+      { name: 'A red barn' },
+      { timeout: 10_000 },
+    )
+    // Only real input makes ProseMirror select the image node.
+    await browserUserEvent.click(image)
+    const source = await waitFor(() =>
+      assertDefined(
+        container.querySelector('.image-source-text'),
+        'selecting an image reveals its source',
+      ),
+    )
+    const revealed = source.textContent
+    await browserUserEvent.keyboard('{Enter}')
+    await waitForMarkdownUpdateNotifications()
+
+    expect(getRevealResult(revealed, onChange.mock.calls)).toEqual({
+      revealed: '![A red barn](/barn.png)',
+      changes: [],
+    })
+  })
+
+  it('numbers every level of a nested ordered list with digits', async () => {
+    const { container } = render(
+      <MarkdownEditor defaultValue={'1. One\n   1. Two\n      1. Three'} />,
+    )
+
+    await waitFor(
+      () => {
+        expect(
+          Array.from(
+            container.querySelectorAll('.label.ordered'),
+            (label) => label.textContent,
+          ),
+        ).toEqual(['1.', '1.', '1.'])
+      },
+      { timeout: 10_000 },
+    )
   })
 })
