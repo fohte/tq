@@ -34,43 +34,48 @@ function cliOutcome(
 }
 
 describe('comment list', () => {
-  it('omits comment content from the printed output by default', async () => {
-    const comments = [{ id: 'c1', content: 'Hello' }]
-    const { fetchStub } = captureFetch(
-      () => new Response(JSON.stringify(comments), { status: 200 }),
-    )
-    const write = spyStdout()
+  it.each([
+    { args: [], query: { view: 'row' } },
+    { args: ['--full'], query: { view: 'full' } },
+    {
+      args: ['--order', 'desc', '--limit', '10', '--offset', '10'],
+      query: { view: 'row', order: 'desc', limit: '10', offset: '10' },
+    },
+  ])(
+    'requests $query for $args and prints the response as is',
+    async ({ args, query }) => {
+      const comments = [{ id: 'c1', content: 'Hello' }]
+      const { fetchStub, calls } = captureFetch(
+        () => new Response(JSON.stringify(comments), { status: 200 }),
+      )
+      const stderr = spyStderr()
+      const stdout = spyStdout()
 
-    const exitCode = await runCli(
-      ['--api-url', apiUrl, 'comment', 'list', '42'],
-      fetchStub,
-      fakeStdin(true),
-    )
+      const exitCode = await runCli(
+        ['--api-url', apiUrl, 'comment', 'list', '42', ...args],
+        fetchStub,
+        fakeStdin(true),
+      )
 
-    expect(exitCode).toBe(0)
-    expect(write.mock.calls).toEqual([
-      [`${JSON.stringify([{ id: 'c1' }], null, 2)}\n`],
-    ])
-  })
-
-  it('includes comment content when --full is given', async () => {
-    const comments = [{ id: 'c1', content: 'Hello' }]
-    const { fetchStub } = captureFetch(
-      () => new Response(JSON.stringify(comments), { status: 200 }),
-    )
-    const write = spyStdout()
-
-    const exitCode = await runCli(
-      ['--api-url', apiUrl, 'comment', 'list', '42', '--full'],
-      fetchStub,
-      fakeStdin(true),
-    )
-
-    expect(exitCode).toBe(0)
-    expect(write.mock.calls).toEqual([
-      [`${JSON.stringify(comments, null, 2)}\n`],
-    ])
-  })
+      expect(
+        cliOutcome(exitCode, stderr, stdout, {
+          requests: calls.map(request),
+        }),
+      ).toEqual({
+        exitCode: 0,
+        stderr: [],
+        stdout: [[`${JSON.stringify(comments, null, 2)}\n`]],
+        requests: [
+          {
+            method: 'GET',
+            pathname: '/api/tasks/42/comments',
+            query,
+            body: undefined,
+          },
+        ],
+      })
+    },
+  )
 
   it('reports the invalid positional field before sending a request', async () => {
     const { fetchStub, calls } = captureFetch(
@@ -121,7 +126,7 @@ describe('comment list', () => {
         {
           method: 'GET',
           pathname: '/api/tasks/123456789/comments',
-          query: {},
+          query: { view: 'row' },
           body: undefined,
         },
       ],

@@ -7,9 +7,25 @@ import {
   requestJson,
   requestNoContent,
 } from '#operations/types'
-import { createCommentSchema, updateCommentSchema } from '#schemas/task-comment'
+import {
+  createCommentSchema,
+  listCommentsQuerySchema,
+  updateCommentSchema,
+} from '#schemas/task-comment'
 
-const listCommentsSchema = z.object({ taskId: taskIdOrNumber })
+const listCommentsSchema = z.object({
+  taskId: taskIdOrNumber,
+  limit: listCommentsQuerySchema.shape.limit.describe(
+    'Maximum number of comments to return (1-100 or unlimited). Defaults to unlimited.',
+  ),
+  offset: listCommentsQuerySchema.shape.offset.describe(
+    'Number of comments to skip, for pagination.',
+  ),
+  order: listCommentsQuerySchema.shape.order.describe(
+    'Sort direction by creation time. Defaults to asc (oldest first).',
+  ),
+  full: z.boolean().optional().describe('Include each comment content.'),
+})
 const createCommentInputSchema = createCommentSchema.extend({
   taskId: taskIdOrNumber,
 })
@@ -28,7 +44,8 @@ const updateCommentInputSchema = updateCommentSchema.extend(
 export const commentOperations = [
   defineOperation(listCommentsSchema, {
     path: ['comment', 'list'],
-    description: 'List comments for a task.',
+    description:
+      'List comments for a task. Comment content is omitted by default; set full to include it, or read one comment with comment_get (CLI: comment get).',
     positionalArgs: ['taskId'],
     kind: 'read',
     routes: ['GET /api/tasks/:taskId/comments'],
@@ -36,15 +53,21 @@ export const commentOperations = [
       group: { description: 'Manage comments', order: 2 },
       output: {
         kind: 'list',
-        omitKey: 'content',
         fullOption: '--full',
         fullDescription: 'Include full comment content in the output',
+        fullField: 'full',
       },
     },
-    run: (client, { taskId }) =>
+    run: (client, { taskId, limit, offset, order, full }) =>
       requestJson(
         client.api.tasks[':taskId'].comments.$get({
           param: { taskId: String(taskId) },
+          query: {
+            view: full === true ? 'full' : 'row',
+            ...(limit === undefined ? {} : { limit: String(limit) }),
+            ...(offset === undefined ? {} : { offset: String(offset) }),
+            ...(order === undefined ? {} : { order }),
+          },
         }),
       ),
   }),

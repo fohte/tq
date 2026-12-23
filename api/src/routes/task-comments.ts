@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { createFactory } from 'hono/factory'
 
@@ -14,21 +14,36 @@ import {
 } from '#routes/tasks/change-event-task-ids'
 import { toTaskLinkSyncResponse } from '#routes/tasks/link-sync-response'
 import { findTaskByIdOrNumber, type TaskEnv } from '#routes/tasks/shared'
-import { createCommentSchema, updateCommentSchema } from '#schemas/task-comment'
+import {
+  createCommentSchema,
+  listCommentsQuerySchema,
+  updateCommentSchema,
+} from '#schemas/task-comment'
 import { syncTaskLinks } from '#services/task-links'
+
+const { content: commentContentColumn, ...commentRowColumns } =
+  getTableColumns(taskComments)
+void commentContentColumn
+
+function commentRowToResponse(
+  comment: Omit<typeof taskComments.$inferSelect, 'content'>,
+  author: EditAuthorInfo | null,
+) {
+  return {
+    id: comment.id,
+    taskId: comment.taskId,
+    createdAt: comment.createdAt.toISOString(),
+    updatedAt: comment.updatedAt.toISOString(),
+    author,
+  }
+}
 
 function commentToResponse(
   comment: typeof taskComments.$inferSelect,
   author: EditAuthorInfo | null = null,
 ) {
-  return {
-    id: comment.id,
-    taskId: comment.taskId,
-    content: comment.content,
-    createdAt: comment.createdAt.toISOString(),
-    updatedAt: comment.updatedAt.toISOString(),
-    author,
-  }
+  const { id, taskId, ...rest } = commentRowToResponse(comment, author)
+  return { id, taskId, content: comment.content, ...rest }
 }
 
 function findTaskComment(taskId: string, commentId: string) {
@@ -51,22 +66,73 @@ const requireTask = factory.createMiddleware(async (c, next) => {
 
 export const taskCommentsApp = new Hono<TaskEnv>()
   .use('/:taskId/comments/*', requireTask)
-  .get('/:taskId/comments', async (c) => {
-    const taskId = c.get('task').id
+  .get(
+    '/:taskId/comments',
+    zValidator('query', listCommentsQuerySchema),
+    async (c) => {
+      const taskId = c.get('task').id
+      const {
+        view = 'full',
+        order = 'asc',
+        limit,
+        offset,
+      } = c.req.valid('query')
+      const direction = order === 'desc' ? desc : asc
 
-    const comments = await db
-      .select()
-      .from(taskComments)
-      .where(eq(taskComments.taskId, taskId))
-      .orderBy(taskComments.createdAt)
+      const paginate = <
+        Query extends {
+          limit: (limit: number) => Query
+          offset: (offset: number) => Query
+        },
+      >(
+        query: Query,
+      ) => {
+        if (typeof limit === 'number') query = query.limit(limit)
+        if (offset !== undefined) query = query.offset(offset)
+        return query
+      }
+      const where = eq(taskComments.taskId, taskId)
+      // The id breaks ties so that pages never overlap or skip comments.
+      const orderBy = [
+        direction(taskComments.createdAt),
+        direction(taskComments.id),
+      ]
 
-    const authors = await getCommentAuthors(comments.map((c) => c.id))
+      if (view === 'row') {
+        const rows = await paginate(
+          db
+            .select(commentRowColumns)
+            .from(taskComments)
+            .where(where)
+            .orderBy(...orderBy)
+            .$dynamic(),
+        )
+        const authors = await getCommentAuthors(rows.map((row) => row.id))
 
-    return c.json(
-      comments.map((c) => commentToResponse(c, authors.get(c.id) ?? null)),
-      200,
-    )
-  })
+        return c.json(
+          rows.map((row) =>
+            commentRowToResponse(row, authors.get(row.id) ?? null),
+          ),
+          200,
+        )
+      }
+
+      const comments = await paginate(
+        db
+          .select()
+          .from(taskComments)
+          .where(where)
+          .orderBy(...orderBy)
+          .$dynamic(),
+      )
+      const authors = await getCommentAuthors(comments.map((c) => c.id))
+
+      return c.json(
+        comments.map((c) => commentToResponse(c, authors.get(c.id) ?? null)),
+        200,
+      )
+    },
+  )
   .get('/:taskId/comments/:commentId', async (c) => {
     const taskId = c.get('task').id
     const commentId = c.req.param('commentId')
