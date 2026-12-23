@@ -8,6 +8,7 @@ import { taskComments } from '#db/schema'
 import { setChangeEventTaskIds } from '#lib/change-events'
 import { firstOrThrow, paginateQuery } from '#lib/drizzle-utils'
 import { type EditAuthorInfo, getCommentAuthors, recordEdit } from '#lib/edits'
+import { omit } from '#lib/omit'
 import {
   getOutgoingTaskLinkIds,
   getTaskLinkChangeEventIds,
@@ -21,9 +22,7 @@ import {
 } from '#schemas/task-comment'
 import { syncTaskLinks } from '#services/task-links'
 
-const { content: commentContentColumn, ...commentRowColumns } =
-  getTableColumns(taskComments)
-void commentContentColumn
+const commentRowColumns = omit(getTableColumns(taskComments), 'content')
 
 function commentRowToResponse(
   comment: Omit<typeof taskComments.$inferSelect, 'content'>,
