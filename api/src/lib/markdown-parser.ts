@@ -44,6 +44,10 @@ if (typeof globalEventTarget.dispatchEvent !== 'function') {
   })
 }
 
+// Changing the plugins or upgrading milkdown can change the refs found in a
+// body, which needs a bump of `EXTRACTION_RULE_VERSION` in
+// `services/task-link-references.ts`.
+//
 // milkdown's remark-based parser throws (e.g. `RangeError: Maximum call
 // stack size exceeded` on deeply nested input such as thousands of nested
 // blockquotes) rather than returning a Result, so `parseMarkdown` wraps it

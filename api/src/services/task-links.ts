@@ -1,20 +1,12 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm'
 
 import { db, type DbTransaction } from '#db/connection'
-import {
-  taskComments,
-  taskLinkExclusions,
-  taskLinks,
-  taskPages,
-  tasks,
-} from '#db/schema'
+import { taskLinkExclusions, taskLinks, tasks } from '#db/schema'
 import { matchByIdOrNumber } from '#lib/drizzle-utils'
 import type { NumericOrId } from '#lib/numeric-id'
 import { selectTaskListRows, type TaskListRow } from '#routes/tasks/list-query'
-import {
-  dedupeRefs,
-  extractMentionedTaskRefs,
-} from '#services/task-link-references'
+import { loadBodyRefs, type RefSource } from '#services/task-link-parses'
+import { dedupeRefs } from '#services/task-link-references'
 
 interface LinkedTaskSummary {
   id: string
@@ -31,11 +23,6 @@ export const taskSummaryColumns = {
   title: tasks.title,
   status: tasks.status,
 }
-
-type RefSource =
-  | { kind: 'description' }
-  | { kind: 'page'; id: string; title: string }
-  | { kind: 'comment'; id: string }
 
 type UnresolvedRef = NumericOrId & { sources: RefSource[] }
 
@@ -129,9 +116,9 @@ async function applyLinkExclusions(
   return targets.filter((t) => !excludedTargetIds.has(t.id))
 }
 
-// Recomputes every outgoing link for `sourceTaskId` from scratch by
-// re-scanning all of its body text (description + pages + comments), since a
-// mention can be removed from one field while still present in another.
+// Recomputes every outgoing link for `sourceTaskId` from the refs of all its
+// bodies (description + pages + comments), since a mention can be removed from
+// one body while still present in another.
 export async function syncTaskLinks(
   sourceTaskId: string,
 ): Promise<TaskLinkSyncResult> {
@@ -140,55 +127,16 @@ export async function syncTaskLinks(
     // racing `unlinkTasks` can re-insert the link being removed.
     await lockTaskLinks(tx, sourceTaskId)
 
-    const [task, pages, comments] = await Promise.all([
-      tx.query.tasks.findFirst({ where: eq(tasks.id, sourceTaskId) }),
-      tx
-        .select({
-          id: taskPages.id,
-          title: taskPages.title,
-          content: taskPages.content,
-          format: taskPages.format,
-        })
-        .from(taskPages)
-        .where(eq(taskPages.taskId, sourceTaskId)),
-      tx
-        .select({ id: taskComments.id, content: taskComments.content })
-        .from(taskComments)
-        .where(eq(taskComments.taskId, sourceTaskId)),
-    ])
+    const task = await tx.query.tasks.findFirst({
+      columns: { number: true },
+      where: eq(tasks.id, sourceTaskId),
+    })
 
     // The task may already be gone (e.g. deleted concurrently); its links
     // were removed by the FK cascade, so there's nothing left to sync.
     if (!task) return { outgoing: [], added: [], unresolvedRefs: [] }
 
-    // HTML pages are excluded: their markup can contain numeric character
-    // references (e.g. `&#47;`) that MENTION_PATTERN would misread as a task
-    // mention.
-    const fields: { source: RefSource; text: string }[] = [
-      { source: { kind: 'description' }, text: task.description ?? '' },
-      ...pages
-        .filter((p) => p.format !== 'html')
-        .map((p) => ({
-          source: { kind: 'page' as const, id: p.id, title: p.title },
-          text: p.content,
-        })),
-      ...comments.map((c) => ({
-        source: { kind: 'comment' as const, id: c.id },
-        text: c.content,
-      })),
-    ]
-    // Each field is parsed separately (not joined into one string first):
-    // joining would let e.g. an unterminated inline-code backtick ending one
-    // field pair up with a closing backtick that starts the next, masking a
-    // real mention in the next field as code (see the "unterminated
-    // backtick" case in task-links.integration.test.ts). Refs are still
-    // deduped across fields via `dedupeRefs`, not just within each one.
-    const fieldRefs = await Promise.all(
-      fields.map(async (field) => ({
-        source: field.source,
-        refs: await extractMentionedTaskRefs(field.text),
-      })),
-    )
+    const fieldRefs = await loadBodyRefs(tx, sourceTaskId)
     const refs = dedupeRefs(fieldRefs.flatMap((f) => f.refs)).filter((ref) =>
       ref.kind === 'number'
         ? ref.value !== task.number
