@@ -1207,7 +1207,8 @@ describe('tasks actions API', () => {
             error: [
               'Unchecked completion criteria:',
               ...uncheckedCompletionCriteria,
-              'Check off each verified item before completing the task. If you decide not to do the work, close it with statusReason "not_planned".',
+              'Check off each verified item before completing the task.',
+              'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
             ].join('\n'),
             uncheckedCompletionCriteria,
           },
@@ -1220,7 +1221,8 @@ describe('tasks actions API', () => {
             error: [
               'Unchecked completion criteria:',
               ...uncheckedCompletionCriteria,
-              'Check off each verified item before completing the task. If you decide not to do the work, close it with statusReason "not_planned".',
+              'Check off each verified item before completing the task.',
+              'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
             ].join('\n'),
             uncheckedCompletionCriteria,
           },
@@ -1283,7 +1285,8 @@ describe('tasks actions API', () => {
       const checklistError = [
         'Unchecked checklist items:',
         '- Release readiness: Verify deployment',
-        'Check off each verified checklist item before completing the task. If you decide not to do the work, close it with statusReason "not_planned".',
+        'Check off each verified checklist item before completing the task.',
+        'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
       ].join('\n')
       expect(actual).toEqual([
         {
@@ -1395,7 +1398,8 @@ describe('tasks actions API', () => {
             '- [ ] Verify the result',
             'Unchecked checklist items:',
             '- Release readiness: Verify deployment',
-            'Check off each verified completion criterion and checklist item before completing the task. If you decide not to do the work, close it with statusReason "not_planned".',
+            'Check off each verified completion criterion and checklist item before completing the task.',
+            'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
           ].join('\n'),
           uncheckedCompletionCriteria: ['- [ ] Verify the result'],
           uncheckedChecklistItems: [
@@ -1576,7 +1580,8 @@ describe('tasks actions API', () => {
         body: {
           error: [
             'Could not inspect completion criteria because the description could not be parsed as Markdown.',
-            'Simplify the description and verify its criteria before completing the task, or close it with statusReason "not_planned".',
+            'Simplify the description and verify its criteria before completing the task.',
+            'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
           ].join('\n'),
           uncheckedCompletionCriteria: [],
         },
@@ -1634,7 +1639,8 @@ describe('tasks actions API', () => {
           error: [
             'Unchecked completion criteria:',
             '- [ ] Verify the result',
-            'Check off each verified item before completing the task. If you decide not to do the work, close it with statusReason "not_planned".',
+            'Check off each verified item before completing the task.',
+            'If any criterion or checklist item is still unmet, leave the task open. Use statusReason "not_planned" only when the outcome is no longer needed or the user agreed to drop it.',
           ].join('\n'),
           uncheckedCompletionCriteria: ['- [ ] Verify the result'],
         },
