@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { userEvent as browserUserEvent } from 'vitest/browser'
 
 import { MarkdownEditor } from '#components/ui/markdown-editor'
 import {
@@ -55,6 +56,14 @@ function getEditorRoot(container: Element) {
     container.querySelector('.milkdown .ProseMirror'),
     'MarkdownEditor always renders its root',
   )
+}
+
+// ProseMirror places the caret from the pointer's coordinates, which synthetic
+// clicks do not carry.
+async function clickPastEndOfLine(element: Element) {
+  await browserUserEvent.click(element, {
+    position: { x: element.clientWidth - 1, y: element.clientHeight / 2 },
+  })
 }
 
 function getEditSessionResult(
@@ -243,9 +252,12 @@ describe('MarkdownEditor edit sessions', () => {
         container.querySelector('.milkdown-wrapper'),
         'MarkdownEditor always renders its wrapper',
       )
-      assertDefined(
-        container.querySelector(selector),
-        'the editor renders the trailing block',
+      // CodeMirror initializes after the surrounding text renders.
+      await waitFor(() =>
+        assertDefined(
+          container.querySelector(selector),
+          'the editor renders the trailing block',
+        ),
       )
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'open editor' }))
@@ -363,9 +375,8 @@ describe('MarkdownEditor edit sessions', () => {
       container.querySelector('.milkdown .ProseMirror blockquote'),
       'editor renders the blockquote',
     )
-    const user = userEvent.setup()
-    await user.click(blockquote)
-    await user.keyboard('!')
+    await clickPastEndOfLine(blockquote)
+    await browserUserEvent.keyboard('!')
     await screen.findByText('A blockquote at the very end.!')
     await waitFor(() => {
       expect(onChange.mock.calls).toEqual([
@@ -373,7 +384,7 @@ describe('MarkdownEditor edit sessions', () => {
       ])
     })
 
-    await user.keyboard('{Backspace}')
+    await browserUserEvent.keyboard('{Backspace}')
     await screen.findByText('A blockquote at the very end.')
 
     await waitFor(() => {
@@ -395,9 +406,8 @@ describe('MarkdownEditor edit sessions', () => {
       container.querySelector('.milkdown .ProseMirror p'),
       'editor renders a paragraph',
     )
-    const user = userEvent.setup()
-    await user.click(paragraph)
-    await user.keyboard('!')
+    await clickPastEndOfLine(paragraph)
+    await browserUserEvent.keyboard('!')
     await screen.findByText('Editable content.!')
 
     await waitFor(() => {
@@ -619,5 +629,156 @@ describe('MarkdownEditor external updates', () => {
     expect(
       screen.queryByText('A blockquote at the very end.!?'),
     ).not.toBeInTheDocument()
+  })
+})
+
+function getRevealResult(revealed: string | null, changes: [string][]) {
+  return { revealed, changes }
+}
+
+describe('MarkdownEditor images and lists', () => {
+  it('keeps the alt text of an image while its source is revealed and left', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <ControlledEditingHarness
+        events={[]}
+        defaultValue={'Some intro text.\n\n![A red barn](/barn.png)'}
+        onChange={onChange}
+        initiallyEditing
+      />,
+    )
+    const image = await screen.findByRole(
+      'img',
+      { name: 'A red barn' },
+      { timeout: 10_000 },
+    )
+    // Only real input makes ProseMirror select the image node.
+    await browserUserEvent.click(image)
+    const source = await waitFor(() =>
+      assertDefined(
+        container.querySelector('.image-source-text'),
+        'selecting an image reveals its source',
+      ),
+    )
+    const revealed = source.textContent
+    await browserUserEvent.keyboard('{Enter}')
+    await waitForMarkdownUpdateNotifications()
+
+    expect(getRevealResult(revealed, onChange.mock.calls)).toEqual({
+      revealed: '![A red barn](/barn.png)',
+      changes: [],
+    })
+  })
+
+  it('numbers every level of a nested ordered list with digits', async () => {
+    const { container } = render(
+      <MarkdownEditor defaultValue={'1. One\n   1. Two\n      1. Three'} />,
+    )
+
+    await waitFor(
+      () => {
+        expect(
+          Array.from(
+            container.querySelectorAll('.label.ordered'),
+            (label) => label.textContent,
+          ),
+        ).toEqual(['1.', '1.', '1.'])
+      },
+      { timeout: 10_000 },
+    )
+  })
+})
+
+const APP_SCHEME_LINK = '[memo](obsidian://open?file=note)'
+
+function dispatchClipboardEvent(
+  target: Element,
+  type: 'cut' | 'paste',
+  clipboardData: DataTransfer,
+) {
+  target.dispatchEvent(
+    new ClipboardEvent(type, {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+describe('MarkdownEditor pasting links', () => {
+  it('keeps the destination of a link pasted as HTML from another page', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue="" onChange={onChange} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.milkdown .ProseMirror p')).not.toBeNull()
+    })
+    const clipboardData = new DataTransfer()
+    clipboardData.setData(
+      'text/html',
+      '<a href="https://example.com/memo">memo</a>',
+    )
+
+    dispatchClipboardEvent(getEditorRoot(container), 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([
+        ['[memo](https://example.com/memo)\n'],
+      ])
+    })
+  })
+
+  // The display `href` of an app scheme link is empty, so the tests below
+  // check that the pasted link does not take its destination from it.
+  it('keeps the destination of a link pasted as plain Markdown', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue="" onChange={onChange} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.milkdown .ProseMirror p')).not.toBeNull()
+    })
+    const root = getEditorRoot(container)
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', APP_SCHEME_LINK)
+
+    dispatchClipboardEvent(root, 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([[`${APP_SCHEME_LINK}\n`]])
+    })
+  })
+
+  it('keeps the destination of a link cut and pasted within the editor', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue={APP_SCHEME_LINK} onChange={onChange} />,
+    )
+    await findEditorText('memo')
+    const root = getEditorRoot(container)
+    assertDefined(
+      root instanceof HTMLElement ? root : null,
+      'the editor root is an HTML element',
+    ).focus()
+    await waitForEditorFocus(root)
+    const paragraph = assertDefined(
+      root.querySelector('p'),
+      'editor renders the link in a paragraph',
+    )
+    document.getSelection()?.selectAllChildren(paragraph)
+    // ProseMirror reads the DOM selection on `selectionchange`.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const clipboardData = new DataTransfer()
+
+    dispatchClipboardEvent(root, 'cut', clipboardData)
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([['']])
+    })
+    dispatchClipboardEvent(root, 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([[''], [`${APP_SCHEME_LINK}\n`]])
+    })
   })
 })

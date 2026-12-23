@@ -18,8 +18,7 @@ interface MarkdownEditorCommonProps {
   size?: 'default' | 'compact' | 'fit'
 }
 
-// Milkdown copies Markdown link destinations directly to `href` without
-// filtering them, so executable schemes must stay inert in read-only mode.
+// The only destinations a link may navigate to in read-only mode.
 const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
 
 type MarkdownEditorProps = MarkdownEditorCommonProps &
@@ -102,7 +101,13 @@ export function MarkdownEditor({
                 event.target instanceof Element
                   ? event.target.closest('a')
                   : null
-              if (link != null && !SAFE_LINK_PROTOCOLS.has(link.protocol))
+              // Milkdown empties the `href` of an executable scheme, and
+              // `link.protocol` then reports the current page's own.
+              if (
+                link != null &&
+                (link.getAttribute('href') === '' ||
+                  !SAFE_LINK_PROTOCOLS.has(link.protocol))
+              )
                 event.preventDefault()
             }
           : undefined
