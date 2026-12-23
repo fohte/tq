@@ -192,6 +192,31 @@ describe('textToImageBlockAttrs', () => {
     expect(writeAndRead(attrs, text)).toEqual({ written: text, read: attrs })
   })
 
+  it.each([
+    { slot: '0.00', alt: null },
+    { slot: 'A red barn|0.00', alt: 'A red barn|0.00' },
+  ])('reads "$slot" at ratio 1 instead of 0', ({ slot, alt }) => {
+    expect(
+      textToImageBlockAttrs(`![${slot}](https://example.com/a.png)`),
+    ).toEqual({
+      src: 'https://example.com/a.png',
+      alt,
+      caption: '',
+      ratio: 1,
+    })
+  })
+
+  it('writes a ratio of 0 as the default ratio', () => {
+    expect(
+      imageBlockAttrsToText({
+        src: 'https://example.com/a.png',
+        alt: null,
+        caption: '',
+        ratio: 0,
+      }),
+    ).toBe('![1.00](https://example.com/a.png)')
+  })
+
   it('returns null for text that is not image markdown', () => {
     expect(textToImageBlockAttrs('not an image')).toBeNull()
   })
