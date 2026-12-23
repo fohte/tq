@@ -18,7 +18,7 @@
   "dependencies": {
     "api": "workspace:*",
     "commander": "15.0.0",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "neverthrow": "8.2.0",
     "zod": "4.6.7"
   },
