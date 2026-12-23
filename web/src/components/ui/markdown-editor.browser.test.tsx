@@ -705,9 +705,32 @@ function dispatchClipboardEvent(
   )
 }
 
-// The display `href` of such a link is empty, so these check that the pasted
-// link does not take its destination from it.
-describe('MarkdownEditor pasting a link with an app scheme', () => {
+describe('MarkdownEditor pasting links', () => {
+  it('keeps the destination of a link pasted as HTML from another page', async () => {
+    const onChange = vi.fn<(markdown: string) => void>()
+    const { container } = render(
+      <MarkdownEditor defaultValue="" onChange={onChange} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.milkdown .ProseMirror p')).not.toBeNull()
+    })
+    const clipboardData = new DataTransfer()
+    clipboardData.setData(
+      'text/html',
+      '<a href="https://example.com/memo">memo</a>',
+    )
+
+    dispatchClipboardEvent(getEditorRoot(container), 'paste', clipboardData)
+
+    await waitFor(() => {
+      expect(onChange.mock.calls).toEqual([
+        ['[memo](https://example.com/memo)\n'],
+      ])
+    })
+  })
+
+  // The display `href` of an app scheme link is empty, so the tests below
+  // check that the pasted link does not take its destination from it.
   it('keeps the destination of a link pasted as plain Markdown', async () => {
     const onChange = vi.fn<(markdown: string) => void>()
     const { container } = render(
