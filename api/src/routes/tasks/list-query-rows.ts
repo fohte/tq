@@ -2,6 +2,7 @@ import { eq, getTableColumns } from 'drizzle-orm'
 
 import { db } from '#db/connection'
 import { tasks } from '#db/schema'
+import { omit } from '#lib/omit'
 import { parentTasks } from '#routes/tasks/shared'
 
 export function selectTaskListRows() {
@@ -14,9 +15,7 @@ export function selectTaskListRows() {
     .leftJoin(parentTasks, eq(parentTasks.id, tasks.parentId))
 }
 
-const { description: taskDescriptionColumn, ...taskRowColumns } =
-  getTableColumns(tasks)
-void taskDescriptionColumn
+const taskRowColumns = omit(getTableColumns(tasks), 'description')
 
 export function selectTaskListRowsWithoutDescription() {
   return db

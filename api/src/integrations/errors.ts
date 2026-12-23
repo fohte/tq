@@ -1,14 +1,12 @@
 export class IntegrationConfigError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'IntegrationConfigError'
-  }
+  override readonly name = 'IntegrationConfigError'
 }
 
 export class OAuthTokenMissingError extends Error {
+  override readonly name = 'OAuthTokenMissingError'
+
   constructor() {
     super('No OAuth token found. Please authenticate first.')
-    this.name = 'OAuthTokenMissingError'
   }
 }
 

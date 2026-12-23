@@ -7,5 +7,5 @@ export const labelNameSchema = z
   .trim()
   .min(1)
   .refine((name) => !name.split('/').some((segment) => segment === ''), {
-    message: 'Label name must not contain empty path segments',
+    error: 'Label name must not contain empty path segments',
   })

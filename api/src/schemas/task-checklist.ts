@@ -4,7 +4,7 @@ const itemContent = z
   .string()
   .min(1)
   .refine((content) => !/[\r\n]/.test(content), {
-    message: 'content must be a single line',
+    error: 'content must be a single line',
   })
 
 export const createChecklistSchema = z.object({
