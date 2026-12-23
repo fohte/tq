@@ -32,7 +32,6 @@ import {
 import { getTaskFieldValuesByTaskId } from '#services/task-field-values'
 import { lockTaskRelationWrites } from '#services/task-relations'
 import { dispatchTaskStatusChangedWebhook } from '#services/task-status-webhooks'
-import { checkUserRequestClose } from '#services/user-request-tasks'
 
 const updateStatusSchema = z.object({
   status: taskStatus,
@@ -117,29 +116,6 @@ export const tasksActionsApp = new Hono()
                 conventionViolation,
                 'completion',
               ),
-              status: 400 as const,
-            }
-          }
-        }
-
-        // A new duplicate target is checked even when the reason is unchanged.
-        if (
-          status === 'completed' &&
-          (current.status !== 'completed' ||
-            current.statusReason !== nextStatusReason ||
-            duplicateTarget != null)
-        ) {
-          const userRequestViolation = await checkUserRequestClose(
-            tx,
-            author,
-            id,
-            nextStatusReason,
-            duplicateTarget?.id,
-          )
-          if (userRequestViolation !== null) {
-            return {
-              kind: 'error' as const,
-              body: { error: userRequestViolation },
               status: 400 as const,
             }
           }

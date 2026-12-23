@@ -36,7 +36,6 @@ export const labelOperations = [
     description: 'Update a label.',
     positionalArgs: ['id'],
     kind: 'write',
-    attribution: 'agent',
     routes: ['PATCH /api/labels/:id'],
     cli: { output: { kind: 'json' } },
     run: (client, { id, ...json }) =>
@@ -52,7 +51,6 @@ export const labelOperations = [
     description: 'Delete a label.',
     positionalArgs: ['id'],
     kind: 'delete',
-    attribution: 'agent',
     routes: ['DELETE /api/labels/:id'],
     cli: { output: { kind: 'json' } },
     run: (client, { id }) =>
