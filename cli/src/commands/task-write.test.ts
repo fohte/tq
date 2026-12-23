@@ -1435,6 +1435,37 @@ describe('task parent', () => {
   })
 })
 
+describe('task unlink', () => {
+  it('sends DELETE for the link from id to linkedTaskId and prints the pair', async () => {
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(null, { status: 204 }),
+    )
+    const write = spyStdout()
+
+    const exitCode = await runCli(
+      ['--api-url', apiUrl, 'task', 'unlink', '42', '43'],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      operationOutputSnapshot(exitCode, calls[0], write.mock.calls),
+    ).toEqual({
+      exitCode: 0,
+      request: {
+        method: 'DELETE',
+        pathname: '/api/tasks/42/links/43',
+        query: {},
+      },
+      stdout: [
+        [
+          `${JSON.stringify({ unlinked: true, taskId: '42', linkedTaskId: '43' }, null, 2)}\n`,
+        ],
+      ],
+    })
+  })
+})
+
 describe('task complete', () => {
   it('shows the configured reason and duplicate target options in help', async () => {
     const write = spyStdout()
