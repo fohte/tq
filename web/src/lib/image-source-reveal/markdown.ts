@@ -14,14 +14,8 @@ export interface ImageBlockAttrs {
   ratio: number
 }
 
-// @milkdown/preset-commonmark's `image` toMarkdown and @milkdown/components'
-// `image-block` toMarkdown (which reuses the `image` mdast shape but packs the
-// alt text and the resize ratio into the `alt` slot, see
-// @milkdown/components/src/image-block/alt.ts) both serialize through
-// mdast-util-to-markdown's own `image` handler, so this does too — a
-// hand-rolled `![alt](src "title")` template wouldn't escape characters
-// (quotes in a title, brackets in an alt, parens/whitespace in a src) the
-// same way, breaking the round-trip for any image that has them.
+// Uses the same `image` handler as Milkdown's serializers: a hand-rolled
+// `![alt](src "title")` would escape differently and break the round-trip.
 function imageToText(url: string, alt: string, title: string): string {
   return toMarkdown({
     type: 'root',
