@@ -40,6 +40,9 @@ const taskDeleteSummarySchema = z.object({
 const taskParentInputSchema = taskIdSchema.extend({
   parentId: taskIdOrNumber.optional(),
 })
+const taskUnlinkInputSchema = taskIdSchema.extend({
+  linkedTaskId: taskIdOrNumber,
+})
 const taskCompleteInputSchema = taskIdSchema.extend({
   statusReason: taskStatusReason.optional(),
   duplicateOfTaskId: taskIdOrNumber
@@ -400,6 +403,33 @@ export const taskWriteOperations = [
           json: { parentId: parentId ?? null },
         }),
       ),
+  }),
+  defineOperation(taskUnlinkInputSchema, {
+    path: ['task', 'unlink'],
+    description:
+      'Remove the related-task link between two tasks, in both directions. ' +
+      'Such links are added automatically when body text mentions a task, ' +
+      'and a removed one stays removed while the mention remains. Removing ' +
+      'every mention and writing it again restores the link. This does not ' +
+      'detach agent sessions from a task.',
+    positionalArgs: [{ name: 'id', field: 'taskId' }, 'linkedTaskId'],
+    kind: 'delete',
+    routes: ['DELETE /api/tasks/:id/links/:linkedTaskId'],
+    cli: {
+      commandOrder: 7,
+      description:
+        'Remove the related-task link between two tasks (to detach the agent session from a task, use tq unlink)',
+      output: { kind: 'json' },
+    },
+    run: (client, { taskId, linkedTaskId }) =>
+      requestNoContent(
+        client.api.tasks[':id'].links[':linkedTaskId'].$delete({
+          param: {
+            id: encodePathSegment(String(taskId)),
+            linkedTaskId: encodePathSegment(String(linkedTaskId)),
+          },
+        }),
+      ).map(() => ({ unlinked: true, taskId, linkedTaskId })),
   }),
   defineOperation(taskCompleteInputSchema, {
     path: ['task', 'complete'],

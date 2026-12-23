@@ -46,6 +46,7 @@
 | [public.project_field_options](public.project_field_options.md)                     | 5       | Selectable options defined for a project custom field.                                             | BASE TABLE |
 | [public.project_fields](public.project_fields.md)                                   | 6       | Single-select custom field definitions scoped to a project.                                        | BASE TABLE |
 | [public.task_field_values](public.task_field_values.md)                             | 6       | Single-select custom field values assigned to tasks.                                               | BASE TABLE |
+| [public.task_link_exclusions](public.task_link_exclusions.md)                       | 3       | Task links removed by the user, so that syncing body text does not add them back.                  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -137,6 +138,8 @@ erDiagram
 "public.task_field_values" }o--|| "public.project_field_options" : "FOREIGN KEY (option_id, field_id) REFERENCES project_field_options(id, field_id) ON DELETE CASCADE"
 "public.task_field_values" }o--|| "public.project_fields" : "FOREIGN KEY (field_id, project_id) REFERENCES project_fields(id, project_id) ON DELETE CASCADE"
 "public.task_field_values" }o--|| "public.tasks" : "FOREIGN KEY (task_id, project_id) REFERENCES tasks(id, project_id) ON DELETE CASCADE"
+"public.task_link_exclusions" }o--|| "public.tasks" : "FOREIGN KEY (source_task_id) REFERENCES tasks(id) ON DELETE CASCADE"
+"public.task_link_exclusions" }o--|| "public.tasks" : "FOREIGN KEY (target_task_id) REFERENCES tasks(id) ON DELETE CASCADE"
 
 "public.assets" {
   text id
@@ -534,6 +537,11 @@ erDiagram
   uuid option_id FK
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+}
+"public.task_link_exclusions" {
+  text source_task_id FK
+  text target_task_id FK
+  timestamp_with_time_zone created_at
 }
 ```
 

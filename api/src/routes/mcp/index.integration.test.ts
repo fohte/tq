@@ -101,6 +101,7 @@ const REGISTERED_TOOL_NAMES = [
   'task_search',
   'task_sessions',
   'task_status',
+  'task_unlink',
   'task_update',
   'wait_acknowledge',
   'wait_add',

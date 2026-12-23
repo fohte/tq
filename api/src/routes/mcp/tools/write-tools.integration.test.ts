@@ -769,6 +769,7 @@ describe('operation tool input schemas', () => {
       task_search: false,
       task_sessions: false,
       task_status: true,
+      task_unlink: false,
       task_update: true,
       wait_add: true,
       wait_acknowledge: true,
@@ -867,6 +868,7 @@ describe('operation tool annotations', () => {
         readOnlyHint: false,
         destructiveHint: false,
       },
+      task_unlink: { readOnlyHint: false, destructiveHint: true },
     }
     const annotations = Object.fromEntries(
       tools.tools

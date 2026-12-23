@@ -96,6 +96,27 @@ export const taskLinks = pgTable(
   ],
 )
 
+// Links the user removed. Kept apart from `task_links` because that table is
+// rebuilt from body text on every write, which would bring a removed link back.
+export const taskLinkExclusions = pgTable(
+  'task_link_exclusions',
+  {
+    sourceTaskId: text('source_task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    targetTaskId: text('target_task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sourceTaskId, table.targetTaskId] }),
+    index('idx_task_link_exclusions_target_task_id').on(table.targetTaskId),
+  ],
+)
+
 // Human-entered relations between tasks, as opposed to `task_links` (derived
 // from `tq-123` / `#123` mentions in body text, fully rewritten by
 // `syncTaskLinks` on every body write -- primary data must never live there).

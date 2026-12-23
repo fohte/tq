@@ -519,6 +519,13 @@
       "when": 1795724276552,
       "tag": "0073_omniscient_stellaris",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798011453533,
+      "tag": "0074_add_task_link_exclusions",
+      "breakpoints": true
     }
   ]
 }
