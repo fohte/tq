@@ -1,8 +1,16 @@
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 
 import { app } from '#app'
+import { db } from '#db/connection'
+import { taskComments } from '#db/schema'
 import { withoutLinkSync } from '#routes/tasks/testing'
-import { assertDefined, jsonBody, setupTestDb } from '#testing'
+import {
+  assertDefined,
+  captureDbQueries,
+  jsonBody,
+  setupTestDb,
+} from '#testing'
 
 setupTestDb()
 
@@ -75,9 +83,9 @@ describe('task comments API', () => {
     it('returns comments in chronological order', async () => {
       const task = await createTask('My task')
 
-      await createComment(task.id, 'First')
-      await createComment(task.id, 'Second')
-      await createComment(task.id, 'Third')
+      await createCommentAt(task.id, 'Second', '2026-01-02T00:00:00.000Z')
+      await createCommentAt(task.id, 'Third', '2026-01-03T00:00:00.000Z')
+      await createCommentAt(task.id, 'First', '2026-01-01T00:00:00.000Z')
 
       const res = await app.request(`/api/tasks/${task.id}/comments`)
 
@@ -124,10 +132,17 @@ describe('task comments API', () => {
 
     it('reports each comment author independently', async () => {
       const task = await createTask('My task')
-      const humanComment = await createComment(task.id, 'From a human')
-      const llmComment = await createComment(task.id, 'From an llm', {
-        'X-Author': 'llm:claude-opus-5',
-      })
+      const humanComment = await createCommentAt(
+        task.id,
+        'From a human',
+        '2026-01-01T00:00:00.000Z',
+      )
+      const llmComment = await createCommentAt(
+        task.id,
+        'From an llm',
+        '2026-01-02T00:00:00.000Z',
+        { 'X-Author': 'llm:claude-opus-5' },
+      )
 
       const res = await app.request(`/api/tasks/${task.id}/comments`)
 
@@ -142,6 +157,134 @@ describe('task comments API', () => {
           author: { kind: 'llm', agent: 'claude-opus-5' },
         },
       ])
+    })
+  })
+
+  describe('GET /api/tasks/:taskId/comments with a query', () => {
+    async function createCommentsAtSameTime(taskId: string) {
+      const createdAt = new Date('2026-01-02T03:04:05.000Z')
+      await db.insert(taskComments).values(
+        ['c', 'a', 'e', 'b', 'd'].map((id) => ({
+          id,
+          taskId,
+          content: `Comment ${id}`,
+          createdAt,
+        })),
+      )
+    }
+
+    async function listIds(taskId: string, query: string) {
+      const res = await app.request(`/api/tasks/${taskId}/comments?${query}`)
+      const body = await jsonBody<CommentResponse[]>(res)
+      return body.map((c) => c.id)
+    }
+
+    it('returns the newest comments first and continues from offset', async () => {
+      const task = await createTask('My task')
+      await createCommentAt(task.id, 'First', '2026-01-01T00:00:00.000Z')
+      await createCommentAt(task.id, 'Second', '2026-01-02T00:00:00.000Z')
+      await createCommentAt(task.id, 'Third', '2026-01-03T00:00:00.000Z')
+
+      const pages = await Promise.all(
+        [0, 2].map(async (offset) => {
+          const res = await app.request(
+            `/api/tasks/${task.id}/comments?order=desc&limit=2&offset=${String(offset)}`,
+          )
+          const body = await jsonBody<CommentResponse[]>(res)
+          return body.map((c) => c.content)
+        }),
+      )
+
+      expect(pages).toEqual([['Third', 'Second'], ['First']])
+    })
+
+    it.each([
+      {
+        view: 'full',
+        order: 'asc',
+        expected: [['a', 'b'], ['c', 'd'], ['e']],
+      },
+      {
+        view: 'full',
+        order: 'desc',
+        expected: [['e', 'd'], ['c', 'b'], ['a']],
+      },
+      {
+        view: 'row',
+        order: 'desc',
+        expected: [['e', 'd'], ['c', 'b'], ['a']],
+      },
+    ])(
+      'pages through comments created at the same time in $order order with view=$view',
+      async ({ view, order, expected }) => {
+        const task = await createTask('My task')
+        await createCommentsAtSameTime(task.id)
+
+        const pages = await Promise.all(
+          [0, 2, 4].map((offset) =>
+            listIds(
+              task.id,
+              `view=${view}&order=${order}&limit=2&offset=${String(offset)}`,
+            ),
+          ),
+        )
+
+        expect(pages).toEqual(expected)
+      },
+    )
+
+    it('returns every comment when limit is unlimited', async () => {
+      const task = await createTask('My task')
+      await createCommentsAtSameTime(task.id)
+
+      expect(await listIds(task.id, 'limit=unlimited')).toEqual([
+        'a',
+        'b',
+        'c',
+        'd',
+        'e',
+      ])
+    })
+
+    it('neither reads nor returns content with view=row', async () => {
+      const task = await createTask('My task')
+      const comment = await createComment(task.id, 'A comment')
+
+      const { result: res, queries } = await captureDbQueries(async () =>
+        app.request(`/api/tasks/${task.id}/comments?view=row`),
+      )
+
+      const body: unknown = await res.json()
+      const readContent = queries.some(({ query }) =>
+        query.includes('"task_comments"."content"'),
+      )
+      expect(rowViewSnapshot(body, readContent)).toEqual({
+        body: [
+          {
+            id: comment.id,
+            taskId: task.id,
+            createdAt: comment.createdAt,
+            updatedAt: comment.updatedAt,
+            author: { kind: 'human', agent: null },
+          },
+        ],
+        readContent: false,
+      })
+    })
+
+    it.each([
+      'limit=0',
+      'limit=101',
+      'limit=1.5',
+      'offset=-1',
+      'order=newest',
+      'view=summary',
+    ])('returns 400 for %s', async (query) => {
+      const task = await createTask('My task')
+
+      const res = await app.request(`/api/tasks/${task.id}/comments?${query}`)
+
+      expect(res.status).toBe(400)
     })
   })
 
@@ -333,4 +476,24 @@ async function createComment(
     )
   }
   return jsonBody<CommentResponse>(res)
+}
+
+function rowViewSnapshot(body: unknown, readContent: boolean) {
+  return { body, readContent }
+}
+
+// Each test runs in one transaction, so `now()` gives every comment the same
+// creation time.
+async function createCommentAt(
+  taskId: string,
+  content: string,
+  createdAt: string,
+  headers: Record<string, string> = {},
+) {
+  const comment = await createComment(taskId, content, headers)
+  await db
+    .update(taskComments)
+    .set({ createdAt: new Date(createdAt) })
+    .where(eq(taskComments.id, comment.id))
+  return { ...comment, createdAt }
 }
