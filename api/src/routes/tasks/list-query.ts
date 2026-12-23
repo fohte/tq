@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { db } from '#db/connection'
 import { tasks } from '#db/schema'
+import { paginateQuery } from '#lib/drizzle-utils'
 import { throwPrioritySettingsError } from '#routes/priority-settings-error'
 import { buildTaskFilterConditions } from '#routes/tasks/list-query-conditions'
 import {
@@ -80,24 +81,6 @@ function makeTaskListQueryResult(
   }
 }
 
-function paginateTaskListQuery<
-  Query extends {
-    limit: (limit: number) => Query
-    offset: (offset: number) => Query
-  },
->(
-  listQuery: Query,
-  limit: number | 'unlimited',
-  offset: number | undefined,
-): Query {
-  let paginatedQuery = listQuery
-  if (typeof limit === 'number') {
-    paginatedQuery = paginatedQuery.limit(limit)
-  }
-  if (offset != null) paginatedQuery = paginatedQuery.offset(offset)
-  return paginatedQuery
-}
-
 export async function queryTaskList(
   query: ListTasksQuery,
   options: {
@@ -145,19 +128,11 @@ export async function queryTaskList(
     query.view === 'full'
       ? {
           view: 'full' as const,
-          rows: await paginateTaskListQuery(
-            fullRowsQuery,
-            query.limit,
-            query.offset,
-          ),
+          rows: await paginateQuery(fullRowsQuery, query.limit, query.offset),
         }
       : {
           view: 'row' as const,
-          rows: await paginateTaskListQuery(
-            rowRowsQuery,
-            query.limit,
-            query.offset,
-          ),
+          rows: await paginateQuery(rowRowsQuery, query.limit, query.offset),
         }
   const { rows: matched } = selectedRows
   const matchByTaskId =

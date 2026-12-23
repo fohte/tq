@@ -35,9 +35,10 @@ export class AssetTooLargeError extends Error {
 }
 
 export class AssetNotFoundError extends Error {
+  override readonly name = 'AssetNotFoundError'
+
   constructor() {
     super('Asset not found')
-    this.name = 'AssetNotFoundError'
   }
 }
 

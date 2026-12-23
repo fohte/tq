@@ -39,6 +39,24 @@ export function firstOrErr<T>(rows: T[]): Result<T, RowNotFoundError> {
   return first === undefined ? err(new RowNotFoundError()) : ok(first)
 }
 
+export function paginateQuery<
+  Query extends {
+    limit: (limit: number) => Query
+    offset: (offset: number) => Query
+  },
+>(
+  listQuery: Query,
+  limit: number | 'unlimited' | undefined,
+  offset: number | undefined,
+): Query {
+  let paginatedQuery = listQuery
+  if (typeof limit === 'number') {
+    paginatedQuery = paginatedQuery.limit(limit)
+  }
+  if (offset != null) paginatedQuery = paginatedQuery.offset(offset)
+  return paginatedQuery
+}
+
 /**
  * Match any row of `table` whose id/number column value appears in `refs`
  * (the Rails-`scope`-like counterpart to `classifyNumericOrId`). `number` is

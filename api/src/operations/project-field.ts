@@ -14,7 +14,7 @@ import {
 
 const projectId = pathSegmentSchema('Project ID').refine(
   (id) => !id.includes('/') && !id.includes('\\'),
-  { message: 'Project ID must be a single path segment' },
+  { error: 'Project ID must be a single path segment' },
 )
 const fieldId = z.uuid()
 const optionId = z.uuid()

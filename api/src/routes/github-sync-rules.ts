@@ -26,7 +26,7 @@ const createSyncRuleSchema = z
       }
     },
     {
-      message:
+      error:
         "scope 'all' must not set org/repo, 'org' requires org only, 'repo' requires both org and repo",
     },
   )

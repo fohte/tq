@@ -60,7 +60,7 @@ export function withScheduleDateSelection<
   Schema extends z.ZodObject<z.ZodRawShape>,
 >(schema: Schema) {
   return schema.refine(isScheduleDateSelectionValid, {
-    message: SCHEDULE_DATE_SELECTION_ERROR_MESSAGE,
+    error: SCHEDULE_DATE_SELECTION_ERROR_MESSAGE,
     path: ['effectiveFrom'],
   })
 }
@@ -96,7 +96,7 @@ export function withScheduleDateRange<
   Schema extends z.ZodObject<typeof scheduleDateRangeInputSchema.shape>,
 >(schema: Schema) {
   return schema.refine(isScheduleDateRangeValid, {
-    message: SCHEDULE_DATE_RANGE_ERROR_MESSAGE,
+    error: SCHEDULE_DATE_RANGE_ERROR_MESSAGE,
     path: ['endDate'],
   })
 }

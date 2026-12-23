@@ -8,11 +8,12 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { err, ok, type Result, ResultAsync } from 'neverthrow'
 
 export class R2ConfigError extends Error {
+  override readonly name = 'R2ConfigError'
+
   constructor() {
     super(
       'R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME environment variables are required',
     )
-    this.name = 'R2ConfigError'
   }
 }
 

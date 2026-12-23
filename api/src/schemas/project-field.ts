@@ -5,7 +5,7 @@ const fieldNameSchema = z
   .trim()
   .min(1)
   .refine((name) => !name.includes('='), {
-    message: 'Field names cannot contain =',
+    error: 'Field names cannot contain =',
   })
 const fieldOptionNameSchema = z.string().trim().min(1)
 

@@ -2,6 +2,7 @@ import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { app } from '#app'
+import { omit } from '#lib/omit'
 import {
   callMcpTool,
   connectMcpClient,
@@ -68,9 +69,10 @@ function expectedTaskListItem(task: CreatedTaskResponse) {
 }
 
 function withoutDescription(task: CreatedTaskResponse) {
-  const { description, ...taskWithoutDescription } = withoutLinkSync(task)
-  void description
-  return { ...taskWithoutDescription, hasUnresolvedWait: false }
+  return {
+    ...omit(withoutLinkSync(task), 'description'),
+    hasUnresolvedWait: false,
+  }
 }
 
 function expectedTaskListRowItem(task: CreatedTaskResponse) {
