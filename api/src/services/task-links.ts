@@ -1,7 +1,13 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, or, sql } from 'drizzle-orm'
 
-import { db } from '#db/connection'
-import { taskComments, taskLinks, taskPages, tasks } from '#db/schema'
+import { db, type DbTransaction } from '#db/connection'
+import {
+  taskComments,
+  taskLinkExclusions,
+  taskLinks,
+  taskPages,
+  tasks,
+} from '#db/schema'
 import { matchByIdOrNumber } from '#lib/drizzle-utils'
 import type { NumericOrId } from '#lib/numeric-id'
 import { selectTaskListRows, type TaskListRow } from '#routes/tasks/list-query'
@@ -42,6 +48,87 @@ export interface TaskLinkSyncResult {
   unresolvedRefs: UnresolvedRef[]
 }
 
+// Serializes link writes per source task until the transaction ends.
+async function lockTaskLinks(
+  tx: DbTransaction,
+  sourceTaskId: string,
+): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${sourceTaskId}))`)
+}
+
+// Removes the links between two tasks in both directions. Syncs leave a removed
+// link out while its source keeps mentioning the target. Returns false if the
+// tasks were not linked.
+export async function unlinkTasks(
+  taskId: string,
+  linkedTaskId: string,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    // A fixed order keeps two opposite unlink requests from deadlocking.
+    for (const id of [taskId, linkedTaskId].sort()) {
+      await lockTaskLinks(tx, id)
+    }
+
+    const removed = await tx
+      .delete(taskLinks)
+      .where(
+        or(
+          and(
+            eq(taskLinks.sourceTaskId, taskId),
+            eq(taskLinks.targetTaskId, linkedTaskId),
+          ),
+          and(
+            eq(taskLinks.sourceTaskId, linkedTaskId),
+            eq(taskLinks.targetTaskId, taskId),
+          ),
+        ),
+      )
+      .returning({
+        sourceTaskId: taskLinks.sourceTaskId,
+        targetTaskId: taskLinks.targetTaskId,
+      })
+    if (removed.length === 0) return false
+
+    await tx.insert(taskLinkExclusions).values(removed).onConflictDoNothing()
+    return true
+  })
+}
+
+// Returns the mentioned `targets` that the user has not unlinked. Exclusions
+// for targets no longer mentioned are deleted, so writing the mention again
+// restores the link.
+async function applyLinkExclusions(
+  tx: DbTransaction,
+  sourceTaskId: string,
+  targets: LinkedTaskSummary[],
+): Promise<LinkedTaskSummary[]> {
+  const excludedTargetIds = new Set(
+    (
+      await tx
+        .select({ targetTaskId: taskLinkExclusions.targetTaskId })
+        .from(taskLinkExclusions)
+        .where(eq(taskLinkExclusions.sourceTaskId, sourceTaskId))
+    ).map(({ targetTaskId }) => targetTaskId),
+  )
+
+  const mentionedIds = new Set(targets.map((t) => t.id))
+  const staleExclusionIds = [...excludedTargetIds].filter(
+    (id) => !mentionedIds.has(id),
+  )
+  if (staleExclusionIds.length > 0) {
+    await tx
+      .delete(taskLinkExclusions)
+      .where(
+        and(
+          eq(taskLinkExclusions.sourceTaskId, sourceTaskId),
+          inArray(taskLinkExclusions.targetTaskId, staleExclusionIds),
+        ),
+      )
+  }
+
+  return targets.filter((t) => !excludedTargetIds.has(t.id))
+}
+
 // Recomputes every outgoing link for `sourceTaskId` from scratch by
 // re-scanning all of its body text (description + pages + comments), since a
 // mention can be removed from one field while still present in another.
@@ -49,15 +136,9 @@ export async function syncTaskLinks(
   sourceTaskId: string,
 ): Promise<TaskLinkSyncResult> {
   return db.transaction(async (tx) => {
-    // Serializes concurrent syncs for the same source: without this, two
-    // requests racing to resync the same task (e.g. two near-simultaneous
-    // description PATCHes) can each delete every existing link and then
-    // both insert, colliding on the (source_task_id, target_task_id)
-    // primary key. Scoped to the transaction, so it's released
-    // automatically on commit or rollback.
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${sourceTaskId}))`,
-    )
+    // Without this lock, concurrent syncs collide on the primary key, and a sync
+    // racing `unlinkTasks` can re-insert the link being removed.
+    await lockTaskLinks(tx, sourceTaskId)
 
     const [task, pages, comments] = await Promise.all([
       tx.query.tasks.findFirst({ where: eq(tasks.id, sourceTaskId) }),
@@ -122,6 +203,8 @@ export async function syncTaskLinks(
             .where(matchByIdOrNumber(tasks, refs))
         : []
 
+    const links = await applyLinkExclusions(tx, sourceTaskId, targets)
+
     const existingTargetIds = new Set(
       (
         await tx
@@ -132,10 +215,10 @@ export async function syncTaskLinks(
     )
 
     await tx.delete(taskLinks).where(eq(taskLinks.sourceTaskId, sourceTaskId))
-    if (targets.length > 0) {
+    if (links.length > 0) {
       await tx
         .insert(taskLinks)
-        .values(targets.map((t) => ({ sourceTaskId, targetTaskId: t.id })))
+        .values(links.map((t) => ({ sourceTaskId, targetTaskId: t.id })))
     }
 
     const resolvedNumbers = new Set(targets.map((t) => t.number))
@@ -156,8 +239,8 @@ export async function syncTaskLinks(
       }))
 
     return {
-      outgoing: [...targets].sort((a, b) => a.number - b.number),
-      added: targets
+      outgoing: [...links].sort((a, b) => a.number - b.number),
+      added: links
         .filter((target) => !existingTargetIds.has(target.id))
         .sort((a, b) => a.number - b.number),
       unresolvedRefs,

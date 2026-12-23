@@ -180,6 +180,7 @@ describe('registerOperations', () => {
           'delete',
           'reopen',
           'parent',
+          'unlink',
           'complete',
           'search',
           'activity',
