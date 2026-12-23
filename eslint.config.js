@@ -79,4 +79,9 @@ export default config(
     files: ['**/*.stories.tsx'],
     rules: { 'fohte/require-story-name': 'error' },
   },
+  {
+    // Type-checking this rule exhausts ESLint's heap on this codebase.
+    files: ['**/*.ts{,x}'],
+    rules: { '@typescript-eslint/no-unsafe-enum-assignment': 'off' },
+  },
 )
