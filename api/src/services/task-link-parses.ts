@@ -39,11 +39,8 @@ function markdownPagesOf(taskId: string) {
   return and(eq(taskPages.taskId, taskId), ne(taskPages.format, 'html'))
 }
 
-// Parses the bodies that have no stored result, or whose content changed since
-// it was stored. The content of the other bodies is never read.
-//
-// The selected rows are locked `for key share` so that a concurrent delete
-// can't make the insert below violate a foreign key.
+// Unchanged bodies are hashed in the database but never loaded or re-parsed.
+// `for key share` keeps a concurrent delete from breaking the insert's FKs.
 async function parseStaleBodies(
   tx: DbTransaction,
   taskId: string,
@@ -101,10 +98,8 @@ async function parseStaleBodies(
   }[] = [...descriptions, ...pages, ...comments]
   if (stale.length === 0) return
 
-  // Each body is parsed separately (not joined into one string first):
-  // joining would let e.g. an unterminated inline-code backtick ending one
-  // body pair up with a closing backtick that starts the next, masking a
-  // real mention in the next body as code.
+  // Parse bodies one by one: joined, an unterminated backtick in one could pair
+  // with one in the next and hide a real mention as code.
   const rows = await Promise.all(
     stale.map(async ({ content, ...body }) => ({
       ...body,
@@ -129,8 +124,8 @@ async function parseStaleBodies(
     })
 }
 
-// Returns the refs written in each body of the task: the description, then
-// pages, then comments.
+// Returns the refs of the description, Markdown pages, and comments, in that
+// order. Writes: first stores fresh parse results for new or changed bodies.
 export async function loadBodyRefs(
   tx: DbTransaction,
   taskId: string,

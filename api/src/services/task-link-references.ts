@@ -12,7 +12,7 @@ import { extractMentionedNumbers } from '#services/task-mention-numbers'
 // module imports or a markdown parser upgrade). A missed bump leaves stale refs.
 const EXTRACTION_RULE_VERSION = 1
 
-// Prefixed to a body before hashing it.
+// APP_DOMAIN is included because it decides which URLs count as refs.
 export const EXTRACTION_HASH_SEED = `${String(EXTRACTION_RULE_VERSION)}:${APP_DOMAIN}:`
 
 function dedupeRefs(refs: Iterable<NumericOrId>): NumericOrId[] {
