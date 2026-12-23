@@ -66,7 +66,7 @@ async function withLinks(linkSync: TaskResponse['linkSync'], source: Task) {
   return { linkSync, links: await linkedTitles(source) }
 }
 
-describe('DELETE/api/tasks/:id/links/:linkedTaskId', () => {
+describe('DELETE /api/tasks/:id/links/:linkedTaskId', () => {
   it.each([
     [
       'the description',
