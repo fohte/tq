@@ -56,8 +56,9 @@ async function lockTaskLinks(
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${sourceTaskId}))`)
 }
 
-// Removes the links between two tasks in both directions and remembers them,
-// so later syncs leave them out. Returns false if the tasks were not linked.
+// Removes the links between two tasks in both directions. Syncs leave a removed
+// link out while its source keeps mentioning the target. Returns false if the
+// tasks were not linked.
 export async function unlinkTasks(
   taskId: string,
   linkedTaskId: string,
@@ -93,6 +94,41 @@ export async function unlinkTasks(
   })
 }
 
+// Returns the mentioned `targets` that the user has not unlinked. Exclusions
+// for targets no longer mentioned are deleted, so writing the mention again
+// restores the link.
+async function applyLinkExclusions(
+  tx: DbTransaction,
+  sourceTaskId: string,
+  targets: LinkedTaskSummary[],
+): Promise<LinkedTaskSummary[]> {
+  const excludedTargetIds = new Set(
+    (
+      await tx
+        .select({ targetTaskId: taskLinkExclusions.targetTaskId })
+        .from(taskLinkExclusions)
+        .where(eq(taskLinkExclusions.sourceTaskId, sourceTaskId))
+    ).map(({ targetTaskId }) => targetTaskId),
+  )
+
+  const mentionedIds = new Set(targets.map((t) => t.id))
+  const staleExclusionIds = [...excludedTargetIds].filter(
+    (id) => !mentionedIds.has(id),
+  )
+  if (staleExclusionIds.length > 0) {
+    await tx
+      .delete(taskLinkExclusions)
+      .where(
+        and(
+          eq(taskLinkExclusions.sourceTaskId, sourceTaskId),
+          inArray(taskLinkExclusions.targetTaskId, staleExclusionIds),
+        ),
+      )
+  }
+
+  return targets.filter((t) => !excludedTargetIds.has(t.id))
+}
+
 // Recomputes every outgoing link for `sourceTaskId` from scratch by
 // re-scanning all of its body text (description + pages + comments), since a
 // mention can be removed from one field while still present in another.
@@ -100,11 +136,8 @@ export async function syncTaskLinks(
   sourceTaskId: string,
 ): Promise<TaskLinkSyncResult> {
   return db.transaction(async (tx) => {
-    // Without this lock, two requests racing to resync the same task (e.g. two
-    // near-simultaneous description PATCHes) can each delete every existing
-    // link and then both insert, colliding on the (source_task_id,
-    // target_task_id) primary key, and a sync racing `unlinkTasks` can
-    // re-insert the link being removed.
+    // Without this lock, concurrent syncs collide on the primary key, and a sync
+    // racing `unlinkTasks` can re-insert the link being removed.
     await lockTaskLinks(tx, sourceTaskId)
 
     const [task, pages, comments] = await Promise.all([
@@ -170,32 +203,7 @@ export async function syncTaskLinks(
             .where(matchByIdOrNumber(tasks, refs))
         : []
 
-    const excludedTargetIds = new Set(
-      (
-        await tx
-          .select({ targetTaskId: taskLinkExclusions.targetTaskId })
-          .from(taskLinkExclusions)
-          .where(eq(taskLinkExclusions.sourceTaskId, sourceTaskId))
-      ).map(({ targetTaskId }) => targetTaskId),
-    )
-    const links = targets.filter((t) => !excludedTargetIds.has(t.id))
-
-    // Dropping an exclusion once no body text mentions its target lets the
-    // user restore the link by writing the mention again.
-    const mentionedIds = new Set(targets.map((t) => t.id))
-    const staleExclusionIds = [...excludedTargetIds].filter(
-      (id) => !mentionedIds.has(id),
-    )
-    if (staleExclusionIds.length > 0) {
-      await tx
-        .delete(taskLinkExclusions)
-        .where(
-          and(
-            eq(taskLinkExclusions.sourceTaskId, sourceTaskId),
-            inArray(taskLinkExclusions.targetTaskId, staleExclusionIds),
-          ),
-        )
-    }
+    const links = await applyLinkExclusions(tx, sourceTaskId, targets)
 
     const existingTargetIds = new Set(
       (

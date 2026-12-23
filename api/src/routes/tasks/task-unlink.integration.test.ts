@@ -62,7 +62,11 @@ async function observe(status: number, source: Task, target: Task) {
   }
 }
 
-describe('DELETE /api/tasks/:id/links/:linkedTaskId', () => {
+async function withLinks(linkSync: TaskResponse['linkSync'], source: Task) {
+  return { linkSync, links: await linkedTitles(source) }
+}
+
+describe('DELETE/api/tasks/:id/links/:linkedTaskId', () => {
   it.each([
     [
       'the description',
@@ -97,6 +101,8 @@ describe('DELETE /api/tasks/:id/links/:linkedTaskId', () => {
     if (mutual) await patchDescription(target, mention(source))
 
     const status = await unlink(target.id, source.id)
+    await patchDescription(source, `${mention(target)} edited`)
+    if (mutual) await patchDescription(target, `${mention(source)} edited`)
     const result = await observe(status, source, target)
 
     expect(result).toEqual({ status: 204, source: noLinks, target: noLinks })
@@ -116,10 +122,11 @@ describe('DELETE /api/tasks/:id/links/:linkedTaskId', () => {
     await createPage(source.id, 'Notes', mention(target))
     await createComment(source.id, mention(target))
 
-    expect(linkSync).toEqual({ added: [], unresolvedRefs: [] })
-    expect(await linkedTitles(source)).toEqual({
-      outgoing: ['Other'],
-      incoming: [],
+    const result = await withLinks(linkSync, source)
+
+    expect(result).toEqual({
+      linkSync: { added: [], unresolvedRefs: [] },
+      links: { outgoing: ['Other'], incoming: [] },
     })
   })
 
