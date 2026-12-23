@@ -45,7 +45,6 @@ import {
   lockTaskRelationWrites,
   syncTaskBlockedBy,
 } from '#services/task-relations'
-import { checkUserRequestLabelRemoval } from '#services/user-request-tasks'
 
 export const tasksUpdateApp = new Hono().patch(
   '/:id',
@@ -137,22 +136,6 @@ export const tasksUpdateApp = new Hono().patch(
       const lockedTask = firstOrThrow(
         await tx.select().from(tasks).where(eq(tasks.id, id)).for('update'),
       )
-      if (labelsInput !== undefined) {
-        const userRequestViolation = await checkUserRequestLabelRemoval(
-          tx,
-          author,
-          id,
-          labelsInput,
-        )
-        if (userRequestViolation !== null) {
-          return {
-            kind: 'error' as const,
-            body: { error: userRequestViolation },
-            status: 400 as const,
-          }
-        }
-      }
-
       const effectiveProjectId =
         'projectId' in taskFields
           ? (taskFields.projectId ?? null)
