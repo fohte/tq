@@ -80,7 +80,8 @@ export default config(
     rules: { 'fohte/require-story-name': 'error' },
   },
   {
-    // Type-checking this rule exhausts ESLint's heap on this codebase.
+    // Type-checking this rule exhausts ESLint's heap on this codebase. Re-enable
+    // it once a typescript-eslint release can lint the repo with it on.
     files: ['**/*.ts{,x}'],
     rules: { '@typescript-eslint/no-unsafe-enum-assignment': 'off' },
   },
