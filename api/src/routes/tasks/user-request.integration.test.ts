@@ -54,11 +54,38 @@ const refused = (error: string) => ({ status: 400, body: { error } })
 const createRequest = (title = 'Requested work') =>
   createTask(title, { labels: ['user-request'] })
 
+async function listTasks() {
+  const { body } = await send(
+    'GET',
+    '/api/tasks?view=full&context=all&status=all&limit=unlimited',
+  )
+  return z.array(z.looseObject({})).parse(body)
+}
+
 async function snapshot() {
   return {
-    tasks: (await send('GET', '/api/tasks?status=todo,completed')).body,
+    tasks: await listTasks(),
     labels: await db.select().from(labels).orderBy(asc(labels.name)),
     relations: await db.select().from(taskRelations),
+  }
+}
+
+const taskSummary = z.object({
+  title: z.string(),
+  status: z.string(),
+  labels: z.array(z.string()),
+})
+
+async function state() {
+  return {
+    tasks: (await listTasks()).map((task) => {
+      const { labels: names, ...rest } = taskSummary.parse(task)
+      return { ...rest, labels: names.toSorted() }
+    }),
+    labels: await db
+      .select({ name: labels.name, context: labels.context })
+      .from(labels)
+      .orderBy(asc(labels.name)),
   }
 }
 
@@ -147,13 +174,13 @@ describe.each(closeRoutes)('closing a user-request task by $route', (r) => {
     async (author) => {
       const task = await createRequest()
 
-      const res = await r.close(
-        task.id,
-        { statusReason: 'not_planned' },
-        author,
-      )
+      await r.close(task.id, { statusReason: 'not_planned' }, author)
 
-      expect(res.status).toBe(200)
+      expect(await closedState(task.id)).toEqual({
+        status: 'completed',
+        statusReason: 'not_planned',
+        duplicateOf: [],
+      })
     },
   )
 })
@@ -262,33 +289,71 @@ describe('other operations by an LLM author', () => {
     )
   })
 
-  it('allows the operations that keep the request', async () => {
+  it('allows label changes that keep user-request', async () => {
     const task = await createRequest()
     const [label] = await db.select().from(labels)
-    const other = await createLabel('user-request/sub')
-    const unrelated = await createTask('Unrelated')
-    const taskPath = `/api/tasks/${task.id}`
 
-    const results = [
-      await send('PATCH', taskPath, { labels: ['user-request', 'extra'] }),
-      await send('PATCH', `/api/labels/${String(label?.id)}`, {
-        context: 'work',
-      }),
-      await send('POST', `${taskPath}/complete`, {
-        statusReason: 'completed',
-      }),
-      await send('PATCH', `${taskPath}/status`, { status: 'todo' }),
-      await send('PATCH', `/api/labels/${other.id}`, { name: 'renamed' }),
-      await send('DELETE', `/api/labels/${other.id}`),
-      await send('POST', `/api/tasks/${unrelated.id}/complete`, {
-        statusReason: 'not_planned',
-      }),
-      await send('DELETE', `/api/tasks/${unrelated.id}`),
-    ]
+    await send('PATCH', `/api/tasks/${task.id}`, {
+      labels: ['user-request', 'extra'],
+    })
+    await send('PATCH', `/api/labels/${String(label?.id)}`, {
+      context: 'work',
+    })
 
-    expect(results.map((res) => res.status)).toEqual([
-      200, 200, 200, 200, 200, 204, 200, 204,
-    ])
+    expect(await state()).toEqual({
+      tasks: [
+        {
+          title: 'Requested work',
+          status: 'todo',
+          labels: ['extra', 'user-request'],
+        },
+      ],
+      labels: [
+        { name: 'extra', context: 'personal' },
+        { name: 'user-request', context: 'work' },
+      ],
+    })
+  })
+
+  it('allows completing and reopening a user-request task', async () => {
+    const task = await createRequest()
+
+    await send('POST', `/api/tasks/${task.id}/complete`, {
+      statusReason: 'completed',
+    })
+    expect(await closedState(task.id)).toEqual({
+      status: 'completed',
+      statusReason: 'completed',
+      duplicateOf: [],
+    })
+
+    await send('PATCH', `/api/tasks/${task.id}/status`, { status: 'todo' })
+    expect(await closedState(task.id)).toEqual({
+      status: 'todo',
+      statusReason: null,
+      duplicateOf: [],
+    })
+  })
+
+  it('allows dropping a task and a label other than user-request', async () => {
+    const task = await createTask('Unrelated', {
+      labels: ['user-request/sub'],
+    })
+    const [label] = await db.select().from(labels)
+    const labelPath = `/api/labels/${String(label?.id)}`
+
+    await send('PATCH', labelPath, { name: 'renamed' })
+    await send('POST', `/api/tasks/${task.id}/complete`, {
+      statusReason: 'not_planned',
+    })
+    expect(await state()).toEqual({
+      tasks: [{ title: 'Unrelated', status: 'completed', labels: ['renamed'] }],
+      labels: [{ name: 'renamed', context: 'personal' }],
+    })
+
+    await send('DELETE', `/api/tasks/${task.id}`)
+    await send('DELETE', labelPath)
+    expect(await state()).toEqual({ tasks: [], labels: [] })
   })
 })
 
@@ -301,17 +366,26 @@ describe.each(['human', 'service:example-worker'])(
       const labelPath = `/api/labels/${String(label?.id)}`
       const taskPath = `/api/tasks/${task.id}`
 
-      const results = [
-        await send('PATCH', taskPath, { labels: [] }, author),
-        await send('PATCH', taskPath, { labels: ['user-request'] }, author),
-        await send('DELETE', taskPath, undefined, author),
-        await send('PATCH', labelPath, { name: 'renamed' }, author),
-        await send('DELETE', labelPath, undefined, author),
-      ]
+      const userRequest = { name: 'user-request', context: 'personal' }
 
-      expect(results.map((res) => res.status)).toEqual([
-        200, 200, 204, 200, 204,
-      ])
+      await send('PATCH', taskPath, { labels: [] }, author)
+      expect(await state()).toEqual({
+        tasks: [{ title: 'Requested work', status: 'todo', labels: [] }],
+        labels: [userRequest],
+      })
+
+      await send('PATCH', taskPath, { labels: ['user-request'] }, author)
+      await send('DELETE', taskPath, undefined, author)
+      expect(await state()).toEqual({ tasks: [], labels: [userRequest] })
+
+      await send('PATCH', labelPath, { name: 'renamed' }, author)
+      expect(await state()).toEqual({
+        tasks: [],
+        labels: [{ name: 'renamed', context: 'personal' }],
+      })
+
+      await send('DELETE', labelPath, undefined, author)
+      expect(await state()).toEqual({ tasks: [], labels: [] })
     })
   },
 )
