@@ -145,6 +145,20 @@ describe('DELETE /api/tasks/:id/links/:linkedTaskId', () => {
     })
   })
 
+  it('links a first mention from the side that had no link', async () => {
+    const source = await createTask('Source')
+    const target = await createTask('Target')
+    await patchDescription(source, mention(target))
+    await unlink(source.id, target.id)
+
+    await patchDescription(target, mention(source))
+
+    expect(await linkedTitles(source)).toEqual({
+      outgoing: [],
+      incoming: ['Target'],
+    })
+  })
+
   it('publishes a change event for both tasks', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
