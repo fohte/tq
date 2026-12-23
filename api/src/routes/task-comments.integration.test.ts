@@ -200,22 +200,32 @@ describe('task comments API', () => {
 
     it.each([
       {
+        view: 'full',
         order: 'asc',
         expected: [['a', 'b'], ['c', 'd'], ['e']],
       },
       {
+        view: 'full',
+        order: 'desc',
+        expected: [['e', 'd'], ['c', 'b'], ['a']],
+      },
+      {
+        view: 'row',
         order: 'desc',
         expected: [['e', 'd'], ['c', 'b'], ['a']],
       },
     ])(
-      'pages through comments created at the same time in $order order',
-      async ({ order, expected }) => {
+      'pages through comments created at the same time in $order order with view=$view',
+      async ({ view, order, expected }) => {
         const task = await createTask('My task')
         await createCommentsAtSameTime(task.id)
 
         const pages = await Promise.all(
           [0, 2, 4].map((offset) =>
-            listIds(task.id, `order=${order}&limit=2&offset=${String(offset)}`),
+            listIds(
+              task.id,
+              `view=${view}&order=${order}&limit=2&offset=${String(offset)}`,
+            ),
           ),
         )
 
@@ -248,16 +258,18 @@ describe('task comments API', () => {
       const readContent = queries.some(({ query }) =>
         query.includes('"task_comments"."content"'),
       )
-      expect(body).toEqual([
-        {
-          id: comment.id,
-          taskId: task.id,
-          createdAt: comment.createdAt,
-          updatedAt: comment.updatedAt,
-          author: { kind: 'human', agent: null },
-        },
-      ])
-      expect(readContent).toBe(false)
+      expect(rowViewSnapshot(body, readContent)).toEqual({
+        body: [
+          {
+            id: comment.id,
+            taskId: task.id,
+            createdAt: comment.createdAt,
+            updatedAt: comment.updatedAt,
+            author: { kind: 'human', agent: null },
+          },
+        ],
+        readContent: false,
+      })
     })
 
     it.each([
@@ -464,6 +476,10 @@ async function createComment(
     )
   }
   return jsonBody<CommentResponse>(res)
+}
+
+function rowViewSnapshot(body: unknown, readContent: boolean) {
+  return { body, readContent }
 }
 
 // Each test runs in one transaction, so `now()` gives every comment the same

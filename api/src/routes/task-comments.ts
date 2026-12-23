@@ -6,7 +6,7 @@ import { createFactory } from 'hono/factory'
 import { db } from '#db/connection'
 import { taskComments } from '#db/schema'
 import { setChangeEventTaskIds } from '#lib/change-events'
-import { firstOrThrow } from '#lib/drizzle-utils'
+import { firstOrThrow, paginateQuery } from '#lib/drizzle-utils'
 import { type EditAuthorInfo, getCommentAuthors, recordEdit } from '#lib/edits'
 import {
   getOutgoingTaskLinkIds,
@@ -79,33 +79,23 @@ export const taskCommentsApp = new Hono<TaskEnv>()
       } = c.req.valid('query')
       const direction = order === 'desc' ? desc : asc
 
-      const paginate = <
-        Query extends {
-          limit: (limit: number) => Query
-          offset: (offset: number) => Query
-        },
-      >(
-        query: Query,
-      ) => {
-        if (typeof limit === 'number') query = query.limit(limit)
-        if (offset !== undefined) query = query.offset(offset)
-        return query
-      }
       const where = eq(taskComments.taskId, taskId)
-      // The id breaks ties so that pages never overlap or skip comments.
+      // The id breaks createdAt ties so that the order is the same on every page.
       const orderBy = [
         direction(taskComments.createdAt),
         direction(taskComments.id),
       ]
 
       if (view === 'row') {
-        const rows = await paginate(
+        const rows = await paginateQuery(
           db
             .select(commentRowColumns)
             .from(taskComments)
             .where(where)
             .orderBy(...orderBy)
             .$dynamic(),
+          limit,
+          offset,
         )
         const authors = await getCommentAuthors(rows.map((row) => row.id))
 
@@ -117,13 +107,15 @@ export const taskCommentsApp = new Hono<TaskEnv>()
         )
       }
 
-      const comments = await paginate(
+      const comments = await paginateQuery(
         db
           .select()
           .from(taskComments)
           .where(where)
           .orderBy(...orderBy)
           .$dynamic(),
+        limit,
+        offset,
       )
       const authors = await getCommentAuthors(comments.map((c) => c.id))
 
