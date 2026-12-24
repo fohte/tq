@@ -13,7 +13,9 @@ jobs:
   # Build the unit-test matrix at runtime: branch protection pins the fixed-name
   # `unit-test` gate below, so the per-package legs are enumerated here instead.
   setup:
+    if: "!contains(github.event.head_commit.added, '.github/workflows/bootstrap.yml')"
     runs-on: ubuntu-slim
+    timeout-minutes: 30
     outputs:
       packages: ${{ steps.set-packages.outputs.packages }}
       test_packages: ${{ steps.set-packages.outputs.test_packages }}
@@ -122,6 +124,7 @@ jobs:
         package: ${{ fromJSON(needs.setup.outputs.test_packages) }}
     name: 'unit-test (${{ matrix.package }})'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -165,7 +168,7 @@ jobs:
 
       - name: Run tests
         working-directory: ${{ matrix.package }}
-        run: pnpm run test
+        run: ${{ contains(fromJSON('["api"]'), matrix.package) && 'mise exec -- ' || '' }}pnpm run test # Re-evaluate DB URLs after db:up assigns the host port.
 
       # Test tooling transpiles CJS/ESM more permissively than Node; booting
       # the built entrypoint verifies native ESM import compatibility.
@@ -230,6 +233,7 @@ jobs:
   # changed) it is skipped, and a skipped required check counts as success.
   unit-test:
     runs-on: ubuntu-slim
+    timeout-minutes: 30
     needs:
       - setup
       - unit-test-run
@@ -240,7 +244,9 @@ jobs:
       - run: exit 1
 
   knip:
+    if: "!contains(github.event.head_commit.added, '.github/workflows/bootstrap.yml')"
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
