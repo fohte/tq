@@ -32,8 +32,7 @@ const commentParse = and(
   eq(taskLinkParses.commentId, taskComments.id),
 )
 
-// HTML pages are excluded: they aren't markdown, and markup such as
-// `class="tq-1"` would be misread as a task mention.
+// HTML pages are excluded: ref extraction only understands Markdown.
 function markdownPagesOf(taskId: string) {
   return and(eq(taskPages.taskId, taskId), ne(taskPages.format, 'html'))
 }

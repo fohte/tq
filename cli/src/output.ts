@@ -66,9 +66,7 @@ function formatRefSource(source: RefSource): string {
   }
 }
 
-// Surfaces newly added task_links and unresolved refs, since the write itself
-// gives no other sign of them. Written to stderr so stdout stays clean JSON for
-// `| jq`.
+// Written to stderr so stdout stays clean JSON for `| jq`.
 function printLinkSync(linkSync: LinkSyncSummary | undefined): void {
   if (linkSync == null) return
 
