@@ -20,6 +20,7 @@ import {
   listCommentsQuerySchema,
   updateCommentSchema,
 } from '#schemas/task-comment'
+import type { CreateTaskCommentResponse } from '#schemas/task-response'
 import { syncTaskLinks } from '#services/task-links'
 
 const commentRowColumns = omit(getTableColumns(taskComments), 'content')
@@ -184,8 +185,10 @@ export const taskCommentsApp = new Hono<TaskEnv>()
       return c.json(
         {
           ...commentToResponse(comment, author),
+          // Narrows the nullable author of the shared helper.
+          author,
           linkSync: toTaskLinkSyncResponse(linkSync),
-        },
+        } satisfies CreateTaskCommentResponse,
         201,
       )
     },

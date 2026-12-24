@@ -3,14 +3,19 @@ import { z } from 'zod'
 import {
   githubLinkLookupQuerySchema,
   githubLinkLookupResponseSchema,
-  githubLinkLookupTaskResponseSchema,
 } from '#schemas/github-link'
 import {
   prioritySettingsSchema,
   updatePrioritySettingsSchema,
 } from '#schemas/priority-settings'
-import { createTaskSchema } from '#schemas/task'
-import { createTaskResponseSchema } from '#schemas/task-response'
+import { completeTaskSchema, createTaskSchema } from '#schemas/task'
+import { createCommentSchema } from '#schemas/task-comment'
+import {
+  createTaskCommentResponseSchema,
+  createTaskResponseSchema,
+  errorResponseSchema,
+  taskResponseSchema,
+} from '#schemas/task-response'
 import { taskStatusChangedWebhookEventSchema } from '#schemas/webhook'
 
 const createTaskRequestSchema = z.toJSONSchema(createTaskSchema, {
@@ -19,6 +24,26 @@ const createTaskRequestSchema = z.toJSONSchema(createTaskSchema, {
 })
 
 const createTaskResponseJsonSchema = z.toJSONSchema(createTaskResponseSchema, {
+  target: 'openapi-3.0',
+  io: 'input',
+})
+const completeTaskRequestJsonSchema = z.toJSONSchema(completeTaskSchema, {
+  target: 'openapi-3.0',
+  io: 'input',
+})
+const completeTaskResponseJsonSchema = z.toJSONSchema(taskResponseSchema, {
+  target: 'openapi-3.0',
+  io: 'input',
+})
+const createTaskCommentRequestJsonSchema = z.toJSONSchema(createCommentSchema, {
+  target: 'openapi-3.0',
+  io: 'input',
+})
+const createTaskCommentResponseJsonSchema = z.toJSONSchema(
+  createTaskCommentResponseSchema,
+  { target: 'openapi-3.0', io: 'input' },
+)
+const errorResponseJsonSchema = z.toJSONSchema(errorResponseSchema, {
   target: 'openapi-3.0',
   io: 'input',
 })
@@ -38,7 +63,7 @@ const githubLinkLookupQueryUrlSchema = z.toJSONSchema(
   },
 )
 const githubLinkLookupTaskResponseJsonSchema = z.toJSONSchema(
-  githubLinkLookupTaskResponseSchema,
+  taskResponseSchema,
   {
     target: 'openapi-3.0',
     io: 'input',
@@ -88,6 +113,87 @@ export const openApiDocument = {
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/CreateTaskResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/tasks/{id}/complete': {
+      post: {
+        tags: ['Tasks'],
+        operationId: 'completeTask',
+        summary: 'Complete a task',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            description: 'Task UUID or number.',
+            schema: { type: 'string' },
+          },
+        ],
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CompleteTaskRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The completed task',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/CompleteTaskResponse' },
+              },
+            },
+          },
+          '409': {
+            description:
+              'The task is already completed or has unresolved blockers',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/tasks/{taskId}/comments': {
+      post: {
+        tags: ['Task comments'],
+        operationId: 'createTaskComment',
+        summary: 'Add a comment to a task',
+        parameters: [
+          {
+            name: 'taskId',
+            in: 'path',
+            required: true,
+            description: 'Task UUID or number.',
+            schema: { type: 'string' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/CreateTaskCommentRequest',
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'The created comment',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/CreateTaskCommentResponse',
+                },
               },
             },
           },
@@ -169,6 +275,11 @@ export const openApiDocument = {
     schemas: {
       CreateTaskRequest: createTaskRequestSchema,
       CreateTaskResponse: createTaskResponseJsonSchema,
+      CompleteTaskRequest: completeTaskRequestJsonSchema,
+      CompleteTaskResponse: completeTaskResponseJsonSchema,
+      CreateTaskCommentRequest: createTaskCommentRequestJsonSchema,
+      CreateTaskCommentResponse: createTaskCommentResponseJsonSchema,
+      ErrorResponse: errorResponseJsonSchema,
       PrioritySettings: prioritySettingsResponseJsonSchema,
       UpdatePrioritySettingsRequest: updatePrioritySettingsRequestJsonSchema,
       GithubLinkLookupTaskResponse: githubLinkLookupTaskResponseJsonSchema,

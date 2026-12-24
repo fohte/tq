@@ -25,6 +25,7 @@ import {
   TEST_UUID,
   withoutLinkSyncAndBlockedByGithubRefs,
 } from '#routes/tasks/testing'
+import { errorResponseSchema, taskResponseSchema } from '#schemas/task-response'
 import { assertDefined, jsonBody, setupTestDb } from '#testing'
 
 setupTestDb()
@@ -509,6 +510,21 @@ describe('tasks actions API', () => {
       expect(body.labels).toEqual(['urgent'])
     })
 
+    it('responds with the documented task shape', async () => {
+      const task = await createTask('Complete me')
+
+      const res = await app.request(`/api/tasks/${task.id}/complete`, {
+        method: 'POST',
+      })
+      const body = await jsonBody<TaskResponse>(res)
+
+      const getActual = () => ({
+        status: res.status,
+        body: taskResponseSchema.parse(body),
+      })
+      expect(getActual()).toEqual({ status: 200, body })
+    })
+
     it('returns 409 when task is already completed', async () => {
       const task = await createTask('Already done')
       await app.request(`/api/tasks/${task.id}/complete`, { method: 'POST' })
@@ -516,8 +532,16 @@ describe('tasks actions API', () => {
       const res = await app.request(`/api/tasks/${task.id}/complete`, {
         method: 'POST',
       })
+      const body = await jsonBody<{ error: string }>(res)
 
-      expect(res.status).toBe(409)
+      const getActual = () => ({
+        status: res.status,
+        body: errorResponseSchema.parse(body),
+      })
+      expect(getActual()).toEqual({
+        status: 409,
+        body: { error: 'Task is already completed' },
+      })
     })
 
     it('returns 404 for non-existent task', async () => {
@@ -1784,6 +1808,7 @@ describe('tasks actions API', () => {
         const getActual = () => ({
           status: res.status,
           body,
+          documentedBody: errorResponseSchema.parse(body),
           taskStatus: dbTask.status,
         })
         expect(getActual()).toEqual({
@@ -1792,6 +1817,9 @@ describe('tasks actions API', () => {
             error: `Task is blocked by unresolved blockers: #${String(blocker.number)}`,
             blockedByNumbers: [blocker.number],
             blockedByGithubRefs: [],
+          },
+          documentedBody: {
+            error: `Task is blocked by unresolved blockers: #${String(blocker.number)}`,
           },
           taskStatus: 'todo',
         })

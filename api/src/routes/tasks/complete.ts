@@ -1,12 +1,10 @@
 import { zValidator } from '@hono/zod-validator'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
-import { z } from 'zod'
 
 import { db } from '#db/connection'
 import { recurrenceRules, tasks } from '#db/schema'
 import { firstOrThrow } from '#lib/drizzle-utils'
-import { taskIdOrNumber } from '#lib/numeric-id'
 import { recordStatusChanged } from '#lib/task-events'
 import {
   checkNotBlocked,
@@ -19,7 +17,8 @@ import {
   requireTask,
   taskToResponse,
 } from '#routes/tasks/shared'
-import { taskStatusReason } from '#schemas/task'
+import { completeTaskSchema } from '#schemas/task'
+import type { TaskResponse } from '#schemas/task-response'
 import type { DuplicateTaskSummary } from '#schemas/webhook'
 import { syncChecklistItemWithSubtaskStatus } from '#services/task-checklist-subtasks'
 import {
@@ -35,13 +34,7 @@ import { dispatchTaskStatusChangedWebhook } from '#services/task-status-webhooks
 export const tasksCompleteApp = new Hono().post(
   '/:id/complete',
   requireTask,
-  zValidator(
-    'json',
-    z.object({
-      statusReason: taskStatusReason.optional(),
-      duplicateOfTaskId: taskIdOrNumber.optional(),
-    }),
-  ),
+  zValidator('json', completeTaskSchema),
   async (c) => {
     const existing = c.get('task')
     const id = existing.id
@@ -177,7 +170,7 @@ export const tasksCompleteApp = new Hono().post(
         undefined,
         labelsByTaskId.get(id) ?? [],
         fieldValuesByTaskId.get(id) ?? [],
-      ),
+      ) satisfies TaskResponse,
       200,
     )
   },
