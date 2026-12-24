@@ -12,7 +12,7 @@ const TQ_DEEP_LINK = 'tq://tq.example.test/tasks/42'
 let calls: unknown[][] = []
 
 function stubChrome(
-  tabs: Record<number, chrome.tabs.Tab>,
+  tabs: Record<number, ReturnType<typeof makeTab>>,
   failures: Partial<Record<ChromeCall, Error>> = {},
 ): void {
   calls = []

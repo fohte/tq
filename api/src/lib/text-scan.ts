@@ -44,7 +44,8 @@ function maskedLinkHref(
 // labeled link's display text describes wherever the link points, not a tq
 // resource — except a GFM autolink literal, whose display text is the URL
 // itself (href === text), which the taskUrl/projectUrl/githubUrl providers
-// still need to see.
+// still need to see. Changing what gets masked needs a bump of
+// `EXTRACTION_RULE_VERSION` in `services/task-link-references.ts`.
 function isNonReferenceText(
   marks: readonly Mark[],
   text: string,

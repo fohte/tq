@@ -28,9 +28,10 @@ import { recordGithubLinked } from '#lib/task-events'
 import { lockTaskGithubLinks } from '#services/task-github-blockers'
 
 export class TaskNotFoundError extends Error {
+  override readonly name = 'TaskNotFoundError'
+
   constructor() {
     super('Task not found')
-    this.name = 'TaskNotFoundError'
   }
 }
 
@@ -54,9 +55,10 @@ export class GithubLinkNotFoundError extends Error {
 // A link row's taskId should always resolve to a task: the FK's `onDelete:
 // cascade` deletes the link whenever its task is deleted.
 export class GithubLinkConsistencyError extends Error {
+  override readonly name = 'GithubLinkConsistencyError'
+
   constructor(taskId: string) {
     super(`Task not found for GitHub link (taskId: ${taskId})`)
-    this.name = 'GithubLinkConsistencyError'
   }
 }
 

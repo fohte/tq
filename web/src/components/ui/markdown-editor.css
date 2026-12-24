@@ -94,6 +94,22 @@
   font-weight: 700;
 }
 
+/* Crepe sizes these in em, which would follow the smaller body text. */
+.milkdown-wrapper .milkdown .ProseMirror h4 {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.milkdown-wrapper .milkdown .ProseMirror h5 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.milkdown-wrapper .milkdown .ProseMirror h6 {
+  font-size: 18px;
+  line-height: 28px;
+}
+
 /* Markdown-style `##`/`###` prefix, drawn as a pseudo-element since it's a
    visual affordance only — it must not become part of the copyable text or
    the raw source shown in edit mode. */
@@ -174,6 +190,21 @@
   color: inherit;
   font-size: 0.85em;
   padding: 0.1em 0.4em;
+}
+
+/* Crepe leaves these backgrounds to the CodeMirror theme (oneDark). */
+.milkdown-wrapper .milkdown .milkdown-code-block .cm-editor,
+.milkdown-wrapper .milkdown .milkdown-code-block .cm-gutters {
+  background: var(--crepe-color-surface);
+}
+
+.milkdown-wrapper .milkdown .milkdown-code-block .cm-gutters {
+  border-right: none;
+}
+
+.milkdown-wrapper .milkdown .milkdown-code-block .cm-panel {
+  background: var(--crepe-color-surface);
+  color: var(--crepe-color-on-surface);
 }
 
 .milkdown-wrapper .milkdown .ProseMirror a {

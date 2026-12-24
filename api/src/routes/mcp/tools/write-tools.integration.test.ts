@@ -386,12 +386,32 @@ describe('comment_update tool', () => {
 })
 
 describe('comment_list tool', () => {
-  it('returns comments with their full content', async () => {
+  it('omits comment content by default', async () => {
     const task = await createTask('Has comments')
     await createComment(task.id, 'A long comment body')
 
     const result = await callMcpTool(client, 'comment_list', {
       taskId: task.id,
+    })
+
+    expect(parseToolData(result, ['taskId'])).toEqual([
+      {
+        id: '<uuid>',
+        taskId: task.id,
+        createdAt: '<timestamp>',
+        updatedAt: '<timestamp>',
+        author: { kind: 'human', agent: null },
+      },
+    ])
+  })
+
+  it('returns comments with their full content when full is set', async () => {
+    const task = await createTask('Has comments')
+    await createComment(task.id, 'A long comment body')
+
+    const result = await callMcpTool(client, 'comment_list', {
+      taskId: task.id,
+      full: true,
     })
 
     expect(parseToolData(result, ['taskId'])).toEqual([
@@ -692,6 +712,7 @@ describe('operation tool input schemas', () => {
       checklist_update: true,
       comment_create: true,
       comment_delete: false,
+      comment_get: false,
       comment_list: false,
       comment_update: true,
       description_template_get: false,
@@ -769,6 +790,7 @@ describe('operation tool input schemas', () => {
       task_search: false,
       task_sessions: false,
       task_status: true,
+      task_unlink: false,
       task_update: true,
       wait_add: true,
       wait_acknowledge: true,
@@ -804,6 +826,7 @@ describe('operation tool annotations', () => {
         readOnlyHint: false,
         destructiveHint: true,
       },
+      comment_get: { readOnlyHint: true },
       comment_list: { readOnlyHint: true },
       comment_update: {
         readOnlyHint: false,
@@ -867,6 +890,7 @@ describe('operation tool annotations', () => {
         readOnlyHint: false,
         destructiveHint: false,
       },
+      task_unlink: { readOnlyHint: false, destructiveHint: true },
     }
     const annotations = Object.fromEntries(
       tools.tools

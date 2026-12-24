@@ -122,7 +122,7 @@ const openMainWindow = (url: string) => {
 
 const trustedMainFrameUrl = (
   event: Electron.IpcMainEvent,
-  allowedWindows: readonly (BrowserWindow | undefined)[],
+  allowedWindows: readonly (Electron.BrowserWindow | undefined)[],
 ): string | undefined => {
   const frame = event.senderFrame
   if (

@@ -11,6 +11,7 @@ import {
   taskEvents,
 } from '#db/schema'
 import { firstOrThrow } from '#lib/drizzle-utils'
+import { omit } from '#lib/omit'
 import {
   type TaskPriority,
   taskPriority,
@@ -218,18 +219,13 @@ interface ChecklistItemResponse {
 export function withoutLinkSync<T extends { linkSync?: unknown }>(
   task: T,
 ): Omit<T, 'linkSync'> {
-  const { linkSync, ...rest } = task
-  void linkSync
-  return rest
+  return omit(task, 'linkSync')
 }
 
 export function withoutLinkSyncAndBlockedByGithubRefs<
   T extends { linkSync?: unknown; blockedByGithubRefs?: unknown },
 >(task: T): Omit<T, 'linkSync' | 'blockedByGithubRefs'> {
-  const { linkSync, blockedByGithubRefs, ...rest } = task
-  void linkSync
-  void blockedByGithubRefs
-  return rest
+  return omit(task, 'linkSync', 'blockedByGithubRefs')
 }
 
 // The `TaskListItemResponse` shape of a task with no parent or duplicate-of
@@ -315,9 +311,7 @@ export function toListRowResponse(
   task: Parameters<typeof toListItemResponse>[0],
   opts?: Parameters<typeof toListItemResponse>[1],
 ): Omit<TaskListItemResponse, 'description'> {
-  const { description, ...row } = toListItemResponse(task, opts)
-  void description
-  return row
+  return omit(toListItemResponse(task, opts), 'description')
 }
 
 const recurrenceRuleResponseSchema = z.object({

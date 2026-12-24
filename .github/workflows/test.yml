@@ -71,7 +71,7 @@ jobs:
           # Workspace packages are the directories holding a non-root package.json.
           mapfile -t pkgs < <(git ls-files '*/package.json' | grep -v node_modules | sed 's#/package.json$##' | sort -u)
 
-          if echo "$CHANGED_FILES" | jq -r '.[]' | grep -qE "$GLOBAL_PATHS_REGEX"; then
+          if grep -qE "$GLOBAL_PATHS_REGEX" < <(echo "$CHANGED_FILES" | jq -r '.[]'); then
             selected=("${pkgs[@]}")
           else
             selected=()

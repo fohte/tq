@@ -5,9 +5,10 @@ import {
   callMcpTool,
   connectMcpClient,
   normalizeDynamicValues,
+  parseToolData,
   parseToolJson,
 } from '#routes/mcp/testing'
-import { createLabel } from '#routes/tasks/testing'
+import { createComment, createLabel, createTask } from '#routes/tasks/testing'
 import { setupTestDb } from '#testing'
 
 setupTestDb()
@@ -35,6 +36,40 @@ describe('read tools', () => {
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     ).toEqual([{ name: 'label_list', readOnlyHint: true }])
+  })
+
+  it('declares comment_get as read-only', async () => {
+    const result = await client.listTools()
+
+    expect(
+      result.tools
+        .filter((tool) => tool.name === 'comment_get')
+        .map((tool) => ({
+          name: tool.name,
+          readOnlyHint: tool.annotations?.readOnlyHint,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    ).toEqual([{ name: 'comment_get', readOnlyHint: true }])
+  })
+
+  it('returns one comment with its full content', async () => {
+    const task = await createTask('Has comments')
+    await createComment(task.id, 'A long comment body')
+    const comment = await createComment(task.id, 'The requested comment')
+
+    const toolResult = await callMcpTool(client, 'comment_get', {
+      taskId: task.number,
+      commentId: comment.id,
+    })
+
+    expect(parseToolData(toolResult, ['taskId'])).toEqual({
+      id: '<uuid>',
+      taskId: task.id,
+      text: 'The requested comment',
+      createdAt: '<timestamp>',
+      updatedAt: '<timestamp>',
+      author: { kind: 'human', agent: null },
+    })
   })
 
   describe('label_list', () => {

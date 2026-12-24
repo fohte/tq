@@ -4,13 +4,16 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
 } from 'drizzle-orm/pg-core'
 
 import { tasks } from '#db/schema/core'
+import type { NumericOrId } from '#lib/numeric-id'
 
 export const taskPages = pgTable(
   'task_pages',
@@ -93,6 +96,71 @@ export const taskLinks = pgTable(
       'task_links_no_self_link',
       sql`${table.sourceTaskId} != ${table.targetTaskId}`,
     ),
+  ],
+)
+
+// Links the user removed. Kept apart from `task_links` because that table is
+// rebuilt from body text on every write, which would bring a removed link back.
+export const taskLinkExclusions = pgTable(
+  'task_link_exclusions',
+  {
+    sourceTaskId: text('source_task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    targetTaskId: text('target_task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sourceTaskId, table.targetTaskId] }),
+    index('idx_task_link_exclusions_target_task_id').on(table.targetTaskId),
+  ],
+)
+
+// Task refs extracted from one body (description, page, or comment), kept so
+// that `syncTaskLinks` only re-parses bodies whose `contentHash` no longer
+// matches. A row with neither `pageId` nor `commentId` is the description.
+export const taskLinkParses = pgTable(
+  'task_link_parses',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    taskId: text('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    pageId: text('page_id').references(() => taskPages.id, {
+      onDelete: 'cascade',
+    }),
+    commentId: text('comment_id').references(() => taskComments.id, {
+      onDelete: 'cascade',
+    }),
+    contentHash: text('content_hash').notNull(),
+    refs: jsonb('refs').$type<NumericOrId[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique('task_link_parses_body_unique')
+      .on(table.taskId, table.pageId, table.commentId)
+      .nullsNotDistinct(),
+    check(
+      'task_link_parses_target_exclusive_check',
+      sql`NOT (${table.pageId} IS NOT NULL AND ${table.commentId} IS NOT NULL)`,
+    ),
+    index('idx_task_link_parses_page_id')
+      .on(table.pageId)
+      .where(sql`${table.pageId} IS NOT NULL`),
+    index('idx_task_link_parses_comment_id')
+      .on(table.commentId)
+      .where(sql`${table.commentId} IS NOT NULL`),
   ],
 )
 

@@ -21,7 +21,7 @@ export function pathSegmentSchema(label: string) {
     .refine(
       (value) => value !== '.' && value !== '..' && isWellFormedUnicode(value),
       {
-        message: `${label} must be a valid path segment`,
+        error: `${label} must be a valid path segment`,
       },
     )
 }

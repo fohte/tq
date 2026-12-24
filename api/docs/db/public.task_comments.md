@@ -6,13 +6,13 @@ Text comments attached to tasks.
 
 ## Columns
 
-| Name       | Type                     | Default | Nullable | Children                        | Parents                         | Comment                      |
-| ---------- | ------------------------ | ------- | -------- | ------------------------------- | ------------------------------- | ---------------------------- |
-| id         | text                     |         | false    | [public.edits](public.edits.md) |                                 |                              |
-| task_id    | text                     |         | false    |                                 | [public.tasks](public.tasks.md) | Task that owns this comment. |
-| content    | text                     |         | false    |                                 |                                 | Body of the task comment.    |
-| created_at | timestamp with time zone | now()   | false    |                                 |                                 |                              |
-| updated_at | timestamp with time zone | now()   | false    |                                 |                                 |                              |
+| Name       | Type                     | Default | Nullable | Children                                                                              | Parents                         | Comment                      |
+| ---------- | ------------------------ | ------- | -------- | ------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------- |
+| id         | text                     |         | false    | [public.edits](public.edits.md) [public.task_link_parses](public.task_link_parses.md) |                                 |                              |
+| task_id    | text                     |         | false    |                                                                                       | [public.tasks](public.tasks.md) | Task that owns this comment. |
+| content    | text                     |         | false    |                                                                                       |                                 | Body of the task comment.    |
+| created_at | timestamp with time zone | now()   | false    |                                                                                       |                                 |                              |
+| updated_at | timestamp with time zone | now()   | false    |                                                                                       |                                 |                              |
 
 ## Constraints
 
@@ -41,6 +41,7 @@ Text comments attached to tasks.
 erDiagram
 
 "public.edits" }o--o| "public.task_comments" : "FOREIGN KEY (comment_id) REFERENCES task_comments(id) ON DELETE CASCADE"
+"public.task_link_parses" }o--o| "public.task_comments" : "FOREIGN KEY (comment_id) REFERENCES task_comments(id) ON DELETE CASCADE"
 "public.task_comments" }o--|| "public.tasks" : "FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE"
 
 "public.task_comments" {
@@ -59,6 +60,16 @@ erDiagram
   text field
   text author_kind
   text author_agent
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
+"public.task_link_parses" {
+  bigint id
+  text task_id FK
+  text page_id FK
+  text comment_id FK
+  text content_hash
+  jsonb refs
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }

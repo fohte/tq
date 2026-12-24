@@ -26,6 +26,8 @@ export interface AppResourceUrlMatch {
 // task-url/project-url providers call this with `window.location.host` as a
 // client-side pre-filter, then resolve the extracted id through their
 // resource-specific preview query. This helper does not validate task IDs.
+// Changing what matches needs a bump of `EXTRACTION_RULE_VERSION` in
+// `services/task-link-references.ts`.
 export function matchAppResourceUrls(
   text: string,
   host: string,
