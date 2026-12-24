@@ -6,51 +6,36 @@ import { extractMentionedNumbers } from '#services/task-mention-numbers'
 
 describe('extractMentionedNumbers', () => {
   it('extracts a single mention', () => {
-    expect(extractMentionedNumbers('see #123 for context')).toEqual([123])
+    expect(extractMentionedNumbers('see tq-123 for context')).toEqual([123])
   })
 
   it('extracts multiple distinct mentions', () => {
-    expect(extractMentionedNumbers('blocked by #1 and #2')).toEqual([1, 2])
+    expect(extractMentionedNumbers('blocked by tq-1 and tq-2')).toEqual([1, 2])
   })
 
   it('dedupes repeated mentions of the same number', () => {
-    expect(extractMentionedNumbers('#5 again, see #5')).toEqual([5])
+    expect(extractMentionedNumbers('tq-5 again, see tq-5')).toEqual([5])
   })
 
   it('returns an empty array when there are no mentions', () => {
     expect(extractMentionedNumbers('no references here')).toEqual([])
   })
 
-  it('ignores a mention preceded by another hash, e.g. a markdown heading marker', () => {
-    expect(extractMentionedNumbers('##123')).toEqual([])
-  })
-
-  it('ignores a hash directly preceded by a word character', () => {
-    expect(extractMentionedNumbers('color#123')).toEqual([])
-  })
-
-  it('ignores a mention immediately followed by a word character', () => {
-    expect(extractMentionedNumbers('#123abc')).toEqual([])
-  })
-
   it('extracts a mention at the start of the text', () => {
-    expect(extractMentionedNumbers('#42 is done')).toEqual([42])
+    expect(extractMentionedNumbers('tq-42 is done')).toEqual([42])
   })
 
   it('extracts a mention wrapped in punctuation', () => {
-    expect(extractMentionedNumbers('(#7)')).toEqual([7])
+    expect(extractMentionedNumbers('(tq-7)')).toEqual([7])
   })
 
   it.each([
     ['see tq-123.', [123]],
     ['TQ-123', [123]],
     ['タスクtq-123を', [123]],
-    ['(tq-7)', [7]],
-    ['#5 and tq-6', [5, 6]],
     ['https://example.com and tq-8', [8]],
     ['https://example.comとtq-8', [8]],
-    ['#12-foo', [12]],
-    ['tq-999999999 #888888888', [999999999, 888888888]],
+    ['tq-999999999', [999999999]],
   ])('extracts the mentions in %j', (text, numbers) => {
     expect(extractMentionedNumbers(text)).toEqual(numbers)
   })
@@ -67,15 +52,17 @@ describe('extractMentionedNumbers', () => {
     'tq-infra',
     'tq-1234567890',
     'tq-20300102030405',
-    '#20300102030405',
+    '#123',
+    '(#7)',
+    '#42 is done',
   ])('extracts nothing from %j', (text) => {
     expect(extractMentionedNumbers(text)).toEqual([])
   })
 })
 
 describe('extractMentionedTaskRefs', () => {
-  it('extracts a number from a `#N` mention', async () => {
-    expect(await extractMentionedTaskRefs('see #123')).toEqual([
+  it('extracts a number from a `tq-N` mention', async () => {
+    expect(await extractMentionedTaskRefs('see tq-123')).toEqual([
       { kind: 'number', value: 123 },
     ])
   })
@@ -93,10 +80,10 @@ describe('extractMentionedTaskRefs', () => {
     ).toEqual([{ kind: 'id', value: uuid }])
   })
 
-  it('dedupes a number mentioned both as `#N` and as a task URL', async () => {
+  it('dedupes a number mentioned both as `tq-N` and as a task URL', async () => {
     expect(
       await extractMentionedTaskRefs(
-        `see #123 and https://${APP_DOMAIN}/tasks/123`,
+        `see tq-123 and https://${APP_DOMAIN}/tasks/123`,
       ),
     ).toEqual([{ kind: 'number', value: 123 }])
   })
@@ -105,7 +92,7 @@ describe('extractMentionedTaskRefs', () => {
     const uuid = '9b1f6f0e-1c0a-4e8b-9c7a-2b6b2b6b2b6b'
     expect(
       await extractMentionedTaskRefs(
-        `see #1, https://${APP_DOMAIN}/tasks/2, and https://${APP_DOMAIN}/tasks/${uuid}`,
+        `see tq-1, https://${APP_DOMAIN}/tasks/2, and https://${APP_DOMAIN}/tasks/${uuid}`,
       ),
     ).toEqual([
       { kind: 'number', value: 1 },
@@ -131,23 +118,23 @@ describe('extractMentionedTaskRefs', () => {
   })
 
   it('ignores a mention inside a code span', async () => {
-    expect(await extractMentionedTaskRefs('see `#123` here')).toEqual([])
+    expect(await extractMentionedTaskRefs('see `tq-123` here')).toEqual([])
   })
 
   it('ignores a mention inside a fenced code block', async () => {
-    expect(await extractMentionedTaskRefs('```\n$ tq show #123\n```')).toEqual(
-      [],
-    )
+    expect(
+      await extractMentionedTaskRefs('```\n$ tq show tq-123\n```'),
+    ).toEqual([])
   })
 
   it('ignores a mention inside an indented code block', async () => {
-    expect(await extractMentionedTaskRefs('    $ tq show #123')).toEqual([])
+    expect(await extractMentionedTaskRefs('    $ tq show tq-123')).toEqual([])
   })
 
   it('ignores a mention inside a link display text whose href points elsewhere', async () => {
     expect(
       await extractMentionedTaskRefs(
-        '[fix #123](https://github.com/example/example/pull/1)',
+        '[fix tq-123](https://github.com/example/example/pull/1)',
       ),
     ).toEqual([])
   })

@@ -6,4 +6,4 @@
 // lookbehind is ASCII-only so that Japanese text right after a URL still
 // matches, and sits after `tq-` so that it scans back from candidates only.
 export const MENTION_PATTERN =
-  /(?:(?<![\w#])#|(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-])))(\d{1,9})(?!\w)/gi
+  /(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-]))(\d{1,9})(?!\w)/gi

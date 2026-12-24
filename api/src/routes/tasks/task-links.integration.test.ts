@@ -124,7 +124,7 @@ describe('task mention links', () => {
     const res = await app.request(`/api/tasks/${source.id}/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: `See #${String(target.number)}` }),
+      body: JSON.stringify({ content: `See tq-${String(target.number)}` }),
     })
 
     const snapshot = () => ({
@@ -155,7 +155,7 @@ describe('task mention links', () => {
     const previousTarget = await createTask('Previous target')
     const nextTarget = await createTask('Next target')
     await patchTask(source.id, {
-      description: `See #${String(previousTarget.number)}`,
+      description: `See tq-${String(previousTarget.number)}`,
     })
     const events: ChangeEvent[] = []
     stopWatchingChanges = subscribeToChangeEvents((event) => events.push(event))
@@ -164,7 +164,7 @@ describe('task mention links', () => {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        description: `See #${String(nextTarget.number)}`,
+        description: `See tq-${String(nextTarget.number)}`,
       }),
     })
 
@@ -197,7 +197,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
     const comment = await createComment(
       source.id,
-      `See #${String(target.number)}`,
+      `See tq-${String(target.number)}`,
     )
     const events: ChangeEvent[] = []
     stopWatchingChanges = subscribeToChangeEvents((event) => events.push(event))
@@ -241,7 +241,7 @@ describe('task mention links', () => {
     const page = await createPage(
       source.id,
       'Related tasks',
-      `See #${String(previousTarget.number)}`,
+      `See tq-${String(previousTarget.number)}`,
     )
     const events: ChangeEvent[] = []
     stopWatchingChanges = subscribeToChangeEvents((event) => events.push(event))
@@ -252,7 +252,7 @@ describe('task mention links', () => {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content: `See #${String(nextTarget.number)}`,
+          content: `See tq-${String(nextTarget.number)}`,
         }),
       },
     )
@@ -285,7 +285,9 @@ describe('task mention links', () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
 
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     expect(await getLinks(source.id)).toEqual({
       outgoing: [linkedTaskDetail(target)],
@@ -317,7 +319,9 @@ describe('task mention links', () => {
     const target = await createTask('Target', { labels: ['foo'] })
     await createTask('Child', { parentId: target.id })
 
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     expect(await getLinks(source.id)).toEqual({
       outgoing: [linkedTaskDetail(target, { completed: 0, total: 1 })],
@@ -355,7 +359,9 @@ describe('task mention links', () => {
       method: 'POST',
     })
 
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     expect(await getLinks(source.id)).toEqual({
       outgoing: [
@@ -398,7 +404,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
 
     await patchTask(source.id, {
-      description: `#${String(target.number)} and https://${APP_DOMAIN}/tasks/${String(target.number)}`,
+      description: `tq-${String(target.number)} and https://${APP_DOMAIN}/tasks/${String(target.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({
@@ -412,7 +418,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
 
     const updatedSource = await patchTask(source.id, {
-      description: `See #${String(target.number)}`,
+      description: `See tq-${String(target.number)}`,
     })
 
     expect(await getLinks(target.id)).toEqual({
@@ -425,7 +431,11 @@ describe('task mention links', () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
 
-    await createPage(source.id, 'Notes', `Related to #${String(target.number)}`)
+    await createPage(
+      source.id,
+      'Notes',
+      `Related to tq-${String(target.number)}`,
+    )
 
     expect(await getLinks(source.id)).toEqual({
       outgoing: [linkedTaskDetail(target)],
@@ -440,21 +450,7 @@ describe('task mention links', () => {
     await createPage(
       source.id,
       'Notes',
-      `Related to #${String(target.number)}`,
-      { format: 'html' },
-    )
-
-    expect(await getLinks(source.id)).toEqual({ outgoing: [], incoming: [] })
-  })
-
-  it('does not link from a numeric character reference in an html-format page', async () => {
-    const source = await createTask('Source')
-    const target = await createTask('Target')
-
-    await createPage(
-      source.id,
-      'Notes',
-      `<p>See &#${String(target.number)};</p>`,
+      `Related to tq-${String(target.number)}`,
       { format: 'html' },
     )
 
@@ -465,7 +461,7 @@ describe('task mention links', () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
 
-    await createComment(source.id, `cc #${String(target.number)}`)
+    await createComment(source.id, `cc tq-${String(target.number)}`)
 
     expect(await getLinks(source.id)).toEqual({
       outgoing: [linkedTaskDetail(target)],
@@ -476,7 +472,9 @@ describe('task mention links', () => {
   it('removes the link once the mention is edited out of the description', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     await patchTask(source.id, { description: 'No longer mentions anyone' })
 
@@ -489,7 +487,7 @@ describe('task mention links', () => {
     const page = await createPage(
       source.id,
       'Notes',
-      `Related to #${String(target.number)}`,
+      `Related to tq-${String(target.number)}`,
     )
 
     const res = await app.request(`/api/tasks/${source.id}/pages/${page.id}`, {
@@ -505,7 +503,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
     const comment = await createComment(
       source.id,
-      `cc #${String(target.number)}`,
+      `cc tq-${String(target.number)}`,
     )
 
     const res = await app.request(
@@ -521,16 +519,35 @@ describe('task mention links', () => {
     const source = await createTask('Source')
 
     await patchTask(source.id, {
-      description: `Self reference #${String(source.number)}`,
+      description: `Self reference tq-${String(source.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({ outgoing: [], incoming: [] })
   })
 
+  it('neither links nor reports a `#<number>` in a description, page, or comment', async () => {
+    const source = await createTask('Source')
+    const target = await createTask('Target')
+    const text = `See #${String(target.number)}`
+
+    const body = await patchTask(source.id, { description: text })
+    await createPage(source.id, 'Notes', text)
+    await createComment(source.id, text)
+
+    const snapshot = async () => ({
+      linkSync: body.linkSync,
+      links: await getLinks(source.id),
+    })
+    expect(await snapshot()).toEqual({
+      linkSync: { added: [], unresolvedRefs: [] },
+      links: { outgoing: [], incoming: [] },
+    })
+  })
+
   it('ignores a mention of a task number that does not exist', async () => {
     const source = await createTask('Source')
 
-    await patchTask(source.id, { description: 'See #999999999' })
+    await patchTask(source.id, { description: 'See tq-999999999' })
 
     expect(await getLinks(source.id)).toEqual({ outgoing: [], incoming: [] })
   })
@@ -540,7 +557,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
 
     await patchTask(source.id, {
-      description: `#${String(target.number)} again, see #${String(target.number)}`,
+      description: `tq-${String(target.number)} again, see tq-${String(target.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({
@@ -555,7 +572,7 @@ describe('task mention links', () => {
     const higherNumber = await createTask('Higher number')
     const source = await createTask('Source')
     await patchTask(source.id, {
-      description: `See #${String(higherNumber.number)} and #${String(lowerNumber.number)}`,
+      description: `See tq-${String(higherNumber.number)} and tq-${String(lowerNumber.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({
@@ -567,8 +584,10 @@ describe('task mention links', () => {
   it('keeps the link while the mention still exists in another field', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
-    await createPage(source.id, 'Notes', `Also #${String(target.number)}`)
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
+    await createPage(source.id, 'Notes', `Also tq-${String(target.number)}`)
 
     await patchTask(source.id, { description: 'No longer mentions anyone' })
 
@@ -590,7 +609,7 @@ describe('task mention links', () => {
     await createPage(
       source.id,
       'Notes',
-      `code #${String(target.number)} more\``,
+      `code tq-${String(target.number)} more\``,
     )
 
     expect(await getLinks(source.id)).toEqual({
@@ -602,11 +621,13 @@ describe('task mention links', () => {
   it('removes the link once the mention is gone from every field', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
     const page = await createPage(
       source.id,
       'Notes',
-      `Also #${String(target.number)}`,
+      `Also tq-${String(target.number)}`,
     )
     await patchTask(source.id, { description: 'No longer mentions anyone' })
 
@@ -621,11 +642,11 @@ describe('task mention links', () => {
     const targetB = await createTask('Target B')
     const comment = await createComment(
       source.id,
-      `cc #${String(targetA.number)}`,
+      `cc tq-${String(targetA.number)}`,
     )
 
     await patchComment(source.id, comment.id, {
-      content: `cc #${String(targetB.number)}`,
+      content: `cc tq-${String(targetB.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({
@@ -637,7 +658,9 @@ describe('task mention links', () => {
   it('removes both outgoing and incoming links when the source task is deleted', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     const res = await app.request(`/api/tasks/${source.id}`, {
       method: 'DELETE',
@@ -650,7 +673,9 @@ describe('task mention links', () => {
   it('removes both outgoing and incoming links when the target task is deleted', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     const res = await app.request(`/api/tasks/${target.id}`, {
       method: 'DELETE',
@@ -664,7 +689,7 @@ describe('task mention links', () => {
     const target = await createTask('Target')
 
     const source = await createTask('Source', {
-      description: `See #${String(target.number)}`,
+      description: `See tq-${String(target.number)}`,
     })
 
     expect(await getLinks(source.id)).toEqual({
@@ -676,7 +701,9 @@ describe('task mention links', () => {
   it('is visible through the MCP task_get tool, matching REST', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
-    await patchTask(source.id, { description: `See #${String(target.number)}` })
+    await patchTask(source.id, {
+      description: `See tq-${String(target.number)}`,
+    })
 
     const client = await connectMcpClient()
     try {
@@ -703,7 +730,7 @@ describe('linkSync on write responses', () => {
     const source = await createTask('Source')
 
     const body = await patchTask(source.id, {
-      description: `See #${String(target.number)} and #999999999`,
+      description: `See tq-${String(target.number)} and tq-999999999`,
     })
 
     expect(body.linkSync).toEqual({
@@ -721,7 +748,7 @@ describe('linkSync on write responses', () => {
   it('does not report existing links when a page adds no mention', async () => {
     const target = await createTask('Target')
     const source = await createTask('Source', {
-      description: `See #${String(target.number)}`,
+      description: `See tq-${String(target.number)}`,
     })
     const events: ChangeEvent[] = []
     stopWatchingChanges = subscribeToChangeEvents((event) => events.push(event))
@@ -770,7 +797,7 @@ describe('linkSync on write responses', () => {
     const existingTarget = await createTask('Existing target')
     const newTarget = await createTask('New target')
     const source = await createTask('Source', {
-      description: `See #${String(existingTarget.number)}`,
+      description: `See tq-${String(existingTarget.number)}`,
     })
 
     const response = await app.request(`/api/tasks/${source.id}/pages`, {
@@ -778,7 +805,7 @@ describe('linkSync on write responses', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: 'Notes',
-        content: `See #${String(newTarget.number)}`,
+        content: `See tq-${String(newTarget.number)}`,
       }),
     })
     const body = await jsonBody<{ linkSync: LinkSyncResponse }>(response)
@@ -808,7 +835,7 @@ describe('linkSync on write responses', () => {
     const res = await app.request(`/api/tasks/${source.id}/pages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Notes', content: 'See #999999999' }),
+      body: JSON.stringify({ title: 'Notes', content: 'See tq-999999999' }),
     })
     expect(res.status).toBe(201)
     const body = await jsonBody<{ id: string; linkSync: LinkSyncResponse }>(res)
@@ -827,10 +854,10 @@ describe('linkSync on write responses', () => {
 
   it('reports every field an unresolved ref appears in', async () => {
     const source = await createTask('Source')
-    const page = await createPage(source.id, 'Notes', 'See #999999999')
+    const page = await createPage(source.id, 'Notes', 'See tq-999999999')
 
     const body = await patchTask(source.id, {
-      description: 'Also #999999999',
+      description: 'Also tq-999999999',
     })
 
     expect(body.linkSync).toEqual({
@@ -855,7 +882,7 @@ describe('linkSync on write responses', () => {
     const res = await app.request(`/api/tasks/${source.id}/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: `cc #${String(target.number)}` }),
+      body: JSON.stringify({ content: `cc tq-${String(target.number)}` }),
     })
     expect(res.status).toBe(201)
     const body = await jsonBody<{ linkSync: LinkSyncResponse }>(res)
@@ -873,7 +900,7 @@ describe('linkSync on write responses', () => {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        description: 'See tq-20300102030405 and #20300102030405',
+        description: 'See tq-20300102030405',
       }),
     })
     const body = await jsonBody<TaskResponse>(res)

@@ -83,11 +83,11 @@ const inlineMarkdownItems = [
   }),
   makeTaskChecklistItem({
     id: '30000000-0000-4000-8000-000000000213',
-    content: `Open the related task #${String(CHECKLIST_ITEM_TASK_NUMBER)}.`,
+    content: `Open the related task tq-${String(CHECKLIST_ITEM_TASK_NUMBER)}.`,
   }),
   makeTaskChecklistItem({
     id: '30000000-0000-4000-8000-000000000214',
-    content: `#${String(CHECKLIST_ITEM_TASK_NUMBER)}`,
+    content: `tq-${String(CHECKLIST_ITEM_TASK_NUMBER)}`,
   }),
 ]
 const checkedInlineMarkdownItems = [

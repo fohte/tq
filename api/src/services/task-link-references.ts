@@ -23,7 +23,7 @@ function dedupeRefs(refs: Iterable<NumericOrId>): NumericOrId[] {
   ]
 }
 
-// Combines `tq-123` / `#123` mentions with `https://<APP_DOMAIN>/tasks/...`
+// Combines `tq-123` mentions with `https://<APP_DOMAIN>/tasks/...`
 // URLs pasted into task text. A task URL may key off either the human-facing
 // number or the UUID primary key (see `findTaskByIdOrNumber`), so a numeric
 // URL ref is folded in alongside mentions as the same `kind: 'number'`.

@@ -80,9 +80,8 @@ export async function syncTaskLinks(
     // were removed by the FK cascade, so there's nothing left to sync.
     if (!task) return { outgoing: [], added: [], unresolvedRefs: [] }
 
-    // HTML pages are excluded: their markup can contain numeric character
-    // references (e.g. `&#47;`) that MENTION_PATTERN would misread as a task
-    // mention.
+    // HTML pages are excluded: they aren't markdown, and markup such as
+    // `class="tq-1"` would be misread as a task mention.
     const fields: { source: RefSource; text: string }[] = [
       { source: { kind: 'description' }, text: task.description ?? '' },
       ...pages

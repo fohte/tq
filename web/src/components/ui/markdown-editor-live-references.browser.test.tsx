@@ -137,7 +137,7 @@ describe('MarkdownEditor live references', () => {
   it('renders task mention and GitHub URL references together', async () => {
     renderWithProviders(
       <MarkdownEditor
-        defaultValue={`See #${String(MENTION_FIXTURE_NUMBER)} and ${GITHUB_URL_FIXTURE} for details.`}
+        defaultValue={`See tq-${String(MENTION_FIXTURE_NUMBER)} and ${GITHUB_URL_FIXTURE} for details.`}
         editing={false}
         onEditingChange={() => {}}
       />,
@@ -154,7 +154,7 @@ describe('MarkdownEditor live references', () => {
     const editingChanges: string[] = []
     const { container } = renderWithProviders(
       <MarkdownEditor
-        defaultValue={`See #${String(MENTION_FIXTURE_NUMBER)} for details.`}
+        defaultValue={`See tq-${String(MENTION_FIXTURE_NUMBER)} for details.`}
         editing={false}
         onEditingChange={(editing) => editingChanges.push(String(editing))}
       />,
@@ -190,7 +190,7 @@ describe('MarkdownEditor live references', () => {
     const editingChanges: string[] = []
     const { container } = renderWithProviders(
       <MarkdownEditor
-        defaultValue={`#${String(MENTION_FIXTURE_NUMBER)}\n\n${LINKED_GITHUB_URL_FIXTURE}\n\n${OUTSIDE_CARD_TEXT}`}
+        defaultValue={`tq-${String(MENTION_FIXTURE_NUMBER)}\n\n${LINKED_GITHUB_URL_FIXTURE}\n\n${OUTSIDE_CARD_TEXT}`}
         editing={false}
         onEditingChange={(editing) => editingChanges.push(String(editing))}
       />,
@@ -291,7 +291,7 @@ describe('MarkdownEditor live references', () => {
     const editingChanges: string[] = []
     const { container, router } = renderWithProviders(
       <MarkdownEditor
-        defaultValue={`See #${String(MENTION_FIXTURE_NUMBER)} for details.`}
+        defaultValue={`See tq-${String(MENTION_FIXTURE_NUMBER)} for details.`}
         editing={false}
         onEditingChange={(editing) => editingChanges.push(String(editing))}
       />,

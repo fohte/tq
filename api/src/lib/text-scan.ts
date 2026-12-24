@@ -57,7 +57,7 @@ function isNonReferenceText(
 
 // Scans the document one textblock at a time (paragraphs, headings, code
 // blocks, ...) rather than the whole document at once, since an inline
-// pattern like `#123` never spans a block boundary.
+// pattern like `tq-123` never spans a block boundary.
 export function collectTextBlockRuns(doc: Node): TextBlockRun[] {
   const runs: TextBlockRun[] = []
 

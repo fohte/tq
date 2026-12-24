@@ -49,13 +49,13 @@ type Story = StoryObj<typeof meta>
 
 export const Todo: Story = {
   name: 'the card previews an unfinished task reference',
-  args: { raw: `#${String(baseTask.number)}`, task: baseTask },
+  args: { raw: `tq-${String(baseTask.number)}`, task: baseTask },
 }
 
 export const Completed: Story = {
   name: 'the card previews a completed task reference',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -68,7 +68,7 @@ export const Completed: Story = {
 export const NotPlanned: Story = {
   name: 'the card previews a task closed as not planned',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -80,7 +80,7 @@ export const NotPlanned: Story = {
 export const Duplicate: Story = {
   name: 'the card previews a duplicate task',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -92,7 +92,7 @@ export const Duplicate: Story = {
 export const LongTitle: Story = {
   name: 'the card clamps a long task title and description',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       title:
@@ -107,5 +107,5 @@ export const LongTitle: Story = {
 // actual task): the card falls back to rendering the raw matched text.
 export const Unresolved: Story = {
   name: 'the card shows raw reference text while the task is unresolved',
-  args: { raw: '#999', task: null },
+  args: { raw: 'tq-999', task: null },
 }

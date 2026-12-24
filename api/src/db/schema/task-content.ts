@@ -70,8 +70,8 @@ export const taskComments = pgTable(
   ],
 )
 
-// Directed mention link (source task's body text -> `tq-<target number>` or
-// `#<target number>`), derived from description/page/comment content by
+// Directed mention link (source task's body text -> `tq-<target number>`),
+// derived from description/page/comment content by
 // `services/task-links.ts#syncTaskLinks` and re-synced on every body write.
 export const taskLinks = pgTable(
   'task_links',
@@ -97,7 +97,7 @@ export const taskLinks = pgTable(
 )
 
 // Human-entered relations between tasks, as opposed to `task_links` (derived
-// from `tq-123` / `#123` mentions in body text, fully rewritten by
+// from `tq-123` mentions in body text, fully rewritten by
 // `syncTaskLinks` on every body write -- primary data must never live there).
 //
 // `source` is always the side whose state depends on `target`; `type` reads

@@ -280,13 +280,13 @@ async function createTaskWithAllRelations() {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      description: `See #${String(duplicateTarget.number)}`,
+      description: `See tq-${String(duplicateTarget.number)}`,
     }),
   })
   await app.request(`/api/tasks/${incomingTask.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ description: `See #${String(task.number)}` }),
+    body: JSON.stringify({ description: `See tq-${String(task.number)}` }),
   })
   await setBlockedBy(task.id, [duplicateTarget.id])
   const incomingTaskAfterPatch = await jsonBody<TaskResponse>(

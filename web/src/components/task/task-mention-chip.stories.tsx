@@ -14,7 +14,7 @@ const baseTask = makeTaskPreview({
   number: 42,
   title: 'Implement task mention live preview',
   description:
-    'Adds live preview chips for #123-style task mentions in the editor.',
+    'Adds live preview chips for tq-123-style task mentions in the editor.',
 })
 
 function Providers({
@@ -82,7 +82,7 @@ export const Todo: Story = {
   name: 'a mention chip opens the preview for an unfinished task',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: baseTask,
     defaultOpen: true,
   },
@@ -92,7 +92,7 @@ export const Completed: Story = {
   name: 'the mention chip represents a completed task',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -106,7 +106,7 @@ export const LongTitle: Story = {
   name: 'the chip truncates a long task title',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       title:
@@ -120,5 +120,5 @@ export const LongTitle: Story = {
 // a card.
 export const Unresolved: Story = {
   name: 'the chip shows raw mention text while its task is unresolved',
-  args: { number: 999, raw: '#999', task: null },
+  args: { number: 999, raw: 'tq-999', task: null },
 }

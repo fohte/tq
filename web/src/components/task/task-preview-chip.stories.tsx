@@ -53,7 +53,7 @@ type Story = StoryObj<typeof meta>
 export const Todo: Story = {
   name: 'a task reference chip opens the preview for an unfinished task',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: baseTask,
     defaultOpen: true,
   },
@@ -62,7 +62,7 @@ export const Todo: Story = {
 export const Completed: Story = {
   name: 'the chip represents a completed task reference',
   args: {
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -77,5 +77,5 @@ export const Completed: Story = {
 // instead of a card.
 export const Unresolved: Story = {
   name: 'the chip shows raw reference text while the task is unresolved',
-  args: { raw: '#999', task: null },
+  args: { raw: 'tq-999', task: null },
 }

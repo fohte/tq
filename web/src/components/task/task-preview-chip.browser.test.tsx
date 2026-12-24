@@ -54,7 +54,7 @@ describe('TaskPreviewChip', () => {
       title: 'Implement task URL live preview',
       description: 'Adds live preview chips for a resolved task reference.',
     })
-    render(<TaskPreviewChip task={task} raw={`#${String(task.number)}`} />)
+    render(<TaskPreviewChip task={task} raw={`tq-${String(task.number)}`} />)
 
     await hoverOverChip(task.title)
 
@@ -71,7 +71,7 @@ describe('TaskMentionChip', () => {
     const task = makeTaskDetail({
       number: 42,
       title: 'Implement task mention live preview',
-      description: 'Adds live preview chips for #123-style task mentions.',
+      description: 'Adds live preview chips for tq-123-style task mentions.',
     })
     mockUseTaskMentionPreview.mockReturnValue(
       partialMutation<ReturnType<typeof useTaskMentionPreview>>({
@@ -81,7 +81,7 @@ describe('TaskMentionChip', () => {
     render(
       <TaskMentionChip
         data={{ number: task.number }}
-        raw={`#${String(task.number)}`}
+        raw={`tq-${String(task.number)}`}
       />,
     )
 
