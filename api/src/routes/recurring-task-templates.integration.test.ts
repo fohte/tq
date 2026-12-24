@@ -191,6 +191,19 @@ function normalizeTemplate(template: TemplateResponse) {
 
 describe('recurring task templates CRUD API', () => {
   describe('POST /api/recurring-task-templates', () => {
+    it.each(['', '2026-02-31'])(
+      'returns 400 for anchorDate "%s"',
+      async (anchorDate) => {
+        const res = await postTemplate({
+          title: 'Invalid date',
+          recurrenceRule: { type: 'daily', interval: 1 },
+          anchorDate,
+        })
+
+        expect(res.status).toBe(400)
+      },
+    )
+
     it('creates a template with only the required fields', async () => {
       const res = await postTemplate({
         title: 'Daily standup',
@@ -622,6 +635,28 @@ describe('recurring task templates CRUD API', () => {
   })
 
   describe('PATCH /api/recurring-task-templates/:id', () => {
+    it.each(['', '2026-02-31'])(
+      'returns 400 for anchorDate "%s"',
+      async (anchorDate) => {
+        const template = await createTemplate(
+          'Invalid date',
+          { type: 'daily', interval: 1 },
+          '2026-12-25',
+        )
+
+        const res = await app.request(
+          `/api/recurring-task-templates/${template.id}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ anchorDate }),
+          },
+        )
+
+        expect(res.status).toBe(400)
+      },
+    )
+
     it('updates plain fields', async () => {
       const created = await createTemplate(
         'Original title',
