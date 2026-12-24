@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-slim AS base
+# Keep the Node.js version in sync with .mise.toml.
+FROM node:24.21.0-slim AS base
 RUN corepack enable
 WORKDIR /app
 
