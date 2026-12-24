@@ -34,12 +34,12 @@ describe('stored link parse results', () => {
     const inDescription = await createTask('in description')
     const inComment = await createTask('in comment')
     const source = await createTask('source', {
-      description: `#${String(inDescription.number)}`,
+      description: `tq-${String(inDescription.number)}`,
     })
-    const page = await createPage(source.id, 'notes', '#999999')
+    const page = await createPage(source.id, 'notes', 'tq-999999')
     vi.mocked(extractMentionedTaskRefs).mockClear()
 
-    const content = `#${String(inComment.number)}`
+    const content = `tq-${String(inComment.number)}`
     await createComment(source.id, content)
     // A second sync with nothing changed parses nothing more.
     const result = await syncTaskLinks(source.id)
@@ -61,7 +61,7 @@ describe('stored link parse results', () => {
   it('links every body of a task that has no stored results yet', async () => {
     const target = await createTask('target')
     const source = await createTask('source')
-    await createComment(source.id, `#${String(target.number)}`)
+    await createComment(source.id, `tq-${String(target.number)}`)
     await db.delete(taskLinkParses).where(eq(taskLinkParses.taskId, source.id))
 
     expect(await syncTaskLinks(source.id)).toEqual({
@@ -77,7 +77,7 @@ describe('stored link parse results', () => {
       await createTask('b'),
       await createTask('c'),
     ]
-    const [a, b, c] = targets.map((t) => `#${String(t.number)}`)
+    const [a, b, c] = targets.map((t) => `tq-${String(t.number)}`)
     const source = await createTask('source', { description: 'none' })
     const page = await createPage(source.id, 'notes', 'none')
     const comment = await createComment(source.id, 'none')
