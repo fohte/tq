@@ -130,7 +130,7 @@ export const WithLiveReferences: Story = {
   name: 'renders a task mention and GitHub URL as live chips',
   render: renderWithLiveReferences,
   args: {
-    defaultValue: `See #${String(MENTION_FIXTURE_NUMBER)} and ${GITHUB_URL_FIXTURE} for details.`,
+    defaultValue: `See tq-${String(MENTION_FIXTURE_NUMBER)} and ${GITHUB_URL_FIXTURE} for details.`,
     editing: false,
     onEditingChange: fn(),
   },
@@ -138,7 +138,7 @@ export const WithLiveReferences: Story = {
 
 // h1, h3, inline code, and a plain link never appear in any other story in
 // this file. The task mention renders as a chip in view mode but as its raw
-// `#9101` source in edit mode, so it's included to make the two stories
+// `tq-9101` source in edit mode, so it's included to make the two stories
 // below visually distinct.
 const ALL_MARKDOWN_ELEMENTS_CONTENT = `# Heading 1
 
@@ -158,7 +158,7 @@ Second paragraph immediately following the first to check spacing between paragr
 2. Step two
 3. Step three
 
-Inline \`code span\` inside a sentence, a [link to an external site](https://example.com), and a reference to #${String(MENTION_FIXTURE_NUMBER)}.
+Inline \`code span\` inside a sentence, a [link to an external site](https://example.com), and a reference to tq-${String(MENTION_FIXTURE_NUMBER)}.
 
 > A blockquote to check the left border and text color.
 
@@ -191,7 +191,7 @@ export const ControlledViewMode: Story = {
   name: 'keeps a task mention as a chip while the caller controls editing',
   render: renderWithLiveReferences,
   args: {
-    defaultValue: `The caller keeps this editor in view mode with #${String(MENTION_FIXTURE_NUMBER)} as a chip.`,
+    defaultValue: `The caller keeps this editor in view mode with tq-${String(MENTION_FIXTURE_NUMBER)} as a chip.`,
     editing: false,
     onEditingChange: fn(),
   },

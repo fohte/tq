@@ -129,7 +129,7 @@ describe('task create', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  #76 Fix bug\n']])
+    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  tq-76 Fix bug\n']])
   })
 
   it('sends --parent-id as-is, accepting either a task id or number', async () => {
@@ -687,7 +687,7 @@ describe('task update', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  #76 Fix bug\n']])
+    expect(stderr.mock.calls).toEqual([['Linked tasks:\n  tq-76 Fix bug\n']])
   })
 
   it('rejects the call before making any fetch call when no flags are given', async () => {
@@ -1435,6 +1435,37 @@ describe('task parent', () => {
   })
 })
 
+describe('task unlink', () => {
+  it('sends DELETE for the link from id to linkedTaskId and prints the pair', async () => {
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(null, { status: 204 }),
+    )
+    const write = spyStdout()
+
+    const exitCode = await runCli(
+      ['--api-url', apiUrl, 'task', 'unlink', '42', '43'],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      operationOutputSnapshot(exitCode, calls[0], write.mock.calls),
+    ).toEqual({
+      exitCode: 0,
+      request: {
+        method: 'DELETE',
+        pathname: '/api/tasks/42/links/43',
+        query: {},
+      },
+      stdout: [
+        [
+          `${JSON.stringify({ unlinked: true, taskId: '42', linkedTaskId: '43' }, null, 2)}\n`,
+        ],
+      ],
+    })
+  })
+})
+
 describe('task complete', () => {
   it('shows the configured reason and duplicate target options in help', async () => {
     const write = spyStdout()
@@ -1647,68 +1678,74 @@ another task tracks the same work. Use task complete --reason to close or task
 reopen to return to todo.
 
 Options:
-  -h, --help                display help for command
+  -h, --help                  display help for command
 
 Commands:
-  list [options]            List tasks by status, project, parent, context, or
-                            other supported filters, including an optional
-                            free-text query. Descriptions are omitted by
-                            default; set full to include them.
-  get <id>                  Get a task's full detail: attributes, recurrence
-                            rule, time blocks, page metadata and short previews,
-                            checklist trees and leaf-item progress, linked tasks
-                            (mentions or pasted task URLs, as
-                            links.outgoing/links.incoming), labels, and nested
-                            subtask summaries. Subtask descriptions are omitted;
-                            use task_get (or CLI: task get) on a subtask to
-                            retrieve its description. Page bodies are available
-                            through page_get.
-  url <id>                  Print a task's web URL.
-  create [options] <title>  Create a task
-  update [options] <id>     Update a task
-  delete [options] <id>     Show the task and deletion impact; use
-                            --confirm-delete <id> to proceed only for that task
-  reopen <id>               Return a completed task to todo
-  parent <id> [parentId]    Set or clear a task's parent (omit parentId to clear
-                            it)
-  complete [options] <id>   Complete a task. LLM authors must choose --reason
-                            explicitly.
-  search [options] [query]  Search tasks using the TQ search bar query syntax.
-                            The q string matches title, description, and page
-                            content, and accepts filter tokens that combine with
-                            free text: is:todo|completed (repeat is: to match
-                            multiple statuses),
-                            reason:completed|not_planned|duplicate, label:<name>
-                            (also matches descendants under a /-separated path),
-                            field:"<field-name>=<option-name>" (repeat different
-                            field names to combine filters; the last filter for
-                            the same field name wins; use an empty option after
-                            = to match tasks without a value),
-                            context:work|personal, priority:-1|0|1|2|none,
-                            has:pages|comments|no-children|blockers|no-blockers|follow-up-due|resolved-wait,
-                            parent:<uuid|number>|root (root includes tasks whose
-                            parent does not match the other filters),
-                            project:<uuid|title>, and
-                            sort:due|created|updated|priority (repeat sort: to
-                            break ties with later keys). Field names cannot
-                            contain =; field and option names match exactly
-                            within each task project. has:follow-up-due matches
-                            tasks with an unresolved wait whose follow-up date
-                            is today or earlier in the client timezone.
-                            has:resolved-wait matches tasks with a resolved wait
-                            that has not been acknowledged and is available
-                            through q. Search filters with corresponding fields
-                            in the task search schema can also be sent as
-                            explicit parameters. For example, q: "is:todo
-                            label:example context:work planning" finds matching
-                            todo tasks whose title, description, or pages
-                            mention planning. Task descriptions are omitted from
-                            results by default; set full to include them.
-  activity <id>             Get the activity history of a task.
-  sessions <id>             List agent sessions linked to a task.
-  from-github <url>         Create a task from a GitHub issue or pull request
-                            URL
-  help [command]            display help for command
+  list [options]              List tasks by status, project, parent, context, or
+                              other supported filters, including an optional
+                              free-text query. Descriptions are omitted by
+                              default; set full to include them.
+  get <id>                    Get a task's full detail: attributes, recurrence
+                              rule, time blocks, page metadata and short
+                              previews, checklist trees and leaf-item progress,
+                              linked tasks (mentions or pasted task URLs, as
+                              links.outgoing/links.incoming), labels, and nested
+                              subtask summaries. Subtask descriptions are
+                              omitted; use task_get (or CLI: task get) on a
+                              subtask to retrieve its description. Page bodies
+                              are available through page_get.
+  url <id>                    Print a task's web URL.
+  create [options] <title>    Create a task
+  update [options] <id>       Update a task
+  delete [options] <id>       Show the task and deletion impact; use
+                              --confirm-delete <id> to proceed only for that
+                              task
+  reopen <id>                 Return a completed task to todo
+  parent <id> [parentId]      Set or clear a task's parent (omit parentId to
+                              clear it)
+  unlink <id> <linkedTaskId>  Remove the related-task link between two tasks (to
+                              detach the agent session from a task, use tq
+                              unlink)
+  complete [options] <id>     Complete a task. LLM authors must choose --reason
+                              explicitly.
+  search [options] [query]    Search tasks using the TQ search bar query syntax.
+                              The q string matches title, description, and page
+                              content, and accepts filter tokens that combine
+                              with free text: is:todo|completed (repeat is: to
+                              match multiple statuses),
+                              reason:completed|not_planned|duplicate,
+                              label:<name> (also matches descendants under a
+                              /-separated path),
+                              field:"<field-name>=<option-name>" (repeat
+                              different field names to combine filters; the last
+                              filter for the same field name wins; use an empty
+                              option after = to match tasks without a value),
+                              context:work|personal, priority:-1|0|1|2|none,
+                              has:pages|comments|no-children|blockers|no-blockers|follow-up-due|resolved-wait,
+                              parent:<uuid|number>|root (root includes tasks
+                              whose parent does not match the other filters),
+                              project:<uuid|title>, and
+                              sort:due|created|updated|priority (repeat sort: to
+                              break ties with later keys). Field names cannot
+                              contain =; field and option names match exactly
+                              within each task project. has:follow-up-due
+                              matches tasks with an unresolved wait whose
+                              follow-up date is today or earlier in the client
+                              timezone. has:resolved-wait matches tasks with a
+                              resolved wait that has not been acknowledged and
+                              is available through q. Search filters with
+                              corresponding fields in the task search schema can
+                              also be sent as explicit parameters. For example,
+                              q: "is:todo label:example context:work planning"
+                              finds matching todo tasks whose title,
+                              description, or pages mention planning. Task
+                              descriptions are omitted from results by default;
+                              set full to include them.
+  activity <id>               Get the activity history of a task.
+  sessions <id>               List agent sessions linked to a task.
+  from-github <url>           Create a task from a GitHub issue or pull request
+                              URL
+  help [command]              display help for command
 `,
         ],
       ],

@@ -44,7 +44,8 @@ function maskedLinkHref(
 // labeled link's display text describes wherever the link points, not a tq
 // resource — except a GFM autolink literal, whose display text is the URL
 // itself (href === text), which the taskUrl/projectUrl/githubUrl providers
-// still need to see.
+// still need to see. Changing what gets masked needs a bump of
+// `EXTRACTION_RULE_VERSION` in `services/task-link-references.ts`.
 function isNonReferenceText(
   marks: readonly Mark[],
   text: string,
@@ -57,7 +58,7 @@ function isNonReferenceText(
 
 // Scans the document one textblock at a time (paragraphs, headings, code
 // blocks, ...) rather than the whole document at once, since an inline
-// pattern like `#123` never spans a block boundary.
+// pattern like `tq-123` never spans a block boundary.
 export function collectTextBlockRuns(doc: Node): TextBlockRun[] {
   const runs: TextBlockRun[] = []
 

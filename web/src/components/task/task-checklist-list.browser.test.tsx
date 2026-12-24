@@ -268,7 +268,7 @@ describe('TaskChecklistList', () => {
     })
     seedChecklistItemMarkdownReferences(queryClient)
 
-    const content = `_start with emphasis_, Review **the plan**, keep *the wording*, run \`the check\`, read [the guide](https://example.org/guide), visit ${checklistItemProjectUrl(window.location.origin)}, see ${CHECKLIST_ITEM_GITHUB_URL} and [the pull request](${CHECKLIST_ITEM_GITHUB_URL}), open ${checklistItemTaskUrl(window.location.origin)}, then #${String(CHECKLIST_ITEM_TASK_NUMBER)} and [a blocked link](javascript:alert(1)).`
+    const content = `_start with emphasis_, Review **the plan**, keep *the wording*, run \`the check\`, read [the guide](https://example.org/guide), visit ${checklistItemProjectUrl(window.location.origin)}, see ${CHECKLIST_ITEM_GITHUB_URL} and [the pull request](${CHECKLIST_ITEM_GITHUB_URL}), open ${checklistItemTaskUrl(window.location.origin)}, then tq-${String(CHECKLIST_ITEM_TASK_NUMBER)} and [a blocked link](javascript:alert(1)).`
     const rendered = renderChecklist({
       queryClient,
       checklists: [
@@ -433,7 +433,7 @@ describe('TaskChecklistList', () => {
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     })
     seedChecklistItemMarkdownReferences(queryClient)
-    const content = `#${String(CHECKLIST_ITEM_TASK_NUMBER)}`
+    const content = `tq-${String(CHECKLIST_ITEM_TASK_NUMBER)}`
 
     renderChecklist({
       queryClient,

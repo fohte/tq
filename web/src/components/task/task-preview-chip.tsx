@@ -20,9 +20,9 @@ export interface TaskPreviewChipTask {
   description: string | null
 }
 
-// Shared by TaskMentionChip (`#123`) and TaskUrlChip (a pasted task URL):
-// both resolve to the same task shape through different hooks, so only the
-// resolution differs, not the rendering.
+// Shared by TaskMentionChip (`tq-123`) and TaskUrlChip (a pasted task
+// URL): both resolve to the same task shape through different hooks, so only
+// the resolution differs, not the rendering.
 export function TaskPreviewChip({
   task,
   raw,

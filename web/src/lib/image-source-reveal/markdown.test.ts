@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import {
   imageAttrsToText,
+  type ImageBlockAttrs,
   imageBlockAttrsToText,
   textToImageAttrs,
   textToImageBlockAttrs,
 } from '#lib/image-source-reveal/markdown'
+
+function writeAndRead(attrs: ImageBlockAttrs, text: string) {
+  return {
+    written: imageBlockAttrsToText(attrs),
+    read: textToImageBlockAttrs(text),
+  }
+}
 
 describe('imageAttrsToText', () => {
   it('formats src and alt without a title', () => {
@@ -34,6 +42,7 @@ describe('imageBlockAttrsToText', () => {
     expect(
       imageBlockAttrsToText({
         src: 'https://example.com/a.png',
+        alt: null,
         caption: '',
         ratio: 1,
       }),
@@ -44,6 +53,7 @@ describe('imageBlockAttrsToText', () => {
     expect(
       imageBlockAttrsToText({
         src: 'https://example.com/a.png',
+        alt: null,
         caption: 'my cat',
         ratio: 0.85,
       }),
@@ -126,6 +136,7 @@ describe('textToImageBlockAttrs', () => {
       textToImageBlockAttrs('![0.85](https://example.com/a.png "my cat")'),
     ).toEqual({
       src: 'https://example.com/a.png',
+      alt: null,
       caption: 'my cat',
       ratio: 0.85,
     })
@@ -134,12 +145,18 @@ describe('textToImageBlockAttrs', () => {
   it('falls back to ratio 1 when the alt slot is not a number', () => {
     expect(
       textToImageBlockAttrs('![a cat](https://example.com/a.png)'),
-    ).toEqual({ src: 'https://example.com/a.png', caption: '', ratio: 1 })
+    ).toEqual({
+      src: 'https://example.com/a.png',
+      alt: 'a cat',
+      caption: '',
+      ratio: 1,
+    })
   })
 
-  it('falls back to ratio 1 when the alt slot is zero', () => {
+  it('reads an alt slot without decimals as alt text', () => {
     expect(textToImageBlockAttrs('![0](https://example.com/a.png)')).toEqual({
       src: 'https://example.com/a.png',
+      alt: '0',
       caption: '',
       ratio: 1,
     })
@@ -148,10 +165,56 @@ describe('textToImageBlockAttrs', () => {
   it('round-trips through imageBlockAttrsToText', () => {
     const attrs = {
       src: 'https://example.com/a.png',
+      alt: null,
       caption: 'my cat',
       ratio: 0.85,
     }
     expect(textToImageBlockAttrs(imageBlockAttrsToText(attrs))).toEqual(attrs)
+  })
+
+  it.each([
+    { alt: null, ratio: 0.75, slot: '0.75' },
+    { alt: 'A red barn', ratio: 1, slot: 'A red barn' },
+    { alt: 'A red barn', ratio: 0.75, slot: 'A red barn|0.75' },
+    { alt: 'a|b', ratio: 1, slot: 'a|b' },
+    { alt: '0.75', ratio: 1, slot: '0.75|1.00' },
+    { alt: 'x|0.75', ratio: 1, slot: 'x|0.75|1.00' },
+    { alt: '', ratio: 1, slot: '' },
+  ])('keeps alt $alt at ratio $ratio as "$slot"', ({ alt, ratio, slot }) => {
+    const text = `![${slot}](https://example.com/a.png)`
+    const attrs = {
+      src: 'https://example.com/a.png',
+      alt,
+      caption: '',
+      ratio,
+    }
+
+    expect(writeAndRead(attrs, text)).toEqual({ written: text, read: attrs })
+  })
+
+  it.each([
+    { slot: '0.00', alt: null },
+    { slot: 'A red barn|0.00', alt: 'A red barn|0.00' },
+  ])('reads "$slot" at ratio 1 instead of 0', ({ slot, alt }) => {
+    expect(
+      textToImageBlockAttrs(`![${slot}](https://example.com/a.png)`),
+    ).toEqual({
+      src: 'https://example.com/a.png',
+      alt,
+      caption: '',
+      ratio: 1,
+    })
+  })
+
+  it('writes a ratio of 0 as the default ratio', () => {
+    expect(
+      imageBlockAttrsToText({
+        src: 'https://example.com/a.png',
+        alt: null,
+        caption: '',
+        ratio: 0,
+      }),
+    ).toBe('![1.00](https://example.com/a.png)')
   })
 
   it('returns null for text that is not image markdown', () => {

@@ -59,15 +59,6 @@ function mapCliInput(
   return operation.cli.mapInput?.(input, options) ?? ok(input)
 }
 
-function operationInputError(
-  operation: OperationDefinition,
-  input: Record<string, unknown>,
-): Error | undefined {
-  const parsed = operation.inputSchema.safeParse(input)
-  if (parsed.success) return undefined
-  return new Error(formatInputIssues(parsed.error))
-}
-
 function reportError(
   actionCommand: Command,
   error: Error,
@@ -188,12 +179,13 @@ async function executeCommandOperation(
       reportError(actionCommand, collected.error, ignoreErrors)
       return
     }
-    const inputError = operationInputError(operation, collected.value)
-    if (inputError != null) {
-      reportError(actionCommand, inputError, ignoreErrors)
+    const parsed = operation.inputSchema.safeParse(collected.value)
+    if (!parsed.success) {
+      const error = new Error(formatInputIssues(parsed.error))
+      reportError(actionCommand, error, ignoreErrors)
       return
     }
-    const printed = printWebUrl(actionCommand, output, collected.value)
+    const printed = printWebUrl(actionCommand, output, parsed.data)
     if (printed.isErr()) reportError(actionCommand, printed.error, ignoreErrors)
     return
   }

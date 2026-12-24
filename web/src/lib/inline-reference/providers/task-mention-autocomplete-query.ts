@@ -7,7 +7,9 @@ export interface ActiveMentionQuery {
 }
 
 // Skips URL fragments (`.../#...`) and allows non-digit queries for title search.
-const TRIGGER_PATTERN = /(?<![\w#/])#([^\s#]*)$/
+// A `#` after `-` is skipped too: the inserted `tq-<number>` is not a mention
+// there.
+const TRIGGER_PATTERN = /(?<![\w#/-])#([^\s#]*)$/
 
 // Finds an in-progress `#<query>` mention right before a collapsed cursor,
 // within the current textblock only (a mention can't span block boundaries).

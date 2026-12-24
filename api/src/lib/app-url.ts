@@ -26,6 +26,8 @@ export interface AppResourceUrlMatch {
 // task-url/project-url providers call this with `window.location.host` as a
 // client-side pre-filter, then resolve the extracted id through their
 // resource-specific preview query. This helper does not validate task IDs.
+// Changing what matches needs a bump of `EXTRACTION_RULE_VERSION` in
+// `services/task-link-references.ts`.
 export function matchAppResourceUrls(
   text: string,
   host: string,
@@ -56,8 +58,8 @@ export type AppResourceRef = { resource: string } & NumericOrId
 
 // Extracts the id-or-number segment from tq URLs under `resource` (e.g.
 // `https://tq.fohte.net/tasks/123` or `.../tasks/<uuid>`), so callers can
-// resolve them the same way as a `#123`-style mention. Repeated refs to the
-// same id are deduped.
+// resolve them the same way as a `tq-123` mention. Repeated refs to
+// the same id are deduped.
 export function extractAppResourceRefs(
   text: string,
   appDomain: string,

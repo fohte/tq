@@ -28,6 +28,7 @@ import { createInlineReferencePlugin } from '#lib/inline-reference/plugin'
 import { inlineReferenceProviders } from '#lib/inline-reference/providers/index'
 import { taskMentionAutocompletePlugin } from '#lib/inline-reference/providers/task-mention-autocomplete-plugin'
 import { createInlineReferenceViewModeStore } from '#lib/inline-reference/view-mode'
+import { linkDestinationSchema } from '#lib/link-schema'
 import { listIndentKeymap } from '#lib/list-indent-keymap'
 
 export interface CrepeEditorProps {
@@ -138,6 +139,8 @@ function CrepeEditor({
       defaultValue: defaultValue ?? '',
       ...(placeholder != null ? { placeholder } : {}),
       featureConfigs: {
+        // Numbers every nesting level with digits.
+        [Crepe.Feature.ListItem]: { orderedListMarkers: ['decimal'] },
         [Crepe.Feature.BlockEdit]: {
           blockHandle: {
             // Keeps the handle flush against the block; at this offset it
@@ -184,6 +187,7 @@ function CrepeEditor({
       .use(assetBlockNodeView)
       .use(assetInlineNodeView)
       .use(upload)
+      .use(linkDestinationSchema)
       .config((ctx) => {
         ctx.update(uploadConfig.key, (prev) => ({
           ...prev,

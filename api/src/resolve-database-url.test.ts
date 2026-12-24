@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type AppEnv, resolveDatabaseUrl } from '#resolve-database-url'
+import { resolveDatabaseUrl } from '#resolve-database-url'
 
 function normalizeResult(result: ReturnType<typeof resolveDatabaseUrl>) {
   return result.match(
@@ -16,11 +16,9 @@ describe('resolveDatabaseUrl', () => {
   ] as const)(
     'suggests the %s database when DATABASE_URL is unset',
     (appEnv, databaseName) => {
-      expect(normalizeResult(resolveDatabaseUrl({}, appEnv as AppEnv))).toEqual(
-        {
-          error: `DATABASE_URL environment variable is required (run \`mise run db:up\` to start Postgres and create local databases, or set DATABASE_URL=postgresql://tq:tq@localhost:<port>/${databaseName} manually)`,
-        },
-      )
+      expect(normalizeResult(resolveDatabaseUrl({}, appEnv))).toEqual({
+        error: `DATABASE_URL environment variable is required (run \`mise run db:up\` to start Postgres and create local databases, or set DATABASE_URL=postgresql://tq:tq@localhost:<port>/${databaseName} manually)`,
+      })
     },
   )
 

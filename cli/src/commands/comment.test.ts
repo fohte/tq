@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -34,43 +34,48 @@ function cliOutcome(
 }
 
 describe('comment list', () => {
-  it('omits comment content from the printed output by default', async () => {
-    const comments = [{ id: 'c1', content: 'Hello' }]
-    const { fetchStub } = captureFetch(
-      () => new Response(JSON.stringify(comments), { status: 200 }),
-    )
-    const write = spyStdout()
+  it.each([
+    { args: [], query: { view: 'row' } },
+    { args: ['--full'], query: { view: 'full' } },
+    {
+      args: ['--order', 'desc', '--limit', '10', '--offset', '10'],
+      query: { view: 'row', order: 'desc', limit: '10', offset: '10' },
+    },
+  ])(
+    'requests $query for $args and prints the response as is',
+    async ({ args, query }) => {
+      const comments = [{ id: 'c1', content: 'Hello' }]
+      const { fetchStub, calls } = captureFetch(
+        () => new Response(JSON.stringify(comments), { status: 200 }),
+      )
+      const stderr = spyStderr()
+      const stdout = spyStdout()
 
-    const exitCode = await runCli(
-      ['--api-url', apiUrl, 'comment', 'list', '42'],
-      fetchStub,
-      fakeStdin(true),
-    )
+      const exitCode = await runCli(
+        ['--api-url', apiUrl, 'comment', 'list', '42', ...args],
+        fetchStub,
+        fakeStdin(true),
+      )
 
-    expect(exitCode).toBe(0)
-    expect(write.mock.calls).toEqual([
-      [`${JSON.stringify([{ id: 'c1' }], null, 2)}\n`],
-    ])
-  })
-
-  it('includes comment content when --full is given', async () => {
-    const comments = [{ id: 'c1', content: 'Hello' }]
-    const { fetchStub } = captureFetch(
-      () => new Response(JSON.stringify(comments), { status: 200 }),
-    )
-    const write = spyStdout()
-
-    const exitCode = await runCli(
-      ['--api-url', apiUrl, 'comment', 'list', '42', '--full'],
-      fetchStub,
-      fakeStdin(true),
-    )
-
-    expect(exitCode).toBe(0)
-    expect(write.mock.calls).toEqual([
-      [`${JSON.stringify(comments, null, 2)}\n`],
-    ])
-  })
+      expect(
+        cliOutcome(exitCode, stderr, stdout, {
+          requests: calls.map(request),
+        }),
+      ).toEqual({
+        exitCode: 0,
+        stderr: [],
+        stdout: [[`${JSON.stringify(comments, null, 2)}\n`]],
+        requests: [
+          {
+            method: 'GET',
+            pathname: '/api/tasks/42/comments',
+            query,
+            body: undefined,
+          },
+        ],
+      })
+    },
+  )
 
   it('reports the invalid positional field before sending a request', async () => {
     const { fetchStub, calls } = captureFetch(
@@ -121,7 +126,7 @@ describe('comment list', () => {
         {
           method: 'GET',
           pathname: '/api/tasks/123456789/comments',
-          query: {},
+          query: { view: 'row' },
           body: undefined,
         },
       ],
@@ -155,6 +160,125 @@ describe('comment list', () => {
         requestCount: fetchStub.mock.calls.length,
       }),
     ).toEqual(expected)
+  })
+})
+
+describe('comment get', () => {
+  let tmpDir: string | undefined
+
+  afterEach(async () => {
+    if (tmpDir != null) {
+      await rm(tmpDir, { recursive: true, force: true })
+      tmpDir = undefined
+    }
+  })
+
+  it('prints one comment with its full content', async () => {
+    const comment = {
+      id: 'comment-id',
+      taskId: 'task-id',
+      content: 'The full comment body',
+      createdAt: '2026-01-02T03:04:05.000Z',
+      updatedAt: '2026-01-02T03:04:05.000Z',
+      author: { kind: 'human', agent: null },
+    }
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(JSON.stringify(comment), { status: 200 }),
+    )
+    const stderr = spyStderr()
+    const stdout = spyStdout()
+
+    const exitCode = await runCli(
+      ['--api-url', apiUrl, 'comment', 'get', '42', 'comment-id'],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      cliOutcome(exitCode, stderr, stdout, {
+        requests: calls.map(request),
+      }),
+    ).toEqual({
+      exitCode: 0,
+      stderr: [],
+      stdout: [[`${JSON.stringify(comment, null, 2)}\n`]],
+      requests: [
+        {
+          method: 'GET',
+          pathname: '/api/tasks/42/comments/comment-id',
+          query: {},
+          body: undefined,
+        },
+      ],
+    })
+  })
+
+  it('writes the comment content to --output', async () => {
+    const comment = {
+      id: 'comment-id',
+      taskId: 'task-id',
+      content: 'The full comment body',
+      createdAt: '2026-01-02T03:04:05.000Z',
+      updatedAt: '2026-01-02T03:04:05.000Z',
+      author: { kind: 'human', agent: null },
+    }
+    const { fetchStub, calls } = captureFetch(
+      () => new Response(JSON.stringify(comment), { status: 200 }),
+    )
+    const stderr = spyStderr()
+    const stdout = spyStdout()
+
+    tmpDir = await mkdtemp(join(tmpdir(), 'tq-cli-comment-get-'))
+    const outputPath = join(tmpDir, 'content.md')
+
+    const exitCode = await runCli(
+      [
+        '--api-url',
+        apiUrl,
+        'comment',
+        'get',
+        '42',
+        'comment-id',
+        '--output',
+        outputPath,
+      ],
+      fetchStub,
+      fakeStdin(true),
+    )
+
+    expect(
+      cliOutcome(exitCode, stderr, stdout, {
+        requests: calls.map(request),
+        content: await readFile(outputPath, 'utf8'),
+      }),
+    ).toEqual({
+      exitCode: 0,
+      stderr: [],
+      stdout: [
+        [
+          `${JSON.stringify(
+            {
+              id: 'comment-id',
+              taskId: 'task-id',
+              createdAt: '2026-01-02T03:04:05.000Z',
+              updatedAt: '2026-01-02T03:04:05.000Z',
+              author: { kind: 'human', agent: null },
+            },
+            null,
+            2,
+          )}\n`,
+        ],
+      ],
+      requests: [
+        {
+          method: 'GET',
+          pathname: '/api/tasks/42/comments/comment-id',
+          query: {},
+          body: undefined,
+        },
+      ],
+      content: 'The full comment body',
+    })
   })
 })
 
@@ -226,7 +350,7 @@ describe('comment create', () => {
     expect(stderr.mock.calls).toEqual([
       [
         'Linked tasks:\n' +
-          '  #76 Fix bug\n' +
+          '  tq-76 Fix bug\n' +
           'Task references with no matching task:\n' +
           '  abc123 in comment c1\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",
@@ -425,7 +549,7 @@ describe('comment update', () => {
     expect(stderr.mock.calls).toEqual([
       [
         'Linked tasks:\n' +
-          '  #76 Fix bug\n' +
+          '  tq-76 Fix bug\n' +
           'Task references with no matching task:\n' +
           '  abc123 in comment c1\n' +
           "If these aren't tq task numbers, write them as a link or in backticks.\n",

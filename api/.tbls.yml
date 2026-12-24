@@ -290,6 +290,19 @@ comments:
     columnComments:
       task_id: 'Task receiving the label.'
       label_id: 'Label assigned to the task.'
+  - table: task_link_exclusions
+    tableComment: 'Task links removed by the user, so that syncing body text does not add them back.'
+    columnComments:
+      source_task_id: 'Task whose content mentions the target task.'
+      target_task_id: 'Task not to be linked from the source task while the source content keeps mentioning it.'
+  - table: task_link_parses
+    tableComment: 'Task references extracted from each task description, page, and comment, reused while the content is unchanged.'
+    columnComments:
+      task_id: 'Task that owns the parsed content.'
+      page_id: 'Parsed page; null unless the content is a page.'
+      comment_id: 'Parsed comment; null unless the content is a comment. The content is the task description when page_id and comment_id are both null.'
+      content_hash: 'Hash of the extraction rules and the content the references were extracted from.'
+      refs: 'Task numbers and IDs written in the content, before they are resolved to tasks.'
   - table: task_links
     tableComment: 'Directed task links derived from task descriptions, page content, and comments.'
     columnComments:

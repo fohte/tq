@@ -1,6 +1,6 @@
 export function makeTab(
-  overrides: Partial<chrome.tabs.Tab> = {},
-): chrome.tabs.Tab {
+  overrides: Partial<Omit<chrome.tabs.Tab, 'selected'>> = {},
+): Omit<chrome.tabs.Tab, 'selected'> {
   return {
     id: 1,
     windowId: 10,
@@ -11,7 +11,6 @@ export function makeTab(
     active: false,
     frozen: false,
     incognito: false,
-    selected: false,
     discarded: false,
     autoDiscardable: true,
     groupId: -1,

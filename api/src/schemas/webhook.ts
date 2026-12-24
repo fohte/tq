@@ -6,7 +6,7 @@ export const createWebhookSubscriptionSchema = z.object({
   url: z
     .url()
     .refine((url) => ['http:', 'https:'].includes(new URL(url).protocol), {
-      message: 'URL must use HTTP or HTTPS',
+      error: 'URL must use HTTP or HTTPS',
     }),
   secret: z.string().min(1),
 })

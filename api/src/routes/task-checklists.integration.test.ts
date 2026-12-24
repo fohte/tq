@@ -1874,7 +1874,7 @@ describe('task checklists API', () => {
     const targetTask = await createTask('Mentioned task')
     const checklist = await createChecklist(task.id)
     const item = await addItem(checklist.id, 'Research', {
-      note: `See #${String(targetTask.number)}`,
+      note: `See tq-${String(targetTask.number)}`,
     })
 
     const promotion = await app.request(
@@ -1899,7 +1899,7 @@ describe('task checklists API', () => {
       }),
     ).toEqual({
       promotionStatus: 200,
-      subtaskDescription: `See #${String(targetTask.number)}`,
+      subtaskDescription: `See tq-${String(targetTask.number)}`,
       outgoingTaskIds: [targetTask.id],
     })
   })
@@ -2264,7 +2264,7 @@ describe('task checklists API', () => {
       })
       const checklist = await createChecklist(task.id)
       const item = await addItem(checklist.id, 'Promote item', {
-        note: `See #${String(mentionedTask.number)}`,
+        note: `See tq-${String(mentionedTask.number)}`,
       })
       const descendant = await addItem(checklist.id, 'Linked child item', {
         parentItemId: item.id,

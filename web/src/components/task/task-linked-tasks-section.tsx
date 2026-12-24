@@ -42,8 +42,8 @@ export function TaskLinkedTasksSection({
 
       {isEmpty ? (
         <p className="font-mono text-xs text-muted-foreground">
-          No linked tasks. Mention a task with #123 in the description, a page,
-          or a comment to link it.
+          No linked tasks. Mention a task with tq-123 in the description, a
+          page, or a comment to link it.
         </p>
       ) : (
         <div className="flex flex-col gap-3">

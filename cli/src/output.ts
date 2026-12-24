@@ -66,9 +66,7 @@ function formatRefSource(source: RefSource): string {
   }
 }
 
-// Surfaces newly added task_links, since the write itself gives no other sign
-// that e.g. a GitHub PR number like `#76` in the body was parsed as a tq task
-// reference. Written to stderr so stdout stays clean JSON for `| jq`.
+// Written to stderr so stdout stays clean JSON for `| jq`.
 function printLinkSync(linkSync: LinkSyncSummary | undefined): void {
   if (linkSync == null) return
 
@@ -76,13 +74,14 @@ function printLinkSync(linkSync: LinkSyncSummary | undefined): void {
   if (linkSync.added.length > 0) {
     lines.push('Linked tasks:')
     for (const task of linkSync.added) {
-      lines.push(`  #${String(task.number)} ${stripControlChars(task.title)}`)
+      lines.push(`  tq-${String(task.number)} ${stripControlChars(task.title)}`)
     }
   }
   if (linkSync.unresolvedRefs.length > 0) {
     lines.push('Task references with no matching task:')
     for (const ref of linkSync.unresolvedRefs) {
-      const value = ref.kind === 'number' ? `#${String(ref.value)}` : ref.value
+      const value =
+        ref.kind === 'number' ? `tq-${String(ref.value)}` : ref.value
       const sources = ref.sources.map(formatRefSource).join(', ')
       lines.push(`  ${value} in ${sources}`)
     }

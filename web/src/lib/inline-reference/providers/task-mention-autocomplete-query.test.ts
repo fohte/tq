@@ -55,6 +55,12 @@ describe('findActiveMentionQuery', () => {
     ).toBeUndefined()
   })
 
+  it('ignores a # right after a hyphen, where `tq-N` is not a mention', () => {
+    expect(
+      findActiveMentionQuery(stateWithCursorAtEnd('pre-#12')),
+    ).toBeUndefined()
+  })
+
   it('returns undefined when there is no #', () => {
     expect(
       findActiveMentionQuery(stateWithCursorAtEnd('hello world')),

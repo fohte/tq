@@ -6,16 +6,16 @@ Formatted content pages attached to tasks.
 
 ## Columns
 
-| Name       | Type                     | Default          | Nullable | Children                        | Parents                         | Comment                                                            |
-| ---------- | ------------------------ | ---------------- | -------- | ------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
-| id         | text                     |                  | false    | [public.edits](public.edits.md) |                                 |                                                                    |
-| task_id    | text                     |                  | false    |                                 | [public.tasks](public.tasks.md) | Task that owns this page.                                          |
-| title      | text                     |                  | false    |                                 |                                 | Title shown for this task page.                                    |
-| content    | text                     | ''::text         | false    |                                 |                                 | Page body stored according to format; defaults to an empty string. |
-| sort_order | integer                  | 0                | false    |                                 |                                 | Ordering value for pages belonging to the same task.               |
-| created_at | timestamp with time zone | now()            | false    |                                 |                                 |                                                                    |
-| updated_at | timestamp with time zone | now()            | false    |                                 |                                 |                                                                    |
-| format     | text                     | 'markdown'::text | false    |                                 |                                 | Content format: markdown or html. Defaults to markdown.            |
+| Name       | Type                     | Default          | Nullable | Children                                                                              | Parents                         | Comment                                                            |
+| ---------- | ------------------------ | ---------------- | -------- | ------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| id         | text                     |                  | false    | [public.edits](public.edits.md) [public.task_link_parses](public.task_link_parses.md) |                                 |                                                                    |
+| task_id    | text                     |                  | false    |                                                                                       | [public.tasks](public.tasks.md) | Task that owns this page.                                          |
+| title      | text                     |                  | false    |                                                                                       |                                 | Title shown for this task page.                                    |
+| content    | text                     | ''::text         | false    |                                                                                       |                                 | Page body stored according to format; defaults to an empty string. |
+| sort_order | integer                  | 0                | false    |                                                                                       |                                 | Ordering value for pages belonging to the same task.               |
+| created_at | timestamp with time zone | now()            | false    |                                                                                       |                                 |                                                                    |
+| updated_at | timestamp with time zone | now()            | false    |                                                                                       |                                 |                                                                    |
+| format     | text                     | 'markdown'::text | false    |                                                                                       |                                 | Content format: markdown or html. Defaults to markdown.            |
 
 ## Constraints
 
@@ -46,6 +46,7 @@ Formatted content pages attached to tasks.
 erDiagram
 
 "public.edits" }o--o| "public.task_pages" : "FOREIGN KEY (page_id) REFERENCES task_pages(id) ON DELETE CASCADE"
+"public.task_link_parses" }o--o| "public.task_pages" : "FOREIGN KEY (page_id) REFERENCES task_pages(id) ON DELETE CASCADE"
 "public.task_pages" }o--|| "public.tasks" : "FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE"
 
 "public.task_pages" {
@@ -67,6 +68,16 @@ erDiagram
   text field
   text author_kind
   text author_agent
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
+"public.task_link_parses" {
+  bigint id
+  text task_id FK
+  text page_id FK
+  text comment_id FK
+  text content_hash
+  jsonb refs
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }
