@@ -18,6 +18,7 @@ import {
   taskToResponse,
 } from '#routes/tasks/shared'
 import { completeTaskSchema } from '#schemas/task'
+import type { TaskResponse } from '#schemas/task-response'
 import type { DuplicateTaskSummary } from '#schemas/webhook'
 import { syncChecklistItemWithSubtaskStatus } from '#services/task-checklist-subtasks'
 import {
@@ -169,7 +170,7 @@ export const tasksCompleteApp = new Hono().post(
         undefined,
         labelsByTaskId.get(id) ?? [],
         fieldValuesByTaskId.get(id) ?? [],
-      ),
+      ) satisfies TaskResponse,
       200,
     )
   },

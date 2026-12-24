@@ -109,6 +109,8 @@ export const taskResponseSchema = createTaskResponseSchema.omit({
   blockedByGithubRefs: true,
 })
 
+export type TaskResponse = z.output<typeof taskResponseSchema>
+
 export const createTaskCommentResponseSchema = z.object({
   id: z.uuid(),
   taskId: z.uuid(),
@@ -121,5 +123,9 @@ export const createTaskCommentResponseSchema = z.object({
   }),
   linkSync: linkSyncResponseSchema,
 })
+
+export type CreateTaskCommentResponse = z.output<
+  typeof createTaskCommentResponseSchema
+>
 
 export const errorResponseSchema = z.object({ error: z.string() })
