@@ -14,7 +14,7 @@ const baseTask = makeTaskPreview({
   number: 42,
   title: 'Implement task mention live preview',
   description:
-    'Adds live preview cards for #123-style task mentions when they are the entire content of a paragraph.',
+    'Adds live preview cards for tq-123-style task mentions when they are the entire content of a paragraph.',
 })
 
 function Providers({
@@ -74,7 +74,7 @@ export const Todo: Story = {
   name: 'the card previews an unfinished task mention',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: baseTask,
   },
 }
@@ -83,7 +83,7 @@ export const Completed: Story = {
   name: 'the card previews a completed task mention',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       status: 'completed',
@@ -97,7 +97,7 @@ export const LongTitle: Story = {
   name: 'the card clamps a long task title and description',
   args: {
     number: baseTask.number,
-    raw: `#${String(baseTask.number)}`,
+    raw: `tq-${String(baseTask.number)}`,
     task: {
       ...baseTask,
       title:
@@ -113,5 +113,5 @@ export const LongTitle: Story = {
 // data is unresolved.
 export const Unresolved: Story = {
   name: 'the card shows raw mention text while its task is unresolved',
-  args: { number: 999, raw: '#999', task: null },
+  args: { number: 999, raw: 'tq-999', task: null },
 }

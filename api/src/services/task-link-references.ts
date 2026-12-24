@@ -10,7 +10,7 @@ import { extractMentionedNumbers } from '#services/task-mention-numbers'
 // Stored results are reused until the body changes, so bump this whenever the
 // same body would yield different refs (including changes in the helpers this
 // module imports or a markdown parser upgrade). A missed bump leaves stale refs.
-const EXTRACTION_RULE_VERSION = 2
+const EXTRACTION_RULE_VERSION = 3
 
 // APP_DOMAIN is included because it decides which URLs count as refs.
 export const EXTRACTION_HASH_SEED = `${String(EXTRACTION_RULE_VERSION)}:${APP_DOMAIN}:`
@@ -31,7 +31,7 @@ function dedupeRefs(refs: Iterable<NumericOrId>): NumericOrId[] {
   ]
 }
 
-// Combines `tq-123` / `#123` mentions with `https://<APP_DOMAIN>/tasks/...`
+// Combines `tq-123` mentions with `https://<APP_DOMAIN>/tasks/...`
 // URLs pasted into task text. A task URL may key off either the human-facing
 // number or the UUID primary key (see `findTaskByIdOrNumber`), so a numeric
 // URL ref is folded in alongside mentions as the same `kind: 'number'`.

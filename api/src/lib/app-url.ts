@@ -58,7 +58,7 @@ export type AppResourceRef = { resource: string } & NumericOrId
 
 // Extracts the id-or-number segment from tq URLs under `resource` (e.g.
 // `https://tq.fohte.net/tasks/123` or `.../tasks/<uuid>`), so callers can
-// resolve them the same way as a `tq-123` / `#123` mention. Repeated refs to
+// resolve them the same way as a `tq-123` mention. Repeated refs to
 // the same id are deduped.
 export function extractAppResourceRefs(
   text: string,

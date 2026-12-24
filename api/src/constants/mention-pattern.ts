@@ -8,4 +8,4 @@
 // Changing the pattern needs a bump of `EXTRACTION_RULE_VERSION` in
 // `services/task-link-references.ts`.
 export const MENTION_PATTERN =
-  /(?:(?<![\w#])#|(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-])))(\d{1,9})(?!\w)/gi
+  /(?<![\w/-])tq-(?<!:\/\/[!-~]*)(?=\d+(?![\w-]))(\d{1,9})(?!\w)/gi

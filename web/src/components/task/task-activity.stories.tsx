@@ -12,7 +12,6 @@ import {
 import { makeAuthorInfo } from '#components/task/task-author-test-fixtures'
 import type { ActivityItem } from '#hooks/use-task-activity'
 import type { Comment } from '#hooks/use-task-comments'
-import { taskPreviewKeys } from '#lib/query-keys'
 import { StoryRouter } from '#storybook-config/story-router'
 
 const baseComments: Comment[] = [
@@ -53,15 +52,6 @@ function Providers({
   // Pre-populate query caches with comments and activity events
   queryClient.setQueryData(['tasks', 'task-1', 'comments'], comments)
   queryClient.setQueryData(['tasks', 'task-1', 'activity'], events)
-
-  // ManyComments' bodies contain "#1".."#10" task-mention text, which
-  // MarkdownEditor's mention plugin resolves via useTaskMentionPreview. Seed
-  // them as unresolved (null) so the chip falls back to raw text instead of
-  // hitting the network; harmless for stories whose comments don't mention
-  // any of these numbers.
-  for (let number = 1; number <= 10; number++) {
-    queryClient.setQueryData(taskPreviewKeys.preview(String(number)), null)
-  }
 
   return (
     <QueryClientProvider client={queryClient}>

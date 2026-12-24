@@ -14,7 +14,7 @@ export type NumericOrId =
 
 // Classifies an id-like string — a `/tasks/<id-or-number>` URL segment or a
 // route param — as either a Postgres-safe integer or an opaque id such as a
-// UUID. Not used for `tq-123` / `#123` mentions: `MENTION_PATTERN` already
+// UUID. Not used for `tq-123` mentions: `MENTION_PATTERN` already
 // limits their digits to the `integer` range.
 export function classifyNumericOrId(value: string): NumericOrId {
   return numericIdPattern.test(value) && Number(value) <= PG_INTEGER_MAX
