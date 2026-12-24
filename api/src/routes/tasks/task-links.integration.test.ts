@@ -399,7 +399,7 @@ describe('task mention links', () => {
     })
   })
 
-  it('collapses a task URL and a `#N` mention of the same task into a single link', async () => {
+  it('collapses a task URL and a `tq-N` mention of the same task into a single link', async () => {
     const source = await createTask('Source')
     const target = await createTask('Target')
 
