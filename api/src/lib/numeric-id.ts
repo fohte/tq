@@ -24,10 +24,15 @@ export function classifyNumericOrId(value: string): NumericOrId {
 
 // Accepts either the UUID primary key or the human-facing sequential number
 // of a task, for any request field that identifies a task (path params,
-// body fields like `blockedBy`, MCP tool args).
+// body fields like `blockedBy`, MCP tool args). A `tq-` prefixed number is
+// parsed into the bare number.
 export const taskIdOrNumber = z.union([
   z.uuid(),
-  z.string().regex(numericIdPattern),
+  z
+    .string()
+    // A character class, because the `i` flag is lost in JSON Schema `pattern`.
+    .regex(/^(?:[tT][qQ]-)?\d+$/)
+    .overwrite((value) => value.replace(/^tq-/i, '')),
   z.number().int().min(1),
 ])
 
