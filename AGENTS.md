@@ -85,12 +85,30 @@ When `error_tracking` or `is_web_app` is enabled, call `captureWithFingerprint` 
 
 Catch the exception, wrap it in the boundary-specific subclass, and rethrow it — `no-restricted-syntax` bans `try`/`throw` as separate selectors, so both the `try` and the `throw` need their own `eslint-disable-next-line no-restricted-syntax` comment explaining why.
 
+<<<<<<< before updating
 ## Server-side data processing rules
+||||||| last update
+=======
+## Designer-led UI changes
+>>>>>>> after updating
 
+<<<<<<< before updating
 ### Aggregate, filter, and sort data in the API
+||||||| last update
+=======
+If `~/ghq/github.com/fohte/designs` is not cloned, treat this repository as having no designer; otherwise, fetch its latest refs and check whether its directory exists in `origin/HEAD`:
+`git -C ~/ghq/github.com/fohte/designs fetch --quiet origin || true`
+`git -C ~/ghq/github.com/fohte/designs ls-tree -d --name-only origin/HEAD "tq/"`
+>>>>>>> after updating
 
+<<<<<<< before updating
 Perform aggregation (counts, sums, and grouping), filtering, and sorting in server-side APIs. Clients must not fetch all records to calculate these values, because that makes memory use and work grow with the data set on every client.
+||||||| last update
+=======
+If the fetch fails, continue with the existing `origin/HEAD`; if `ls-tree` fails, treat designer status as unknown, stop UI implementation, and report the error.
+>>>>>>> after updating
 
+<<<<<<< before updating
 ### Return only fields needed by each list API consumer
 
 Return only fields required by each list API consumer to reduce response size. When consumers need different fields, use consumer-specific projections so one consumer's smaller response does not drop fields required by another.
@@ -98,6 +116,10 @@ Return only fields required by each list API consumer to reduce response size. W
 ### Run recurring work on the server
 
 Run recurring work such as syncing with external services on the server so its load does not grow with the number of clients.
+||||||| last update
+=======
+In repositories with a designer, do not implement a change that affects anything visible on screen (copy, keyboard guidance, input or button shapes, layout, colors, or status indicators) until the corresponding artboard is merged in `fohte/designs`. Match the implementation to the artboard in `tq/<app>/screens/project/`. If the post-change screen is not shown in a merged artboard, stop implementation and have the design prepared first.
+>>>>>>> after updating
 
 ## Storybook
 
