@@ -20,6 +20,10 @@ export const taskStatusReason = z.enum([
   'duplicate',
 ])
 export type TaskStatusReason = z.infer<typeof taskStatusReason>
+export const completeTaskSchema = z.object({
+  statusReason: taskStatusReason.optional(),
+  duplicateOfTaskId: taskIdOrNumber.optional(),
+})
 export const contextEnum = z.enum(['work', 'personal'])
 export const taskPriority = z.number().int().min(-1).max(2)
 export type TaskPriority = z.infer<typeof taskPriority>

@@ -103,3 +103,23 @@ export const createTaskResponseSchema = z.object({
 })
 
 export type CreateTaskResponse = z.output<typeof createTaskResponseSchema>
+
+export const taskResponseSchema = createTaskResponseSchema.omit({
+  linkSync: true,
+  blockedByGithubRefs: true,
+})
+
+export const createTaskCommentResponseSchema = z.object({
+  id: z.uuid(),
+  taskId: z.uuid(),
+  content: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  author: z.object({
+    kind: z.enum(['human', 'llm', 'service']),
+    agent: z.string().nullable(),
+  }),
+  linkSync: linkSyncResponseSchema,
+})
+
+export const errorResponseSchema = z.object({ error: z.string() })

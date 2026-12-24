@@ -5,6 +5,7 @@ import { app } from '#app'
 import { db } from '#db/connection'
 import { taskComments } from '#db/schema'
 import { withoutLinkSync } from '#routes/tasks/testing'
+import { createTaskCommentResponseSchema } from '#schemas/task-response'
 import {
   assertDefined,
   captureDbQueries,
@@ -45,6 +46,23 @@ describe('task comments API', () => {
       expect(body.content).toBe('First comment')
       expect(body.taskId).toBe(task.id)
       expect(body.id).toBeDefined()
+    })
+
+    it('responds with the documented comment shape', async () => {
+      const task = await createTask('My task')
+
+      const res = await app.request(`/api/tasks/${task.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: 'First comment' }),
+      })
+      const body = await jsonBody<CommentResponse>(res)
+
+      const getActual = () => ({
+        status: res.status,
+        body: createTaskCommentResponseSchema.parse(body),
+      })
+      expect(getActual()).toEqual({ status: 201, body })
     })
 
     it('returns 404 for non-existent task', async () => {
