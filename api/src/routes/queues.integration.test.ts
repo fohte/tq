@@ -407,6 +407,14 @@ describe('PUT /api/queues/:key/items', () => {
     expect(res.status).toBe(400)
   })
 
+  it('returns 400 for a date that does not exist', async () => {
+    const task = await createTask('Task A')
+
+    const { res } = await putQueueItems('day', [task.id], '2026-02-31')
+
+    expect(res.status).toBe(400)
+  })
+
   it('moving a task into the week queue removes it from the day queue for an overlapping date', async () => {
     const task = await createTask('Task A')
     // 2026-03-18 (Wed) falls in the week starting 2026-03-16 (Mon).
@@ -723,6 +731,12 @@ describe('POST /api/queues/carry-over', () => {
 
     expect(response.status).toBe(400)
   })
+
+  it('returns 400 for a date that does not exist', async () => {
+    const response = await carryOverQueueItems('2026-02-31')
+
+    expect(response.status).toBe(400)
+  })
 })
 
 describe('GET /api/queues/:key/items', () => {
@@ -1028,6 +1042,12 @@ describe('GET /api/queues/:key/items', () => {
 
   it('returns 400 for a malformed date', async () => {
     const res = await app.request('/api/queues/day/items?date=2026/03/22')
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 400 for a date that does not exist', async () => {
+    const res = await app.request('/api/queues/day/items?date=2026-02-31')
+
     expect(res.status).toBe(400)
   })
 

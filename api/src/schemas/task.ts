@@ -108,8 +108,8 @@ export const createTaskSchema = z.object({
       'Description template name for LLM-authored tasks. If omitted, the default template is used when configured.',
     )
     .optional(),
-  startDate: z.string().optional(),
-  dueDate: z.string().optional(),
+  startDate: z.iso.date().optional(),
+  dueDate: z.iso.date().optional(),
   parentId: taskIdOrNumber.optional(),
   projectId: z.uuid().optional(),
   context: contextEnum.optional(),
@@ -130,8 +130,8 @@ export const updateTaskSchema = z.object({
     .max(MAX_MARKDOWN_CONTENT_LENGTH)
     .nullable()
     .optional(),
-  startDate: z.string().nullable().optional(),
-  dueDate: z.string().nullable().optional(),
+  startDate: z.iso.date().nullable().optional(),
+  dueDate: z.iso.date().nullable().optional(),
   projectId: z.uuid().nullable().optional(),
   context: contextEnum.optional(),
   priority: taskPriority.nullable().optional(),

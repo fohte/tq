@@ -15,7 +15,7 @@ export const createRecurringTaskTemplateSchema = z.object({
   labels: z.array(labelNameSchema).optional(),
   recurrenceRule: recurrenceRuleSchema,
   startOffsetDays: z.number().int().min(0).optional(),
-  anchorDate: z.string(),
+  anchorDate: z.iso.date(),
   enabled: z.boolean().optional(),
 })
 
@@ -32,7 +32,7 @@ export const updateRecurringTaskTemplateSchema = z.object({
   labels: z.array(labelNameSchema).optional(),
   recurrenceRule: recurrenceRuleSchema.optional(),
   startOffsetDays: z.number().int().min(0).nullable().optional(),
-  anchorDate: z.string().optional(),
+  anchorDate: z.iso.date().optional(),
   enabled: z.boolean().optional(),
 })
 

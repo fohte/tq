@@ -735,6 +735,21 @@ describe('tasks CRUD API', () => {
   })
 
   describe('POST /api/tasks', () => {
+    it.each([
+      { field: 'startDate', value: '' },
+      { field: 'startDate', value: '2026-02-31' },
+      { field: 'dueDate', value: '' },
+      { field: 'dueDate', value: '2026-02-31' },
+    ])('returns 400 for $field "$value"', async ({ field, value }) => {
+      const res = await app.request('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Invalid date', [field]: value }),
+      })
+
+      expect(res.status).toBe(400)
+    })
+
     it('creates a task with only title', async () => {
       const res = await app.request('/api/tasks', {
         method: 'POST',
@@ -1879,6 +1894,19 @@ describe('tasks CRUD API', () => {
   })
 
   describe('GET /api/tasks with date filters', () => {
+    it.each(
+      ['dateFrom', 'dateTo', 'dueTo', 'candidatesOn'].flatMap((param) => [
+        { param, value: '' },
+        { param, value: '2026-02-31' },
+      ]),
+    )('returns 400 for $param "$value"', async ({ param, value }) => {
+      const res = await app.request(
+        `/api/tasks?view=full&status=all&context=all&limit=unlimited&${param}=${value}`,
+      )
+
+      expect(res.status).toBe(400)
+    })
+
     it('matches inclusive date range overlaps and date-only tasks', async () => {
       const rangeSpansFilter = await createTask('Range spans filter', {
         startDate: '2026-03-10',
@@ -3691,6 +3719,44 @@ describe('tasks CRUD API', () => {
   })
 
   describe('PATCH /api/tasks/:id', () => {
+    it.each([
+      { field: 'startDate', value: '' },
+      { field: 'startDate', value: '2026-02-31' },
+      { field: 'dueDate', value: '' },
+      { field: 'dueDate', value: '2026-02-31' },
+    ])('returns 400 for $field "$value"', async ({ field, value }) => {
+      const task = await createTask('Invalid date')
+
+      const res = await app.request(`/api/tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: value }),
+      })
+
+      expect(res.status).toBe(400)
+    })
+
+    it('clears dates with null', async () => {
+      const task = await createTask('Dated', {
+        startDate: '2026-12-01',
+        dueDate: '2026-12-25',
+      })
+
+      const res = await app.request(`/api/tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: null, dueDate: null }),
+      })
+      const body = await jsonBody<TaskResponse>(res)
+
+      expect(
+        responseSnapshot(res.status, [body.startDate, body.dueDate]),
+      ).toEqual({
+        status: 200,
+        body: [null, null],
+      })
+    })
+
     it('publishes the resolved task UUID when the route uses a task number', async () => {
       const task = await createTask('Task')
       const events: ChangeEvent[] = []

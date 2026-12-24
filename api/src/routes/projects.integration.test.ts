@@ -36,8 +36,27 @@ interface TaskResponse {
   labels: string[]
 }
 
+function datesSnapshot(status: number, ...dates: (string | null)[]) {
+  return { status, dates }
+}
+
 describe('projects API', () => {
   describe('POST /api/projects', () => {
+    it.each([
+      { field: 'startDate', value: '' },
+      { field: 'startDate', value: '2026-02-31' },
+      { field: 'targetDate', value: '' },
+      { field: 'targetDate', value: '2026-02-31' },
+    ])('returns 400 for $field "$value"', async ({ field, value }) => {
+      const res = await app.request('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Invalid date', [field]: value }),
+      })
+
+      expect(res.status).toBe(400)
+    })
+
     it('creates a project with required fields only', async () => {
       const res = await app.request('/api/projects', {
         method: 'POST',
@@ -284,6 +303,44 @@ describe('projects API', () => {
   })
 
   describe('PATCH /api/projects/:id', () => {
+    it.each([
+      { field: 'startDate', value: '' },
+      { field: 'startDate', value: '2026-02-31' },
+      { field: 'targetDate', value: '' },
+      { field: 'targetDate', value: '2026-02-31' },
+    ])('returns 400 for $field "$value"', async ({ field, value }) => {
+      const project = await createProject('Invalid date')
+
+      const res = await app.request(`/api/projects/${project.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: value }),
+      })
+
+      expect(res.status).toBe(400)
+    })
+
+    it('clears dates with null', async () => {
+      const project = await createProject('Dated', {
+        startDate: '2026-12-01',
+        targetDate: '2026-12-25',
+      })
+
+      const res = await app.request(`/api/projects/${project.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: null, targetDate: null }),
+      })
+      const body = await jsonBody<ProjectResponse>(res)
+
+      expect(
+        datesSnapshot(res.status, body.startDate, body.targetDate),
+      ).toEqual({
+        status: 200,
+        dates: [null, null],
+      })
+    })
+
     it('updates project fields', async () => {
       const project = await createProject('Original')
 
