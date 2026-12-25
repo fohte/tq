@@ -5,6 +5,12 @@
     'github>fohte/renovate-config:node.json5',
   ],
 
+  // pnpm's minimumReleaseAge rejects security fixes published less than 7 days
+  // ago unless Renovate adds them to minimumReleaseAgeExclude (off by default).
+  toolSettings: {
+    minimumReleaseAgeExcludeSecurityUpdates: true,
+  },
+
   packageRules: [
     // PostgreSQL minor/patch releases only contain bug fixes and stay
     // on-disk-format compatible (https://www.postgresql.org/support/versioning/),
