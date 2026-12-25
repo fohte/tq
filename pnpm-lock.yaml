@@ -363,8 +363,8 @@ importers:
         specifier: 3.2.2
         version: 3.2.2(react@19.3.1)
       '@floating-ui/dom':
-        specifier: 1.8.0
-        version: 1.8.0
+        specifier: 1.8.1
+        version: 1.8.1
       '@fohte/ui':
         specifier: 0.1.8
         version: 0.1.8(@base-ui/react@1.3.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@0.577.0(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2216,11 +2216,11 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
 
   '@floating-ui/react-dom@2.1.9':
     resolution: {integrity: sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg==}
@@ -2230,6 +2230,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@fohte/eslint-config@0.5.3':
     resolution: {integrity: sha512-Qm6u7ygB+mYnuV46hRYFEABpTrYopVs/x3TNl7i4jh3iSXaws0FHaMrh144TAVefe5eA3oX/B5XZ56Ha8rgI1w==}
@@ -11588,22 +11591,24 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 1.8.2
 
-  '@floating-ui/core@1.8.0':
+  '@floating-ui/core@1.8.1':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/dom@1.8.0':
+  '@floating-ui/dom@1.8.1':
     dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/react-dom@2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@floating-ui/utils@0.2.13': {}
 
   '@fohte/eslint-config@0.5.3(7d2f3281ae7ad7f1e3bd2e44a8001af7)':
     dependencies:
@@ -11935,7 +11940,7 @@ snapshots:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.3
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@milkdown/core': 7.25.0(supports-color@10.2.2)
       '@milkdown/ctx': 7.25.0
       '@milkdown/exception': 7.25.0
@@ -12040,7 +12045,7 @@ snapshots:
 
   '@milkdown/plugin-block@7.25.0(supports-color@10.2.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@milkdown/core': 7.25.0(supports-color@10.2.2)
       '@milkdown/ctx': 7.25.0
       '@milkdown/prose': 7.25.0
@@ -12107,7 +12112,7 @@ snapshots:
 
   '@milkdown/plugin-slash@7.25.0(supports-color@10.2.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@milkdown/ctx': 7.25.0
       '@milkdown/prose': 7.25.0
       '@milkdown/utils': 7.25.0(supports-color@10.2.2)
@@ -12128,7 +12133,7 @@ snapshots:
 
   '@milkdown/plugin-tooltip@7.25.0(supports-color@10.2.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@milkdown/ctx': 7.25.0
       '@milkdown/prose': 7.25.0
       '@milkdown/utils': 7.25.0(supports-color@10.2.2)
