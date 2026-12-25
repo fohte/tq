@@ -99,6 +99,16 @@ Return only fields required by each list API consumer to reduce response size. W
 
 Run recurring work such as syncing with external services on the server so its load does not grow with the number of clients.
 
+## Designer-led UI changes
+
+If `~/ghq/github.com/fohte/designs` is not cloned, treat this repository as having no designer; otherwise, fetch its latest refs and check whether its directory exists in `origin/HEAD`:
+`git -C ~/ghq/github.com/fohte/designs fetch --quiet origin || true`
+`git -C ~/ghq/github.com/fohte/designs ls-tree -d --name-only origin/HEAD "tq/"`
+
+If the fetch fails, continue with the existing `origin/HEAD`; if `ls-tree` fails, treat designer status as unknown, stop UI implementation, and report the error.
+
+In repositories with a designer, do not implement a change that affects anything visible on screen (copy, keyboard guidance, input or button shapes, layout, colors, or status indicators) until the corresponding artboard is merged in `fohte/designs`. Match the implementation to the artboard in `tq/<app>/screens/project/`. If the post-change screen is not shown in a merged artboard, stop implementation and have the design prepared first.
+
 ## Storybook
 
 ### Write a story for every presentational component
