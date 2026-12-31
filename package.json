@@ -20,7 +20,7 @@
     "install-cli": "pnpm --filter cli run install-cli"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
+    "@commitlint/cli": "21.3.0",
     "@fohte/eslint-config": "0.5.3",
     "@ninoseki/eslint-plugin-neverthrow": "0.4.0",
     "@shadcn/lint": "0.2.5",
@@ -32,7 +32,7 @@
     "eslint-plugin-storybook": "10.6.7",
     "eslint-plugin-tailwindcss": "4.4.0",
     "knip": "6.48.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   }

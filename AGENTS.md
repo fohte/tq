@@ -85,10 +85,21 @@ When `error_tracking` or `is_web_app` is enabled, call `captureWithFingerprint` 
 
 Catch the exception, wrap it in the boundary-specific subclass, and rethrow it — `no-restricted-syntax` bans `try`/`throw` as separate selectors, so both the `try` and the `throw` need their own `eslint-disable-next-line no-restricted-syntax` comment explaining why.
 
+<<<<<<< before updating
 ## Server-side data processing rules
+||||||| last update
+=======
+## Sentry request error reporting
+>>>>>>> after updating
 
+<<<<<<< before updating
 ### Aggregate, filter, and sort data in the API
+||||||| last update
+=======
+### Node.js
+>>>>>>> after updating
 
+<<<<<<< before updating
 Perform aggregation (counts, sums, and grouping), filtering, and sorting in server-side APIs. Clients must not fetch all records to calculate these values, because that makes memory use and work grow with the data set on every client.
 
 ### Return only fields needed by each list API consumer
@@ -98,6 +109,10 @@ Return only fields required by each list API consumer to reduce response size. W
 ### Run recurring work on the server
 
 Run recurring work such as syncing with external services on the server so its load does not grow with the number of clients.
+||||||| last update
+=======
+Register the framework's shared error handler (for Hono, `app.onError`) and call `captureWithFingerprint(error, ['api.unhandled-error', '{{ default }}'], ...)` there for unexpected request errors that become 5xx responses. Do not send expected 4xx errors.
+>>>>>>> after updating
 
 ## Designer-led UI changes
 
