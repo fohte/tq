@@ -9,7 +9,7 @@ import {
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { page } from '@vitest/browser/context'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeTaskAgentSession } from '#components/agent-session/task-agent-session-test-fixtures'
 import { makeGithubLink } from '#components/task/github-link-test-fixtures'
@@ -160,8 +160,13 @@ async function renderTree(
 beforeEach(() => {
   vi.clearAllMocks()
   mockUseProject.mockReturnValue({ data: undefined })
-  // Date badges show the year when it differs from the current one.
+  // Date badges include the year when it differs from the current one.
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-03-10T12:00:00'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 // The row renders its content exactly once, as a single two-line flex
