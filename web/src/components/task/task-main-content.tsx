@@ -3,7 +3,7 @@ import { Chip } from '@fohte/ui/chip'
 import { FieldTrigger } from '@fohte/ui/field-trigger'
 import { Input } from '@fohte/ui/input'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { AuthorLabel } from '#components/task/author-label'
 import { GithubLinksChipGroup } from '#components/task/github-links-chip-group'
@@ -90,6 +90,24 @@ export function TaskMainContent({
     onTabChange(next)
   }
 
+  // The overview tab controls two elements: the attributes come last in the DOM,
+  // where the right column is read.
+  const id = useId()
+  const tabId = (name: TaskDetailTab) => `${id}-${name}-tab`
+  const detailsId = `${id}-details`
+  // shortcut: the panels stay tabpanels in two columns, where no tab shows;
+  // switch the role by width if that confuses screen reader users.
+  const panelProps = (name: TaskDetailTab, panelId = `${id}-${name}`) => ({
+    id: panelId,
+    role: 'tabpanel',
+    'aria-labelledby': tabId(name),
+  })
+  const getTabProps = (name: TaskDetailTab) => ({
+    id: tabId(name),
+    'aria-controls':
+      name === 'overview' ? `${id}-${name} ${detailsId}` : `${id}-${name}`,
+  })
+
   // Unselected panels are hidden rather than unmounted so typed text survives a
   // tab switch or a resize.
   const panelClassName = (name: TaskDetailTab) =>
@@ -131,10 +149,12 @@ export function TaskMainContent({
           tab={tab}
           counts={getTaskDetailTabCounts(task)}
           onTabChange={handleTabChange}
+          getTabProps={getTabProps}
           className="max-md:sticky max-md:top-12 max-md:z-20 md:mb-4 @min-[920px]:hidden"
         />
 
         <div
+          {...panelProps('overview')}
           className={cn(
             panelClassName('overview'),
             'pl-6 max-md:py-4 max-md:pl-10',
@@ -159,26 +179,7 @@ export function TaskMainContent({
         </div>
 
         <div
-          className={cn(
-            tab === 'overview' ? 'block' : 'hidden @min-[920px]:block',
-            'mt-5 border-t border-surface-strong pt-2 pl-6 max-md:mt-0 max-md:pr-4 max-md:pl-10',
-            '@min-[920px]:col-start-2 @min-[920px]:row-span-full @min-[920px]:mt-0 @min-[920px]:border-t-0 @min-[920px]:p-0 @min-[920px]:pt-7',
-          )}
-        >
-          <h2 className="hidden min-h-11 items-center font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
-            details
-          </h2>
-          <div className="max-w-100">
-            <TaskSidebar task={task} />
-            <TaskDetailDates
-              createdAt={task.createdAt}
-              updatedAt={task.updatedAt}
-              createdBy={task.createdBy}
-            />
-          </div>
-        </div>
-
-        <div
+          {...panelProps('steps')}
           className={cn(
             panelClassName('steps'),
             'max-md:pt-4',
@@ -210,6 +211,7 @@ export function TaskMainContent({
         </div>
 
         <div
+          {...panelProps('links')}
           className={cn(
             panelClassName('links'),
             'max-md:pt-4',
@@ -245,6 +247,7 @@ export function TaskMainContent({
         </div>
 
         <div
+          {...panelProps('activity')}
           className={cn(
             panelClassName('activity'),
             'max-md:pt-4',
@@ -258,6 +261,27 @@ export function TaskMainContent({
           )}
 
           <TaskActivity taskId={task.id} />
+        </div>
+
+        <div
+          {...panelProps('overview', detailsId)}
+          className={cn(
+            tab === 'overview' ? 'block' : 'hidden @min-[920px]:block',
+            'mt-5 border-t border-surface-strong pt-2 pl-6 max-md:mt-0 max-md:pr-4 max-md:pl-10',
+            '@min-[920px]:col-start-2 @min-[920px]:row-span-full @min-[920px]:mt-0 @min-[920px]:border-t-0 @min-[920px]:p-0 @min-[920px]:pt-7',
+          )}
+        >
+          <h2 className="hidden min-h-11 items-center font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
+            details
+          </h2>
+          <div className="max-w-100">
+            <TaskSidebar task={task} />
+            <TaskDetailDates
+              createdAt={task.createdAt}
+              updatedAt={task.updatedAt}
+              createdBy={task.createdBy}
+            />
+          </div>
         </div>
       </div>
     </div>

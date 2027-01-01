@@ -13,11 +13,13 @@ export function TaskDetailTabList({
   counts,
   onTabChange,
   className,
+  getTabProps,
 }: {
   tab: TaskDetailTab
   counts: TaskDetailTabCounts
   onTabChange: (tab: TaskDetailTab) => void
   className?: string
+  getTabProps?: (tab: TaskDetailTab) => { id: string; 'aria-controls': string }
 }) {
   return (
     <Tabs.Root value={tab} className={cn('bg-background', className)}>
@@ -29,6 +31,7 @@ export function TaskDetailTabList({
           <Tabs.Tab
             key={name}
             value={name}
+            {...getTabProps?.(name)}
             onClick={() => {
               onTabChange(name)
             }}

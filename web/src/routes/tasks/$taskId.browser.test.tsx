@@ -134,7 +134,7 @@ async function renderTaskPage(initialEntry = `/tasks/${mockTask.id}`) {
     initialEntry,
   )
   const utils = render(element)
-  return { ...utils, router, queryClient }
+  return { ...utils, router }
 }
 
 beforeEach(() => {
@@ -487,28 +487,19 @@ describe('TaskPage tabs', () => {
       ),
     })
     const user = userEvent.setup()
-    const { queryClient } = await renderTaskPage()
-    // The pages section above the measured heading grows once its fetch ends.
-    await waitFor(() => {
-      expect(queryClient.isFetching()).toBe(0)
-    })
-    const openTab = (name: RegExp) =>
-      user.click(screen.getByRole('tab', { name }))
-    const measure = () => {
-      const tabs = screen.getByRole('tablist').getBoundingClientRect()
-      const heading = screen.getByText('github').getBoundingClientRect()
-      return { tabsTop: tabs.top, headingOffset: heading.top - tabs.bottom }
-    }
-    await openTab(/^links/)
-    const unscrolled = measure()
-    await openTab(/^overview/)
+    await renderTaskPage()
     window.scrollTo(0, document.documentElement.scrollHeight)
 
-    await openTab(/^links/)
+    await user.click(screen.getByRole('tab', { name: /^links/ }))
 
+    const measure = () => {
+      const tabs = screen.getByRole('tablist').getBoundingClientRect()
+      const panel = screen.getByRole('tabpanel').getBoundingClientRect()
+      return { tabsTop: tabs.top, gap: panel.top - tabs.bottom }
+    }
     expect(measure()).toEqual({
       tabsTop: 48,
-      headingOffset: unscrolled.headingOffset,
+      gap: 0,
     })
   })
 
@@ -526,5 +517,48 @@ describe('TaskPage tabs', () => {
     await waitFor(() => {
       expect(bar.textContent).toBe('tasks/#42')
     })
+  })
+
+  it('controls the panels shown by each tab', async () => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+    const user = userEvent.setup()
+    await renderTaskPage()
+    const mismatches: string[] = []
+
+    for (const name of ['steps', 'links', 'activity', 'overview']) {
+      const tab = screen.getByRole('tab', { name })
+      await user.click(tab)
+      const panels = screen.getAllByRole('tabpanel')
+      const shown = panels.map((panel) => panel.id).join(' ')
+      const controlled = tab.getAttribute('aria-controls')
+      const labelled = panels.every(
+        (panel) => panel.getAttribute('aria-labelledby') === tab.id,
+      )
+      if (shown !== controlled || !labelled) mismatches.push(name)
+    }
+
+    expect(mismatches).toEqual([])
+  })
+
+  it('orders the attribute column after the whole content column', async () => {
+    showTask()
+    await renderTaskPage()
+
+    const order = screen
+      .getAllByRole('tabpanel', { hidden: true })
+      .map(
+        (panel) =>
+          document.getElementById(panel.getAttribute('aria-labelledby') ?? '')
+            ?.textContent,
+      )
+
+    expect(order).toEqual([
+      'overview',
+      'steps',
+      'links',
+      'activity',
+      'overview',
+    ])
   })
 })
