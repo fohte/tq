@@ -81,7 +81,8 @@ export function ActionsMenu({
                 hideDesktopTriggerUntilHover &&
                   'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100',
                 desktopTriggerLayout === 'compact' && 'h-3.5 w-3.5',
-                desktopTriggerLayout === 'large' && 'h-7 w-7 justify-end',
+                desktopTriggerLayout === 'large' &&
+                  'h-7 w-7 justify-end text-muted-foreground-strong',
               )}
             />
           }
@@ -124,7 +125,8 @@ export function ActionsMenu({
                   mobileTriggerLayout === 'compact-icon' && 'h-4 w-4',
                   mobileTriggerLayout === 'compact-row' && 'mr-1 h-9 w-9',
                   mobileTriggerLayout === 'tree-row' && '-mr-2 size-9',
-                  mobileTriggerLayout === 'bar' && 'mr-0.5 h-11.75',
+                  mobileTriggerLayout === 'bar' &&
+                    'mr-0.5 h-11.75 text-muted-foreground-strong',
                 )}
               />
             }

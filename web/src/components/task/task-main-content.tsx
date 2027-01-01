@@ -128,7 +128,7 @@ export function TaskMainContent({
         {/* Status + Title */}
         <div
           ref={titleRef}
-          className="mt-3 mb-4 flex items-start gap-3 max-md:m-0 max-md:px-4 max-md:pt-2.5 max-md:pb-3 @min-[920px]:col-start-1"
+          className="mt-3 mb-4 flex items-start gap-1.5 max-md:m-0 max-md:px-4 max-md:pt-3 max-md:pb-3 @min-[920px]:col-start-1"
         >
           <TaskStatusToggle
             taskId={task.id}
@@ -274,7 +274,7 @@ export function TaskMainContent({
           <h2 className="hidden min-h-11 items-center font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
             details
           </h2>
-          <div className="max-w-100">
+          <div className="md:max-w-100">
             <TaskSidebar task={task} />
             <TaskDetailDates
               createdAt={task.createdAt}
@@ -342,7 +342,8 @@ function TaskStatusToggle({
       type="button"
       variant="plain"
       onClick={handleToggle}
-      className="mt-1 shrink-0"
+      // Pulled out so the title text lines up with the body below it.
+      className="mt-1 -ml-0.5 shrink-0"
     >
       <StatusIcon
         status={status}

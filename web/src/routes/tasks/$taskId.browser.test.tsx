@@ -561,4 +561,22 @@ describe('TaskPage tabs', () => {
       'overview',
     ])
   })
+
+  it.each([
+    ['a wide window', { width: 1280, height: 800 }],
+    ['a phone', MOBILE_VIEWPORT],
+  ])('lines the title up with the body below it on %s', async (_, size) => {
+    await page.viewport(size.width, size.height)
+    showTask()
+    await renderTaskPage()
+
+    // The text itself, since the title button hangs its padding outside.
+    const title = document.createRange()
+    title.selectNodeContents(screen.getByText('Test task title'))
+    const chips = atIndex(screen.getAllByRole('tabpanel'), 0).firstElementChild
+
+    expect(title.getBoundingClientRect().left).toBe(
+      chips?.getBoundingClientRect().left,
+    )
+  })
 })
