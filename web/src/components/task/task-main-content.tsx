@@ -95,8 +95,7 @@ export function TaskMainContent({
   const id = useId()
   const tabId = (name: TaskDetailTab) => `${id}-${name}-tab`
   const detailsId = `${id}-details`
-  // shortcut: the panels stay tabpanels in two columns, where no tab shows;
-  // switch the role by width if that confuses screen reader users.
+  // The panels keep the tabpanel role in two columns, where no tab shows.
   const panelProps = (name: TaskDetailTab, panelId = `${id}-${name}`) => ({
     id: panelId,
     role: 'tabpanel',
