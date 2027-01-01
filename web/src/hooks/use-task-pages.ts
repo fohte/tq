@@ -3,6 +3,7 @@ import type { InferResponseType } from 'hono/client'
 
 import { api } from '#lib/api'
 import { assertOk, assertOkOrThrow, unwrapOrThrow } from '#lib/assert-response'
+import { taskKeys } from '#lib/query-keys'
 
 export type TaskPage = InferResponseType<
   (typeof api.api.tasks)[':taskId']['pages']['$get'],
@@ -61,7 +62,7 @@ export function useCreateTaskPage(taskId: string) {
         queryKey: taskPageKeys.all(taskId),
       })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })
@@ -143,7 +144,7 @@ export function useUpdateTaskPage(taskId: string) {
         queryKey: taskPageKeys.detail(taskId, pageId),
       })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })
@@ -190,7 +191,7 @@ export function useDeleteTaskPage(taskId: string) {
         queryKey: taskPageKeys.all(taskId),
       })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })

@@ -41,6 +41,34 @@ describe('ActionsMenu', () => {
     expect(screen.getByText('delete…')).toBeInTheDocument()
   })
 
+  it('draws the open large desktop trigger in the foreground color', async () => {
+    const { container } = render(
+      <>
+        <span className="text-foreground" />
+        <ActionsMenu
+          items={items}
+          desktopTriggerLayout="large"
+          defaultOpen="desktop"
+        />
+      </>,
+    )
+    await screen.findByText('rename…')
+    const reference = assertDefined(
+      container.querySelector('span'),
+      'reference not found',
+    )
+    const trigger = assertDefined(
+      container.querySelector('[data-slot="dropdown-menu-trigger"]'),
+      'desktop trigger not found',
+    )
+
+    await waitFor(() => {
+      expect(getComputedStyle(trigger).color).toBe(
+        getComputedStyle(reference).color,
+      )
+    })
+  })
+
   it('opens the action sheet on the mobile trigger click', async () => {
     await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
     const user = userEvent.setup()

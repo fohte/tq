@@ -22,7 +22,7 @@ const baseTask = makeTaskDetail({
   childCompletionCount: { completed: 1, total: 3 },
 })
 
-function SidebarPanelStoryView({
+function SidebarStoryView({
   task,
   defaultOpen,
   scrollToTimeBlocks,
@@ -35,10 +35,8 @@ function SidebarPanelStoryView({
 
   useLayoutEffect(() => {
     if (!scrollToTimeBlocks) return
-    const panel = containerRef.current?.querySelector<HTMLElement>(
-      '[data-slot="detail-sidebar-panel"]',
-    )
-    if (panel) panel.scrollTop = panel.scrollHeight
+    // Time blocks are the last of the fields.
+    containerRef.current?.firstElementChild?.lastElementChild?.scrollIntoView()
   }, [scrollToTimeBlocks])
 
   return (
@@ -63,7 +61,7 @@ function SidebarStory({
 }) {
   return (
     <TaskSidebarStoryProviders project={project} projectFields={projectFields}>
-      <SidebarPanelStoryView
+      <SidebarStoryView
         task={task}
         defaultOpen={defaultOpen}
         scrollToTimeBlocks={scrollToTimeBlocks}

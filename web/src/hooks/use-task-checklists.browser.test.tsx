@@ -15,7 +15,7 @@ import {
   usePromoteTaskChecklistItem,
   useSetTaskChecklistItemChecked,
 } from '#hooks/use-task-checklists'
-import { taskChecklistKeys } from '#lib/query-keys'
+import { taskChecklistKeys, taskKeys } from '#lib/query-keys'
 import { StoryRouter } from '#storybook-config/story-router'
 
 const {
@@ -191,7 +191,9 @@ describe('useSetTaskChecklistItemChecked', () => {
       uncheckCalls: [[{ param: { itemId } }]],
       invalidationKeys: [
         taskChecklistKeys.all(taskId),
+        taskKeys.details,
         taskChecklistKeys.all(taskId),
+        taskKeys.details,
       ],
     })
   })

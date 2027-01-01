@@ -6,42 +6,24 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { page } from '@vitest/browser/context'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { allTasksFilter } from '#hooks/use-tasks'
+import { makeGithubLink } from '#components/task/github-link-test-fixtures'
+import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
+import { allTasksFilter, type TaskDetail } from '#hooks/use-tasks'
 import { atIndex } from '#lib/test-utils'
 // Import after mocks
 import { Route as TaskDetailRoute } from '#routes/tasks/$taskId'
+import { MOBILE_VIEWPORT } from '#storybook-config/screenshot-viewports'
 
-const mockTask = {
-  id: '550e8400-e29b-41d4-a716-446655440000',
+const mockTask = makeTaskDetail({
   number: 42,
   title: 'Test task title',
   description: 'Some **markdown** description',
-  status: 'todo' as const,
-  statusReason: null,
-  duplicateOfNumber: null,
-  duplicateOfTask: null,
-  context: 'personal' as const,
-  labels: [],
-  startDate: '2026-03-20',
-  dueDate: '2026-03-25',
-  parentId: null,
-  projectId: null,
-  githubLinks: [],
-  githubBlockers: [],
-  createdAt: '2026-03-20T00:00:00.000Z',
-  updatedAt: '2026-03-20T00:00:00.000Z',
-  childCompletionCount: { completed: 0, total: 0 },
-  checklistCompletionCount: { completed: 0, total: 0 },
-  checklists: [],
-  timeBlocks: [],
-  links: { outgoing: [], incoming: [] },
-  blockedBy: [],
-  blocking: [],
-}
+})
 
 const otherMockTask = {
   ...mockTask,
@@ -230,8 +212,8 @@ describe('TaskPage', () => {
       contextFields: screen.getAllByText('CONTEXT').length,
     })
     const expected = {
-      statusFields: 2,
-      contextFields: 2,
+      statusFields: 1,
+      contextFields: 1,
     }
 
     expect(getActual()).toEqual(expected)
@@ -322,19 +304,18 @@ describe('TaskPage', () => {
       parentId: mockTask.id,
     })
 
-    // PC and SP layouts both render TaskMainContent, so each subtask appears
-    // twice. The row's title sits inside a larger `<Link>` alongside the
-    // status picker and metadata, so match by text and walk up to the anchor.
+    // The row's title sits inside a larger `<Link>` alongside the status picker
+    // and metadata, so match by text and walk up to the anchor.
     const finishedTitles = screen.getAllByText('Finished subtask')
     expect(
       finishedTitles.map((el) => el.closest('a')?.getAttribute('href')),
-    ).toEqual(['/tasks/subtask-001', '/tasks/subtask-001'])
+    ).toEqual(['/tasks/subtask-001'])
     expect(atIndex(finishedTitles, 0)).toHaveClass('line-through')
 
     const pendingTitles = screen.getAllByText('Pending subtask')
     expect(
       pendingTitles.map((el) => el.closest('a')?.getAttribute('href')),
-    ).toEqual(['/tasks/subtask-002', '/tasks/subtask-002'])
+    ).toEqual(['/tasks/subtask-002'])
     expect(atIndex(pendingTitles, 0)).not.toHaveClass('line-through')
 
     expect(screen.getAllByText('1/2').length).toBeGreaterThan(0)
@@ -397,5 +378,205 @@ describe('TaskPage', () => {
     editorsAfter.forEach((editor, i) => {
       expect(editor).not.toBe(editorsAtOther[i])
     })
+  })
+})
+
+// A 900px window leaves a content area too narrow for two columns.
+const NARROW_VIEWPORT = { width: 900, height: 800 }
+
+function showTask(overrides: Partial<TaskDetail> = {}) {
+  mockUseTask.mockReturnValue({
+    data: { ...mockTask, ...overrides },
+    isLoading: false,
+    error: null,
+  })
+}
+
+function selectedTab() {
+  return screen.getByRole('tab', { selected: true }).textContent
+}
+
+describe('TaskPage tabs', () => {
+  afterEach(() => {
+    window.scrollTo(0, 0)
+  })
+
+  it.each([
+    ['', 'overview'],
+    ['?tab=steps', 'steps'],
+    ['?tab=links', 'links'],
+    ['?tab=activity', 'activity'],
+    ['?tab=unknown', 'overview'],
+  ])('opens the tab named by "%s"', async (search, expected) => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+
+    await renderTaskPage(`/tasks/${mockTask.id}${search}`)
+
+    expect(selectedTab()).toBe(expected)
+  })
+
+  it('returns to the previous screen with one back after switching tabs', async () => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+    const user = userEvent.setup()
+    const { router } = await renderTaskPage('/tasks')
+    await act(() =>
+      router.navigate({
+        to: '/tasks/$taskId',
+        params: { taskId: mockTask.id },
+      }),
+    )
+    const visited: string[] = []
+
+    for (const name of ['steps', 'links']) {
+      await user.click(screen.getByRole('tab', { name }))
+      visited.push(router.state.location.href)
+    }
+    act(() => {
+      router.history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toContain(mockTask.id)
+    })
+    visited.push(router.state.location.href)
+
+    expect(visited).toEqual([
+      `/tasks/${mockTask.id}?tab=steps`,
+      `/tasks/${mockTask.id}?tab=links`,
+      '/tasks',
+    ])
+  })
+
+  it('shows tabs only while the content area is narrower than 920px', async () => {
+    showTask()
+    await renderTaskPage()
+    const tabsShown: boolean[] = []
+
+    // The content area is the window minus 40px of padding on each side.
+    for (const width of [999, 1000]) {
+      await page.viewport(width, 800)
+      tabsShown.push(screen.queryByRole('tablist') != null)
+    }
+
+    expect(tabsShown).toEqual([true, false])
+  })
+
+  it('keeps typed text when the window becomes narrow', async () => {
+    showTask()
+    const user = userEvent.setup()
+    await renderTaskPage()
+    const comment =
+      screen.getByPlaceholderText<HTMLTextAreaElement>('Add a comment...')
+    await user.type(comment, 'draft')
+
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+
+    const readComment = () => ({
+      connected: comment.isConnected,
+      value: comment.value,
+    })
+    expect(readComment()).toEqual({ connected: true, value: 'draft' })
+  })
+
+  it('starts the new panel right below the pinned tabs on a phone', async () => {
+    await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
+    showTask({
+      githubLinks: Array.from({ length: 20 }, (_, i) =>
+        makeGithubLink({ id: `link-${String(i)}`, number: i + 1 }),
+      ),
+    })
+    const user = userEvent.setup()
+    await renderTaskPage()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+
+    await user.click(screen.getByRole('tab', { name: /^links/ }))
+
+    const measure = () => {
+      const tabs = screen.getByRole('tablist').getBoundingClientRect()
+      const panel = screen.getByRole('tabpanel').getBoundingClientRect()
+      return { tabsTop: tabs.top, gap: panel.top - tabs.bottom }
+    }
+    expect(measure()).toEqual({
+      tabsTop: 48,
+      gap: 0,
+    })
+  })
+
+  it('shows the title in the phone bar only while the title is scrolled out', async () => {
+    await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
+    showTask()
+    await renderTaskPage()
+    const bar = screen.getByRole('banner')
+
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await waitFor(() => {
+      expect(bar.textContent).toBe('tasks/#42Test task title')
+    })
+    window.scrollTo(0, 0)
+    await waitFor(() => {
+      expect(bar.textContent).toBe('tasks/#42')
+    })
+  })
+
+  it('controls the panels shown by each tab', async () => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+    const user = userEvent.setup()
+    await renderTaskPage()
+    const mismatches: string[] = []
+
+    for (const name of ['steps', 'links', 'activity', 'overview']) {
+      const tab = screen.getByRole('tab', { name })
+      await user.click(tab)
+      const panels = screen.getAllByRole('tabpanel')
+      const shown = panels.map((panel) => panel.id).join(' ')
+      const controlled = tab.getAttribute('aria-controls')
+      const labelled = panels.every(
+        (panel) => panel.getAttribute('aria-labelledby') === tab.id,
+      )
+      if (shown !== controlled || !labelled) mismatches.push(name)
+    }
+
+    expect(mismatches).toEqual([])
+  })
+
+  it('orders the attribute column after the whole content column', async () => {
+    showTask()
+    await renderTaskPage()
+
+    const order = screen
+      .getAllByRole('tabpanel', { hidden: true })
+      .map(
+        (panel) =>
+          document.getElementById(panel.getAttribute('aria-labelledby') ?? '')
+            ?.textContent,
+      )
+
+    expect(order).toEqual([
+      'overview',
+      'steps',
+      'links',
+      'activity',
+      'overview',
+    ])
+  })
+
+  it.each([
+    ['a wide window', { width: 1280, height: 800 }],
+    ['a phone', MOBILE_VIEWPORT],
+  ])('lines the title up with the body below it on %s', async (_, size) => {
+    await page.viewport(size.width, size.height)
+    showTask()
+    await renderTaskPage()
+
+    // The text itself, since the title button hangs its padding outside.
+    const title = document.createRange()
+    title.selectNodeContents(screen.getByText('Test task title'))
+    const chips = atIndex(screen.getAllByRole('tabpanel'), 0).firstElementChild
+
+    expect(title.getBoundingClientRect().left).toBe(
+      chips?.getBoundingClientRect().left,
+    )
   })
 })

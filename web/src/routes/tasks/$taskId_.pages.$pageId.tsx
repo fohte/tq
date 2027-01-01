@@ -19,7 +19,12 @@ function TaskPageView() {
   return (
     <div className="flex h-full flex-col">
       <ScreenHeaderBar>
-        <BackLink to="/tasks/$taskId" params={{ taskId }} aria-label="Back" />
+        <BackLink
+          to="/tasks/$taskId"
+          params={{ taskId }}
+          search={{ tab: 'links' }}
+          aria-label="Back"
+        />
         <PageBreadcrumb
           isLoading={isLoading}
           taskNumber={task?.number}

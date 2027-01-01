@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { ProjectFieldsLoadError } from '#components/project/project-fields-load-error'
 
 describe('ProjectFieldsLoadError', () => {
-  it('retries loading project fields from the mobile sidebar', async () => {
+  it('retries loading project fields when retry is pressed', async () => {
     const onRetry = vi.fn()
     const user = userEvent.setup()
-    render(<ProjectFieldsLoadError mobile onRetry={onRetry} />)
+    render(<ProjectFieldsLoadError onRetry={onRetry} />)
 
     await user.click(screen.getByRole('button', { name: 'Retry' }))
 

@@ -20,11 +20,9 @@ const categoryField = makeProjectField({
 function SidebarProjectCustomFieldsStory({
   fields,
   fieldValues,
-  mobile = false,
 }: {
   fields: ProjectField[]
   fieldValues: Array<{ fieldId: string; optionId: string }>
-  mobile?: boolean
 }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -32,12 +30,11 @@ function SidebarProjectCustomFieldsStory({
   queryClient.setQueryData(projectKeys.fields(projectId), fields)
   return (
     <QueryClientProvider client={queryClient}>
-      <div className={mobile ? 'grid grid-cols-2 border' : 'w-60 p-4'}>
+      <div className="w-60 p-4">
         <SidebarProjectCustomFields
           taskId="00000000-0000-0000-0000-000000000302"
           projectId={projectId}
           fieldValues={fieldValues}
-          mobile={mobile}
         />
       </div>
     </QueryClientProvider>
@@ -57,11 +54,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Desktop: Story = {
-  name: 'the desktop sidebar shows configured project fields',
-}
-
-export const Mobile: Story = {
-  name: 'the mobile sidebar places project fields across the grid',
-  args: { mobile: true },
+export const Configured: Story = {
+  name: 'the fields list shows configured project fields',
 }

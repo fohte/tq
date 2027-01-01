@@ -23,16 +23,11 @@ import { SidebarTimeBlocks } from '#components/task/sidebar-time-blocks'
 import { StatusIcon } from '#components/task/status-icon'
 import { SidebarGithubLinkField } from '#components/task/task-github-link-field'
 import { useHandleStatusChange } from '#components/task/task-row-shared'
-import { DetailSidebarPanel } from '#components/ui/detail-sidebar-panel'
-import { SectionLabel } from '#components/ui/section-label'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { selectValueHandler } from '#lib/form-utils'
-import { cn } from '#lib/utils'
 
 const fieldValueClassName = 'w-full justify-start'
-
-// --- Sidebar (PC) ---
 
 export function TaskSidebar({
   task,
@@ -44,8 +39,7 @@ export function TaskSidebar({
   const checklistProgress = task.checklistCompletionCount
 
   return (
-    <DetailSidebarPanel>
-      <SectionLabel>DETAILS</SectionLabel>
+    <div className="flex flex-col gap-4">
       <SidebarStatusField
         taskId={task.id}
         taskNumber={task.number}
@@ -98,119 +92,9 @@ export function TaskSidebar({
       />
       <SidebarGithubLinkField githubLinks={task.githubLinks} />
       <SidebarTimeBlocks taskId={task.id} timeBlocks={task.timeBlocks} />
-    </DetailSidebarPanel>
-  )
-}
-
-// --- Sidebar (SP) ---
-
-function MobileFieldCell({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <div
-      className={cn('border-b border-border p-2.5 last:border-b-0', className)}
-    >
-      {children}
     </div>
   )
 }
-
-export function TaskSidebarMobile({ task }: { task: TaskDetail }) {
-  const checklistProgress = task.checklistCompletionCount
-
-  return (
-    <div className="flex flex-col gap-3">
-      <SectionLabel>DETAILS</SectionLabel>
-      <div className="grid grid-flow-dense grid-cols-2 border border-border">
-        <MobileFieldCell>
-          <SidebarStatusField
-            taskId={task.id}
-            taskNumber={task.number}
-            status={task.status}
-            statusReason={task.statusReason}
-          />
-        </MobileFieldCell>
-        {checklistProgress.total > 0 && (
-          <MobileFieldCell>
-            <SidebarField label="CHECKLIST">
-              {checklistProgress.completed}/{checklistProgress.total}
-            </SidebarField>
-          </MobileFieldCell>
-        )}
-        <MobileFieldCell className="col-span-2">
-          <SidebarPlanField taskId={task.id} priority={task.priority} />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarDateField
-            taskId={task.id}
-            field="startDate"
-            label="START"
-            value={task.startDate}
-          />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarDateField
-            taskId={task.id}
-            field="dueDate"
-            label="DUE"
-            value={task.dueDate}
-          />
-        </MobileFieldCell>
-        <MobileFieldCell className="col-span-2">
-          <SidebarRecurrenceField
-            taskId={task.id}
-            dueDate={task.dueDate}
-            recurrenceRule={task.recurrenceRule}
-            templateId={task.templateId}
-          />
-        </MobileFieldCell>
-        <MobileFieldCell className="col-span-2">
-          <SidebarRemindField taskId={task.id} remindAt={task.remindAt} />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarParentField
-            taskId={task.id}
-            parentNumber={task.parentNumber}
-            parentTitle={task.parentTitle}
-          />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarContextField taskId={task.id} context={task.context} />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarPriorityField taskId={task.id} priority={task.priority} />
-        </MobileFieldCell>
-        <MobileFieldCell>
-          <SidebarProjectField taskId={task.id} projectId={task.projectId} />
-        </MobileFieldCell>
-        <SidebarProjectCustomFields
-          taskId={task.id}
-          projectId={task.projectId}
-          fieldValues={task.fieldValues}
-          mobile
-        />
-        <MobileFieldCell className="col-span-2">
-          <SidebarTagsField
-            taskId={task.id}
-            context={task.context}
-            labels={task.labels}
-          />
-        </MobileFieldCell>
-        <MobileFieldCell className="col-span-2">
-          <SidebarGithubLinkField githubLinks={task.githubLinks} />
-        </MobileFieldCell>
-      </div>
-      <SidebarTimeBlocks taskId={task.id} timeBlocks={task.timeBlocks} />
-    </div>
-  )
-}
-
-// --- Sidebar Fields ---
 
 function SidebarStatusField({
   taskId,
