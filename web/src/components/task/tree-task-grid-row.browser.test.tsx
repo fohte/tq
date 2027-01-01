@@ -160,6 +160,8 @@ async function renderTree(
 beforeEach(() => {
   vi.clearAllMocks()
   mockUseProject.mockReturnValue({ data: undefined })
+  // Date badges show the year when it differs from the current one.
+  vi.setSystemTime(new Date('2026-03-10T12:00:00'))
 })
 
 // The row renders its content exactly once, as a single two-line flex
