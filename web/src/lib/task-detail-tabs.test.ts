@@ -6,6 +6,7 @@ import {
   makeTaskDetail,
   makeTaskWithDescription,
 } from '#components/task/task-row-test-fixtures'
+import { makeTaskWait } from '#components/task/task-wait-test-fixtures'
 import { getTaskDetailTabCounts } from '#lib/task-detail-tabs'
 
 describe('getTaskDetailTabCounts', () => {
@@ -41,23 +42,26 @@ describe('getTaskDetailTabCounts', () => {
         makeGithubLink({ id: 'link-waited' }),
         makeGithubLink({ id: 'link-other' }),
       ],
-      waits: [
-        {
-          id: 'wait-reply',
-          taskId: 'task-main',
-          body: null,
-          createdAt: '2026-03-20T00:00:00.000Z',
-          label: 'Reply on the pull request',
-          followUpDate: '2026-03-22',
-          githubLinkId: 'link-waited',
-          resolvedAt: null,
-          acknowledgedAt: null,
-        },
-      ],
+      waits: [makeTaskWait({ id: 'wait-reply', githubLinkId: 'link-waited' })],
       waiting: [{ type: 'wait', id: 'wait-reply' }],
     })
 
     expect(getTaskDetailTabCounts(task)).toEqual({ links: '2' })
+  })
+
+  it('counts a link again once its wait is resolved', () => {
+    const task = makeTaskDetail({
+      githubLinks: [makeGithubLink({ id: 'link-waited' })],
+      waits: [
+        makeTaskWait({
+          id: 'wait-resolved',
+          githubLinkId: 'link-waited',
+          resolvedAt: '2026-03-21T00:00:00.000Z',
+        }),
+      ],
+    })
+
+    expect(getTaskDetailTabCounts(task)).toEqual({ links: '1' })
   })
 
   it('counts comments as activity', () => {

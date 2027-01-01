@@ -9,47 +9,21 @@ import {
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { page } from '@vitest/browser/context'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeGithubLink } from '#components/task/github-link-test-fixtures'
-import { allTasksFilter } from '#hooks/use-tasks'
+import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
+import { allTasksFilter, type TaskDetail } from '#hooks/use-tasks'
 import { atIndex } from '#lib/test-utils'
 // Import after mocks
 import { Route as TaskDetailRoute } from '#routes/tasks/$taskId'
 import { MOBILE_VIEWPORT } from '#storybook-config/screenshot-viewports'
 
-const mockTask = {
-  id: '550e8400-e29b-41d4-a716-446655440000',
+const mockTask = makeTaskDetail({
   number: 42,
   title: 'Test task title',
   description: 'Some **markdown** description',
-  status: 'todo' as const,
-  statusReason: null,
-  duplicateOfNumber: null,
-  duplicateOfTask: null,
-  context: 'personal' as const,
-  labels: [],
-  startDate: '2026-03-20',
-  dueDate: '2026-03-25',
-  parentId: null,
-  projectId: null,
-  githubLinks: [],
-  githubBlockers: [],
-  createdAt: '2026-03-20T00:00:00.000Z',
-  updatedAt: '2026-03-20T00:00:00.000Z',
-  childCompletionCount: { completed: 0, total: 0 },
-  checklistCompletionCount: { completed: 0, total: 0 },
-  checklists: [],
-  pages: [],
-  createdBy: null,
-  commentCount: 0,
-  waiting: [],
-  mentions: [],
-  timeBlocks: [],
-  links: { outgoing: [], incoming: [] },
-  blockedBy: [],
-  blocking: [],
-}
+})
 
 const otherMockTask = {
   ...mockTask,
@@ -160,7 +134,7 @@ async function renderTaskPage(initialEntry = `/tasks/${mockTask.id}`) {
     initialEntry,
   )
   const utils = render(element)
-  return { ...utils, router }
+  return { ...utils, router, queryClient }
 }
 
 beforeEach(() => {
@@ -410,7 +384,7 @@ describe('TaskPage', () => {
 // A 900px window leaves a content area too narrow for two columns.
 const NARROW_VIEWPORT = { width: 900, height: 800 }
 
-function showTask(overrides: Record<string, unknown> = {}) {
+function showTask(overrides: Partial<TaskDetail> = {}) {
   mockUseTask.mockReturnValue({
     data: { ...mockTask, ...overrides },
     isLoading: false,
@@ -423,6 +397,10 @@ function selectedTab() {
 }
 
 describe('TaskPage tabs', () => {
+  afterEach(() => {
+    window.scrollTo(0, 0)
+  })
+
   it.each([
     ['', 'overview'],
     ['?tab=steps', 'steps'],
@@ -509,16 +487,44 @@ describe('TaskPage tabs', () => {
       ),
     })
     const user = userEvent.setup()
-    await renderTaskPage()
+    const { queryClient } = await renderTaskPage()
+    // The pages section above the measured heading grows once its fetch ends.
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0)
+    })
+    const openTab = (name: RegExp) =>
+      user.click(screen.getByRole('tab', { name }))
+    const measure = () => {
+      const tabs = screen.getByRole('tablist').getBoundingClientRect()
+      const heading = screen.getByText('github').getBoundingClientRect()
+      return { tabsTop: tabs.top, headingOffset: heading.top - tabs.bottom }
+    }
+    await openTab(/^links/)
+    const unscrolled = measure()
+    await openTab(/^overview/)
     window.scrollTo(0, document.documentElement.scrollHeight)
 
-    await user.click(screen.getByRole('tab', { name: /^links/ }))
+    await openTab(/^links/)
 
-    const tabsBottom = screen
-      .getByRole('tablist')
-      .getBoundingClientRect().bottom
-    const panelTop = screen.getByText('github').getBoundingClientRect().top
-    expect(panelTop - tabsBottom).toBeGreaterThanOrEqual(0)
+    expect(measure()).toEqual({
+      tabsTop: 48,
+      headingOffset: unscrolled.headingOffset,
+    })
+  })
+
+  it('shows the title in the phone bar only while the title is scrolled out', async () => {
+    await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
+    showTask()
+    await renderTaskPage()
+    const bar = screen.getByRole('banner')
+
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await waitFor(() => {
+      expect(bar.textContent).toBe('tasks/#42Test task title')
+    })
     window.scrollTo(0, 0)
+    await waitFor(() => {
+      expect(bar.textContent).toBe('tasks/#42')
+    })
   })
 })
