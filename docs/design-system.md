@@ -217,15 +217,15 @@ px value.
 the codebase — apply this mechanically wherever one shows up, don't invent a
 new mapping:
 
-| Current arbitrary value                               | Resolves to | Why                                                                                                                     |
-| ----------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `text-[8px]` `text-[9px]` `text-[10px]` `text-[11px]` | `text-2xs`  | Same role (small mono UI chrome), 1px-apart drift                                                                       |
-| `text-[12px]`                                         | `text-xs`   | Exact match                                                                                                             |
-| `text-[0.8rem]` (12.8px)                              | `text-xs`   | Nearest neighbor — 0.8px from `text-xs` (12px) vs. 1.2px from `text-sm` (14px), not a tie                               |
-| `text-[13px]`                                         | `text-sm`   | Rounds up, not down — keeps the existing size ordering intact (e.g. `SectionHeading` level 3 stays bigger than level 2) |
-| `text-[15px]`                                         | `text-sm`   | Equidistant between `text-sm` (14px) and `text-base` (16px) — see note below                                            |
-| `text-[19px]`                                         | `text-xl`   | Equidistant between `text-lg` (18px) and `text-xl` (20px) — see note below                                              |
-| `text-[22px]` `text-[23px]`                           | `text-2xl`  | Same role ("screen title") 1px apart — round both up together instead of splitting across `text-xl`/`text-2xl`          |
+| Current arbitrary value                               | Resolves to | Why                                                                                                            |
+| ----------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `text-[8px]` `text-[9px]` `text-[10px]` `text-[11px]` | `text-2xs`  | Same role (small mono UI chrome), 1px-apart drift                                                              |
+| `text-[12px]`                                         | `text-xs`   | Exact match                                                                                                    |
+| `text-[0.8rem]` (12.8px)                              | `text-xs`   | Nearest neighbor — 0.8px from `text-xs` (12px) vs. 1.2px from `text-sm` (14px), not a tie                      |
+| `text-[13px]`                                         | `text-sm`   | Rounds up, not down — keeps the existing size ordering intact                                                  |
+| `text-[15px]`                                         | `text-sm`   | Equidistant between `text-sm` (14px) and `text-base` (16px) — see note below                                   |
+| `text-[19px]`                                         | `text-xl`   | Equidistant between `text-lg` (18px) and `text-xl` (20px) — see note below                                     |
+| `text-[22px]` `text-[23px]`                           | `text-2xl`  | Same role ("screen title") 1px apart — round both up together instead of splitting across `text-xl`/`text-2xl` |
 
 ±1px visual drift from this rounding is expected and acceptable. What isn't
 acceptable is breaking a size _ordering_ (heading vs. body, label vs. body) —
@@ -563,10 +563,10 @@ function SectionHeading(props: {
 }): JSX.Element
 ```
 
-Renders a `##`/`###`-prefixed inline heading (the `#`/`##` glyph in
-`text-primary`, label in `font-mono`). Use for section labels inside a
-screen (e.g. "tasks", "subtasks") — not a page title (see
-`ScreenHeaderBar` for that).
+Renders a small mono label (`text-xs`, medium) with no prefix mark. Level 2
+names a screen or panel in its header row (e.g. "tasks", "queue"). Level 3
+names a section in the body (e.g. "subtasks") in `text-muted-foreground-strong`
+with a 20px line height.
 
 ```tsx
 <SectionHeading level={2}>tasks</SectionHeading>
@@ -591,7 +591,7 @@ on narrow queue headers; normal spacing resumes from `sm`. Compose it with a
 
 ```tsx
 <ScreenHeaderBar>
-  <span className="font-mono text-xs font-bold">tasks</span>
+  <SectionHeading level={2}>tasks</SectionHeading>
 </ScreenHeaderBar>
 ```
 

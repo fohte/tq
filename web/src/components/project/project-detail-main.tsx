@@ -24,6 +24,7 @@ import { TaskTreeList } from '#components/task/task-tree-list'
 import { EditableMarkdownDescription } from '#components/ui/editable-markdown-description'
 import { ListAreaMessage } from '#components/ui/list-area-message'
 import { ProgressBar } from '#components/ui/progress-bar'
+import { SectionHeading } from '#components/ui/section-heading'
 import { useDebouncedSave } from '#hooks/use-debounced-save'
 import { useFilteredTaskTree } from '#hooks/use-filtered-tasks'
 import type { ProjectField } from '#hooks/use-project-fields'
@@ -245,10 +246,7 @@ function ProjectTaskSummary({ project }: { project: ProjectDetail }) {
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-5">
       <div className="flex items-baseline gap-2.5">
-        <span className="font-mono text-xs font-bold text-primary">###</span>
-        <span className="font-mono text-sm font-bold text-foreground">
-          tasks
-        </span>
+        <SectionHeading level={3}>tasks</SectionHeading>
         <span className="ml-auto whitespace-nowrap font-mono text-xs text-muted-foreground-strong">
           {completed}/{total} completed
           {total > 0 && ` (${String(Math.round(progress))}%)`}
