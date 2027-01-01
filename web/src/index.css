@@ -43,10 +43,8 @@
   --icon-content-columns: 20px 1fr;
 }
 
-/* Dims a completed task/search-result row — see docs/design-system.md */
-/* The task detail: one column, or from 920px of content width the content
- * column beside the attribute column. The last row takes whatever height the
- * attributes need beyond the content. */
+/* repeat(6) matches the items of the content column in the two-column layout;
+ * the trailing 1fr absorbs the extra height of the attribute column. */
 @utility grid-task-detail {
   grid-template-columns: minmax(0, 48rem);
 }
@@ -56,6 +54,7 @@
   grid-template-rows: repeat(6, auto) 1fr;
 }
 
+/* Dims a completed task/search-result row — see docs/design-system.md */
 @utility dim-completed {
   opacity: 55%;
 }

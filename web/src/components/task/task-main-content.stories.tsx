@@ -124,10 +124,8 @@ function Providers({
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
-  // TaskMainContent always mounts TaskActivity and the attribute fields
-  // (SidebarParentField/SidebarProjectField/SidebarTagsField/
-  // SidebarPlanField). Seed every query they read so no individual story needs
-  // its own seeding.
+  // Seeds every query the children of TaskMainContent read, so stories do not
+  // seed their own.
   queryClient.setQueryData(commentKeys.all(baseTask.id), [])
   queryClient.setQueryData(activityKeys.all(baseTask.id), [])
   queryClient.setQueryData(taskChecklistKeys.all(baseTask.id), checklists)

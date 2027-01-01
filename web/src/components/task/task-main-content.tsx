@@ -51,9 +51,6 @@ import { cn } from '#lib/utils'
 // Height of the bar pinned to the top on a phone.
 const PHONE_BAR_HEIGHT = 48
 
-// From a content width of 920px the panels form two columns and the tabs go
-// away. Below that only the selected tab's panels show, but every panel stays
-// mounted so that text being typed survives a switch.
 const twoColumnSection =
   '@min-[920px]:mt-5 @min-[920px]:border-t @min-[920px]:border-surface-strong @min-[920px]:pt-2'
 
@@ -93,6 +90,8 @@ export function TaskMainContent({
     onTabChange(next)
   }
 
+  // Unselected panels are hidden rather than unmounted so typed text survives a
+  // tab switch or a resize.
   const panelClassName = (name: TaskDetailTab) =>
     cn(
       'flex-col gap-5 max-md:px-4 @min-[920px]:col-start-1',

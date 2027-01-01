@@ -29,8 +29,6 @@ import { selectValueHandler } from '#lib/form-utils'
 
 const fieldValueClassName = 'w-full justify-start'
 
-// --- Fields list ---
-
 export function TaskSidebar({
   task,
   defaultOpen,
@@ -97,8 +95,6 @@ export function TaskSidebar({
     </div>
   )
 }
-
-// --- Sidebar Fields ---
 
 function SidebarStatusField({
   taskId,
