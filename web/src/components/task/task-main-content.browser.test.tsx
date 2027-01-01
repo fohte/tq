@@ -17,10 +17,7 @@ import {
   openPrLink,
 } from '#components/task/github-link-test-fixtures'
 import { makePrioritySettings } from '#components/task/priority-settings-test-fixtures'
-import {
-  TaskMainContent,
-  TaskSidebarMobile,
-} from '#components/task/task-detail'
+import { TaskMainContent } from '#components/task/task-detail'
 import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
 import { ALL_PROJECTS_FILTER, projectKeys } from '#hooks/use-projects'
 import { DAY_QUEUE_KEY, queueKeys, WEEK_QUEUE_KEY } from '#hooks/use-queues'
@@ -37,8 +34,8 @@ import {
 import { assertDefined, waitForEditorFocus } from '#lib/test-utils'
 import { MOBILE_VIEWPORT } from '#storybook-config/screenshot-viewports'
 
-// AppLayout mounts Sidebar/StatusLine, and this test also mounts
-// TaskSidebarMobile — both read queries beyond TaskMainContent's own.
+// AppLayout mounts Sidebar/StatusLine, which read queries beyond
+// TaskMainContent's own.
 function seedAppLayoutQueries(queryClient: QueryClient, task: TaskDetail) {
   // Matches useCurrentContext's default (no session-open-settings written yet).
   const context = 'personal'
@@ -70,7 +67,7 @@ function seedAppLayoutQueries(queryClient: QueryClient, task: TaskDetail) {
   queryClient.setQueryData(projectKeys.list(ALL_PROJECTS_FILTER), [])
   queryClient.setQueryData(projectKeys.list({ context, status: 'all' }), [])
   queryClient.setQueryData(savedViewKeys.list({ context }), [])
-  // TaskSidebarMobile's SidebarPlanField reads both via useTaskPlan.
+  // SidebarPlanField reads both via useTaskPlan.
   queryClient.setQueryData(queueKeys.items(DAY_QUEUE_KEY, todayStr), [])
   queryClient.setQueryData(queueKeys.items(WEEK_QUEUE_KEY, todayStr), [])
 }
@@ -88,16 +85,15 @@ async function renderMobileTaskDetail(task: TaskDetail) {
     validateSearch: (search: Record<string, unknown>) => search,
     component: () => (
       <AppLayout>
-        <div className="flex h-full flex-col overflow-y-auto p-4">
-          <TaskSidebarMobile task={task} />
-          <div className="mt-4 border-t border-border pt-4">
-            <TaskMainContent
-              task={task}
-              pages={[]}
-              subtasks={[]}
-              sessions={[]}
-            />
-          </div>
+        <div className="flex h-full flex-col overflow-y-auto">
+          <TaskMainContent
+            task={task}
+            tab="overview"
+            onTabChange={() => {}}
+            pages={[]}
+            subtasks={[]}
+            sessions={[]}
+          />
         </div>
       </AppLayout>
     ),

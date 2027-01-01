@@ -1,22 +1,28 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import {
-  TaskMainContent,
-  TaskSidebar,
-  TaskSidebarMobile,
-} from '#components/task/task-detail'
+import { TaskMainContent } from '#components/task/task-detail'
 import { FullPageLoading } from '#components/ui/full-page-loading'
 import { FullPageMessage } from '#components/ui/full-page-message'
 import { useTask } from '#hooks/use-tasks'
 import { recordRecentSearchItem } from '#lib/recent-search-items'
+import { parseTaskDetailTab, type TaskDetailTab } from '#lib/task-detail-tabs'
 
 export const Route = createFileRoute('/tasks/$taskId')({
+  // `tab` is always returned so that an unknown value doesn't pass through.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: TaskDetailTab | undefined } => {
+    const tab = parseTaskDetailTab(search['tab'])
+    return { tab: tab === 'overview' ? undefined : tab }
+  },
   component: TaskPage,
 })
 
 function TaskPage() {
   const { taskId } = Route.useParams()
+  const { tab = 'overview' } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const { data: task, isLoading, error } = useTask(taskId)
   useEffect(() => {
     if (isLoading || error || task == null) return
@@ -38,22 +44,16 @@ function TaskPage() {
   }
 
   return (
-    <>
-      {/* PC layout */}
-      <div className="hidden md:flex">
-        <div className="flex-1 px-7 py-6">
-          <TaskMainContent task={task} />
-        </div>
-        <TaskSidebar task={task} />
-      </div>
-
-      {/* SP layout */}
-      <div className="flex flex-col p-4 md:hidden">
-        <TaskSidebarMobile task={task} />
-        <div className="mt-4 border-t border-border pt-4">
-          <TaskMainContent task={task} />
-        </div>
-      </div>
-    </>
+    <TaskMainContent
+      task={task}
+      tab={tab}
+      onTabChange={(next) => {
+        void navigate({
+          search: next === 'overview' ? {} : { tab: next },
+          replace: true,
+          resetScroll: false,
+        })
+      }}
+    />
   )
 }

@@ -11,15 +11,12 @@ import {
   makeTaskChecklist,
   makeTaskChecklistItem,
 } from '#components/task/task-checklist-test-fixtures'
-import {
-  TaskMainContent,
-  TaskSidebar,
-  TaskSidebarMobile,
-} from '#components/task/task-detail'
+import { TaskMainContent } from '#components/task/task-detail'
 import { makeTaskPage } from '#components/task/task-page-test-fixtures'
 import {
   makeTask,
   makeTaskDetail,
+  makeTaskWithDescription,
 } from '#components/task/task-row-test-fixtures'
 import type { AgentSession } from '#hooks/use-agent-sessions'
 import type { ProjectDetail } from '#hooks/use-projects'
@@ -37,6 +34,7 @@ import {
   prioritySettingsKeys,
   taskChecklistKeys,
 } from '#lib/query-keys'
+import type { TaskDetailTab } from '#lib/task-detail-tabs'
 import { StoryRouter } from '#storybook-config/story-router'
 
 const samplePages: TaskPage[] = [
@@ -126,10 +124,10 @@ function Providers({
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
-  // TaskMainContent always mounts TaskActivity; FullPagePC/FullPageSP also
-  // mount TaskSidebar (SidebarParentField/SidebarProjectField/
-  // SidebarTagsField/SidebarPlanField). Seed every query they read so no
-  // individual story needs its own seeding.
+  // TaskMainContent always mounts TaskActivity and the attribute fields
+  // (SidebarParentField/SidebarProjectField/SidebarTagsField/
+  // SidebarPlanField). Seed every query they read so no individual story needs
+  // its own seeding.
   queryClient.setQueryData(commentKeys.all(baseTask.id), [])
   queryClient.setQueryData(activityKeys.all(baseTask.id), [])
   queryClient.setQueryData(taskChecklistKeys.all(baseTask.id), checklists)
@@ -145,6 +143,7 @@ function Providers({
   queryClient.setQueryData(queueKeys.items(WEEK_QUEUE_KEY, todayStr), [])
   if (project) {
     queryClient.setQueryData(projectKeys.detail(project.id), project)
+    queryClient.setQueryData(projectKeys.fields(project.id), [])
   }
 
   return (
@@ -166,6 +165,8 @@ function MainContentStory({
   sessions,
   project,
   checklists,
+  tab = 'overview',
+  narrow = false,
 }: {
   task: TaskDetail
   pages: TaskPage[]
@@ -173,12 +174,17 @@ function MainContentStory({
   sessions: AgentSession[]
   project?: ProjectDetail | undefined
   checklists?: TaskChecklist[] | undefined
+  tab?: TaskDetailTab
+  narrow?: boolean
 }) {
   return (
     <Providers project={project} checklists={checklists}>
-      <div className="max-w-2xl p-6">
+      {/* 900px leaves a content area narrower than the two-column layout */}
+      <div className={narrow ? 'max-w-225' : undefined}>
         <TaskMainContent
           task={task}
+          tab={tab}
+          onTabChange={() => {}}
           pages={pages}
           subtasks={subtasks}
           sessions={sessions}
@@ -379,75 +385,53 @@ export const WithProject: Story = {
   },
 }
 
-// --- Full Page Layout ---
-// (Sidebar-only stories live in task-detail-sidebar.stories.tsx, co-located
-// with TaskSidebar/TaskSidebarMobile; these compose them with
-// TaskMainContent to exercise the full page layout.)
+// --- Layouts ---
 
-export const FullPagePC: StoryObj<{
-  task: TaskDetail
-  pages: TaskPage[]
-  subtasks: Task[]
-  sessions: AgentSession[]
-}> = {
-  name: 'shows the task detail page with its desktop sidebar',
-  args: {
-    task: { ...baseTask },
-    pages: samplePages,
-    subtasks: [],
-    sessions: sampleSessions,
-  },
-  tags: ['desktop-only'],
-  parameters: {
-    layout: 'fullscreen',
-  },
-  render: ({ task, pages, subtasks, sessions }) => (
-    <Providers>
-      <div className="flex h-screen">
-        <div className="flex-1 overflow-y-auto px-7 py-6">
-          <TaskMainContent
-            task={task}
-            pages={pages}
-            subtasks={subtasks}
-            sessions={sessions}
-          />
-        </div>
-        <TaskSidebar task={task} />
-      </div>
-    </Providers>
-  ),
+const tabbedTask = makeTaskDetail({
+  checklistCompletionCount: { completed: 1, total: 2 },
+  childCompletionCount: { completed: 1, total: 2 },
+  commentCount: 3,
+  githubLinks: [makeGithubLink()],
+  pages: samplePages,
+  blocking: [
+    makeTaskWithDescription({
+      id: 'aaaa1111-0000-0000-0000-000000000003',
+      number: 4,
+      title: 'Release the task detail page',
+    }),
+  ],
+})
+
+const tabbedArgs = {
+  task: tabbedTask,
+  pages: samplePages,
+  subtasks: sampleSubtasks,
+  sessions: sampleSessions,
+  checklists: sampleChecklists,
 }
 
-export const FullPageSP: StoryObj<{
-  task: TaskDetail
-  pages: TaskPage[]
-  subtasks: Task[]
-  sessions: AgentSession[]
-}> = {
-  name: 'shows the task detail page with its mobile sidebar',
-  args: {
-    task: { ...baseTask },
-    pages: samplePages,
-    subtasks: [],
-    sessions: sampleSessions,
-  },
-  parameters: {
-    layout: 'fullscreen',
-    viewport: { defaultViewport: 'mobile1' },
-  },
-  render: ({ task, pages, subtasks, sessions }) => (
-    <Providers>
-      <div className="flex h-screen flex-col overflow-y-auto p-4">
-        <TaskSidebarMobile task={task} />
-        <div className="mt-4 border-t border-border pt-4">
-          <TaskMainContent
-            task={task}
-            pages={pages}
-            subtasks={subtasks}
-            sessions={sessions}
-          />
-        </div>
-      </div>
-    </Providers>
-  ),
+export const TwoColumns: Story = {
+  name: 'shows every section beside the attribute column on a wide screen',
+  args: tabbedArgs,
+  tags: ['desktop-only'],
+}
+
+export const OverviewTab: Story = {
+  name: 'shows only the overview under tabs with counts on a narrow screen',
+  args: { ...tabbedArgs, narrow: true },
+}
+
+export const StepsTab: Story = {
+  name: 'shows the checklists and subtasks under the steps tab',
+  args: { ...tabbedArgs, narrow: true, tab: 'steps' },
+}
+
+export const LinksTab: Story = {
+  name: 'shows the pages and relations under the links tab',
+  args: { ...tabbedArgs, narrow: true, tab: 'links' },
+}
+
+export const ActivityTab: Story = {
+  name: 'shows the sessions and comments under the activity tab',
+  args: { ...tabbedArgs, narrow: true, tab: 'activity' },
 }

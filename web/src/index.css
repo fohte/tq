@@ -44,6 +44,18 @@
 }
 
 /* Dims a completed task/search-result row — see docs/design-system.md */
+/* The task detail: one column, or from 920px of content width the content
+ * column beside the attribute column. The last row takes whatever height the
+ * attributes need beyond the content. */
+@utility grid-task-detail {
+  grid-template-columns: minmax(0, 48rem);
+}
+
+@utility grid-task-detail-columns {
+  grid-template-columns: minmax(0, 48rem) 20rem;
+  grid-template-rows: repeat(6, auto) 1fr;
+}
+
 @utility dim-completed {
   opacity: 55%;
 }

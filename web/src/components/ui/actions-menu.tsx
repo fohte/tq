@@ -51,8 +51,9 @@ export function ActionsMenu({
 }: {
   items: ActionsMenuItem[]
   mobileItems?: ActionsMenuItem[]
-  desktopTriggerLayout?: 'default' | 'compact'
-  mobileTriggerLayout?: 'default' | 'compact-icon' | 'compact-row' | 'tree-row'
+  desktopTriggerLayout?: 'default' | 'compact' | 'large'
+  mobileTriggerLayout?:
+    'default' | 'compact-icon' | 'compact-row' | 'tree-row' | 'bar'
   hideDesktopTriggerUntilHover?: boolean
   'aria-label'?: string
   defaultOpen?: 'desktop' | 'mobile' | undefined
@@ -80,11 +81,17 @@ export function ActionsMenu({
                 hideDesktopTriggerUntilHover &&
                   'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100',
                 desktopTriggerLayout === 'compact' && 'h-3.5 w-3.5',
+                desktopTriggerLayout === 'large' && 'h-7 w-7 justify-end',
               )}
             />
           }
         >
-          <MoreHorizontal className="h-3.5 w-3.5" />
+          <MoreHorizontal
+            className={cn(
+              'h-3.5 w-3.5',
+              desktopTriggerLayout === 'large' && 'h-4 w-4',
+            )}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {items.map((item) => (
@@ -117,11 +124,17 @@ export function ActionsMenu({
                   mobileTriggerLayout === 'compact-icon' && 'h-4 w-4',
                   mobileTriggerLayout === 'compact-row' && 'mr-1 h-9 w-9',
                   mobileTriggerLayout === 'tree-row' && '-mr-2 size-9',
+                  mobileTriggerLayout === 'bar' && 'mr-0.5 h-11.75',
                 )}
               />
             }
           >
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal
+              className={cn(
+                'h-4 w-4',
+                mobileTriggerLayout === 'bar' && 'size-4.5',
+              )}
+            />
           </ActionSheetTrigger>
           <ActionSheetContent>
             {mobileItems.map((item) => (

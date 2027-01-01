@@ -35,7 +35,7 @@ export function formatTime24(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-function formatMonthDay(date: Date, now: Date): string {
+export function formatMonthDay(date: Date, now: Date): string {
   return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',

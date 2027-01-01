@@ -6,14 +6,17 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { makeGithubLink } from '#components/task/github-link-test-fixtures'
 import { allTasksFilter } from '#hooks/use-tasks'
 import { atIndex } from '#lib/test-utils'
 // Import after mocks
 import { Route as TaskDetailRoute } from '#routes/tasks/$taskId'
+import { MOBILE_VIEWPORT } from '#storybook-config/screenshot-viewports'
 
 const mockTask = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -37,6 +40,11 @@ const mockTask = {
   childCompletionCount: { completed: 0, total: 0 },
   checklistCompletionCount: { completed: 0, total: 0 },
   checklists: [],
+  pages: [],
+  createdBy: null,
+  commentCount: 0,
+  waiting: [],
+  mentions: [],
   timeBlocks: [],
   links: { outgoing: [], incoming: [] },
   blockedBy: [],
@@ -230,8 +238,8 @@ describe('TaskPage', () => {
       contextFields: screen.getAllByText('CONTEXT').length,
     })
     const expected = {
-      statusFields: 2,
-      contextFields: 2,
+      statusFields: 1,
+      contextFields: 1,
     }
 
     expect(getActual()).toEqual(expected)
@@ -322,19 +330,18 @@ describe('TaskPage', () => {
       parentId: mockTask.id,
     })
 
-    // PC and SP layouts both render TaskMainContent, so each subtask appears
-    // twice. The row's title sits inside a larger `<Link>` alongside the
-    // status picker and metadata, so match by text and walk up to the anchor.
+    // The row's title sits inside a larger `<Link>` alongside the status picker
+    // and metadata, so match by text and walk up to the anchor.
     const finishedTitles = screen.getAllByText('Finished subtask')
     expect(
       finishedTitles.map((el) => el.closest('a')?.getAttribute('href')),
-    ).toEqual(['/tasks/subtask-001', '/tasks/subtask-001'])
+    ).toEqual(['/tasks/subtask-001'])
     expect(atIndex(finishedTitles, 0)).toHaveClass('line-through')
 
     const pendingTitles = screen.getAllByText('Pending subtask')
     expect(
       pendingTitles.map((el) => el.closest('a')?.getAttribute('href')),
-    ).toEqual(['/tasks/subtask-002', '/tasks/subtask-002'])
+    ).toEqual(['/tasks/subtask-002'])
     expect(atIndex(pendingTitles, 0)).not.toHaveClass('line-through')
 
     expect(screen.getAllByText('1/2').length).toBeGreaterThan(0)
@@ -397,5 +404,121 @@ describe('TaskPage', () => {
     editorsAfter.forEach((editor, i) => {
       expect(editor).not.toBe(editorsAtOther[i])
     })
+  })
+})
+
+// A 900px window leaves a content area too narrow for two columns.
+const NARROW_VIEWPORT = { width: 900, height: 800 }
+
+function showTask(overrides: Record<string, unknown> = {}) {
+  mockUseTask.mockReturnValue({
+    data: { ...mockTask, ...overrides },
+    isLoading: false,
+    error: null,
+  })
+}
+
+function selectedTab() {
+  return screen.getByRole('tab', { selected: true }).textContent
+}
+
+describe('TaskPage tabs', () => {
+  it.each([
+    ['', 'overview'],
+    ['?tab=steps', 'steps'],
+    ['?tab=links', 'links'],
+    ['?tab=activity', 'activity'],
+    ['?tab=unknown', 'overview'],
+  ])('opens the tab named by "%s"', async (search, expected) => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+
+    await renderTaskPage(`/tasks/${mockTask.id}${search}`)
+
+    expect(selectedTab()).toBe(expected)
+  })
+
+  it('returns to the previous screen with one back after switching tabs', async () => {
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+    showTask()
+    const user = userEvent.setup()
+    const { router } = await renderTaskPage('/tasks')
+    await act(() =>
+      router.navigate({
+        to: '/tasks/$taskId',
+        params: { taskId: mockTask.id },
+      }),
+    )
+    const visited: string[] = []
+
+    for (const name of ['steps', 'links']) {
+      await user.click(screen.getByRole('tab', { name }))
+      visited.push(router.state.location.href)
+    }
+    act(() => {
+      router.history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toContain(mockTask.id)
+    })
+    visited.push(router.state.location.href)
+
+    expect(visited).toEqual([
+      `/tasks/${mockTask.id}?tab=steps`,
+      `/tasks/${mockTask.id}?tab=links`,
+      '/tasks',
+    ])
+  })
+
+  it('shows tabs only while the content area is narrower than 920px', async () => {
+    showTask()
+    await renderTaskPage()
+    const tabsShown: boolean[] = []
+
+    // The content area is the window minus 40px of padding on each side.
+    for (const width of [999, 1000]) {
+      await page.viewport(width, 800)
+      tabsShown.push(screen.queryByRole('tablist') != null)
+    }
+
+    expect(tabsShown).toEqual([true, false])
+  })
+
+  it('keeps typed text when the window becomes narrow', async () => {
+    showTask()
+    const user = userEvent.setup()
+    await renderTaskPage()
+    const comment =
+      screen.getByPlaceholderText<HTMLTextAreaElement>('Add a comment...')
+    await user.type(comment, 'draft')
+
+    await page.viewport(NARROW_VIEWPORT.width, NARROW_VIEWPORT.height)
+
+    const readComment = () => ({
+      connected: comment.isConnected,
+      value: comment.value,
+    })
+    expect(readComment()).toEqual({ connected: true, value: 'draft' })
+  })
+
+  it('starts the new panel right below the pinned tabs on a phone', async () => {
+    await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
+    showTask({
+      githubLinks: Array.from({ length: 20 }, (_, i) =>
+        makeGithubLink({ id: `link-${String(i)}`, number: i + 1 }),
+      ),
+    })
+    const user = userEvent.setup()
+    await renderTaskPage()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+
+    await user.click(screen.getByRole('tab', { name: /^links/ }))
+
+    const tabsBottom = screen
+      .getByRole('tablist')
+      .getBoundingClientRect().bottom
+    const panelTop = screen.getByText('github').getBoundingClientRect().top
+    expect(panelTop - tabsBottom).toBeGreaterThanOrEqual(0)
+    window.scrollTo(0, 0)
   })
 })

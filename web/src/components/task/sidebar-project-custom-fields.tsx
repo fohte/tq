@@ -6,12 +6,10 @@ export function SidebarProjectCustomFields({
   taskId,
   projectId,
   fieldValues,
-  mobile = false,
 }: {
   taskId: string
   projectId: string | null
   fieldValues: Array<{ fieldId: string; optionId: string }>
-  mobile?: boolean
 }) {
   if (projectId == null) return null
   return (
@@ -19,7 +17,6 @@ export function SidebarProjectCustomFields({
       taskId={taskId}
       projectId={projectId}
       fieldValues={fieldValues}
-      mobile={mobile}
     />
   )
 }
@@ -28,12 +25,10 @@ function SidebarProjectCustomFieldsForProject({
   taskId,
   projectId,
   fieldValues,
-  mobile,
 }: {
   taskId: string
   projectId: string
   fieldValues: Array<{ fieldId: string; optionId: string }>
-  mobile: boolean
 }) {
   const fields = useProjectFields(projectId)
 
@@ -41,14 +36,13 @@ function SidebarProjectCustomFieldsForProject({
     <>
       {fields.isError && (
         <ProjectFieldsLoadError
-          mobile={mobile}
           onRetry={() => {
             void fields.refetch()
           }}
         />
       )}
-      {(fields.data ?? []).map((field) => {
-        const content = (
+      {(fields.data ?? []).map((field) => (
+        <div key={field.id}>
           <SidebarCustomField
             taskId={taskId}
             field={field}
@@ -56,19 +50,8 @@ function SidebarProjectCustomFieldsForProject({
               fieldValues.find((value) => value.fieldId === field.id)?.optionId
             }
           />
-        )
-
-        return mobile ? (
-          <div
-            key={field.id}
-            className="col-span-2 border-b border-border p-2.5 last:border-b-0"
-          >
-            {content}
-          </div>
-        ) : (
-          <div key={field.id}>{content}</div>
-        )
-      })}
+        </div>
+      ))}
     </>
   )
 }
