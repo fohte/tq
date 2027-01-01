@@ -247,7 +247,7 @@ describe('POST /api/tasks/:taskId/github-link', () => {
 
     const detailRes = await app.request(`/api/tasks/${task.id}`)
     const detailBody = await jsonBody<TaskResponse>(detailRes)
-    expect(detailBody.githubLinks).toEqual([firstLink, secondLink])
+    expect(detailBody.githubLinks).toEqual([secondLink, firstLink])
   })
 
   it('returns 409 with the linked task id when the issue is linked to another task', async () => {
@@ -748,7 +748,7 @@ describe('POST /api/tasks/:taskId/github-link/sync', () => {
     const detailRes = await app.request(`/api/tasks/${task.id}`)
     const detailBody = await jsonBody<TaskResponse>(detailRes)
     expect(detailBody.githubLinks.map(normalizeLink)).toEqual(
-      [firstLink, secondLink].map((link) => ({
+      [secondLink, firstLink].map((link) => ({
         ...normalizeLink(link),
         title: 'Synced',
       })),
@@ -795,8 +795,8 @@ describe('POST /api/tasks/:taskId/github-link/sync', () => {
     const detailRes = await app.request(`/api/tasks/${task.id}`)
     const detailBody = await jsonBody<TaskResponse>(detailRes)
     expect(detailBody.githubLinks.map(normalizeLink)).toEqual([
-      normalizeLink(firstLink),
       { ...normalizeLink(secondLink), title: 'Synced' },
+      normalizeLink(firstLink),
     ])
   })
 
@@ -875,7 +875,7 @@ describe('githubLinks embedded in task responses', () => {
     ])
   })
 
-  it('contains both links, in creation order, once a second issue is linked', async () => {
+  it('contains both links, newest first in the detail, once a second issue is linked', async () => {
     const task = await createTask('My task')
     await upsertGithubToken('valid-token')
     mockGithubIssueResponse()
@@ -898,7 +898,7 @@ describe('githubLinks embedded in task responses', () => {
 
     const detailRes = await app.request(`/api/tasks/${task.id}`)
     const detailBody = await jsonBody<TaskResponse>(detailRes)
-    expect(detailBody.githubLinks).toEqual([firstLink, secondLink])
+    expect(detailBody.githubLinks).toEqual([secondLink, firstLink])
 
     const listRes = await app.request(
       '/api/tasks?view=full&context=all&status=all&limit=unlimited',

@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm'
 
 import { db, type DbTransaction } from '#db/connection'
 import { taskLinkExclusions, taskLinks, tasks } from '#db/schema'
@@ -162,11 +162,21 @@ export async function syncTaskLinks(
       ).map(({ targetTaskId }) => targetTaskId),
     )
 
-    await tx.delete(taskLinks).where(eq(taskLinks.sourceTaskId, sourceTaskId))
+    // Retained rows are left untouched: their `createdAt` orders the mentions.
+    await tx.delete(taskLinks).where(
+      and(
+        eq(taskLinks.sourceTaskId, sourceTaskId),
+        notInArray(
+          taskLinks.targetTaskId,
+          links.map((t) => t.id),
+        ),
+      ),
+    )
     if (links.length > 0) {
       await tx
         .insert(taskLinks)
         .values(links.map((t) => ({ sourceTaskId, targetTaskId: t.id })))
+        .onConflictDoNothing()
     }
 
     const resolvedNumbers = new Set(targets.map((t) => t.number))
@@ -214,4 +224,30 @@ export async function getTaskLinkRows(taskId: string): Promise<TaskLinkRows> {
   ])
 
   return { outgoing, incoming }
+}
+
+// Ids of the tasks linked with `taskId` in either direction, newest link first.
+export async function getMentionedTaskIds(taskId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: tasks.id })
+    .from(taskLinks)
+    .innerJoin(
+      tasks,
+      or(
+        eq(tasks.id, taskLinks.sourceTaskId),
+        eq(tasks.id, taskLinks.targetTaskId),
+      ),
+    )
+    .where(
+      and(
+        ne(tasks.id, taskId),
+        or(
+          eq(taskLinks.sourceTaskId, taskId),
+          eq(taskLinks.targetTaskId, taskId),
+        ),
+      ),
+    )
+    .orderBy(desc(taskLinks.createdAt), desc(tasks.number))
+
+  return [...new Set(rows.map((row) => row.id))]
 }

@@ -100,7 +100,7 @@ export const taskLinks = pgTable(
 )
 
 // Links the user removed. Kept apart from `task_links` because that table is
-// rebuilt from body text on every write, which would bring a removed link back.
+// synced from body text on every write, which would bring a removed link back.
 export const taskLinkExclusions = pgTable(
   'task_link_exclusions',
   {
@@ -165,7 +165,7 @@ export const taskLinkParses = pgTable(
 )
 
 // Human-entered relations between tasks, as opposed to `task_links` (derived
-// from `tq-123` mentions in body text, fully rewritten by
+// from `tq-123` mentions in body text, synced to it by
 // `syncTaskLinks` on every body write -- primary data must never live there).
 //
 // `source` is always the side whose state depends on `target`; `type` reads

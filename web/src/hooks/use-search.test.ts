@@ -73,12 +73,16 @@ describe('extractTaskIdOrNumber', () => {
 })
 
 describe('taskDetailToSearchResult', () => {
-  it('maps detail relation fields to the list result shape', () => {
+  it('maps detail relation fields to the list result shape and order', () => {
     const task = makeTaskDetail({
       duplicateOfNumber: null,
+      githubLinks: [
+        makeGithubLink({ id: 'link-newer' }),
+        makeGithubLink({ id: 'link-older' }),
+      ],
       blockedBy: [
-        makeTaskWithDescription({ number: 12 }),
         makeTaskWithDescription({ number: 18 }),
+        makeTaskWithDescription({ number: 12 }),
       ],
       githubBlockers: [
         makeGithubLink({
@@ -122,7 +126,10 @@ describe('taskDetailToSearchResult', () => {
       recurrenceRule: task.recurrenceRule,
       templateId: task.templateId,
       occurrenceDate: task.occurrenceDate,
-      githubLinks: task.githubLinks,
+      githubLinks: [
+        makeGithubLink({ id: 'link-older' }),
+        makeGithubLink({ id: 'link-newer' }),
+      ],
       hasUnresolvedWait: false,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,

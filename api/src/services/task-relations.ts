@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, notInArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, type DbTransaction } from '#db/connection'
@@ -131,7 +131,7 @@ export async function getTaskBlockedByRelationRows(
           eq(taskRelations.type, 'blocked_by'),
         ),
       )
-      .orderBy(tasks.number),
+      .orderBy(desc(taskRelations.createdAt), desc(tasks.number)),
     selectTaskListRows()
       .innerJoin(taskRelations, eq(taskRelations.sourceTaskId, tasks.id))
       .where(
@@ -140,10 +140,30 @@ export async function getTaskBlockedByRelationRows(
           eq(taskRelations.type, 'blocked_by'),
         ),
       )
-      .orderBy(tasks.number),
+      .orderBy(desc(taskRelations.createdAt), desc(tasks.number)),
   ])
 
   return { blockedBy, blocking }
+}
+
+// When each `blocked_by` target of `taskId` was added, newest first.
+export async function getBlockedByLinkTimes(
+  taskId: string,
+): Promise<{ id: string; createdAt: Date }[]> {
+  return db
+    .select({
+      id: taskRelations.targetTaskId,
+      createdAt: taskRelations.createdAt,
+    })
+    .from(taskRelations)
+    .innerJoin(tasks, eq(tasks.id, taskRelations.targetTaskId))
+    .where(
+      and(
+        eq(taskRelations.sourceTaskId, taskId),
+        eq(taskRelations.type, 'blocked_by'),
+      ),
+    )
+    .orderBy(desc(taskRelations.createdAt), desc(tasks.number))
 }
 
 // True when adding a `blocked_by` edge from `taskId` to any id in
@@ -217,22 +237,27 @@ export async function syncTaskBlockedBy(
       }
     }
 
+    // Retained rows are left untouched: their `createdAt` orders the blockers.
     await tx
       .delete(taskRelations)
       .where(
         and(
           eq(taskRelations.sourceTaskId, taskId),
           eq(taskRelations.type, 'blocked_by'),
+          notInArray(taskRelations.targetTaskId, uniqueIds),
         ),
       )
     if (uniqueIds.length > 0) {
-      await tx.insert(taskRelations).values(
-        uniqueIds.map((targetTaskId) => ({
-          sourceTaskId: taskId,
-          targetTaskId,
-          type: 'blocked_by' as const,
-        })),
-      )
+      await tx
+        .insert(taskRelations)
+        .values(
+          uniqueIds.map((targetTaskId) => ({
+            sourceTaskId: taskId,
+            targetTaskId,
+            type: 'blocked_by' as const,
+          })),
+        )
+        .onConflictDoNothing()
     }
 
     return 'ok'

@@ -1,8 +1,14 @@
-import { count, eq, sql } from 'drizzle-orm'
+import { count, desc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 
 import { db } from '#db/connection'
-import { recurrenceRules, taskPages, tasks, timeBlocks } from '#db/schema'
+import {
+  recurrenceRules,
+  taskComments,
+  taskPages,
+  tasks,
+  timeBlocks,
+} from '#db/schema'
 import { getPageAuthors, getTaskFieldAuthors } from '#lib/edits'
 import { pageToListResponse, taskPageListSelection } from '#routes/task-pages'
 import { getTaskChecklistData } from '#routes/tasks/checklist-data'
@@ -21,12 +27,41 @@ import {
   getTaskGithubBlockers,
   toOpenGithubBlockerRefs,
 } from '#services/task-github-blockers'
-import { getTaskLinkRows } from '#services/task-links'
+import { getMentionedTaskIds, getTaskLinkRows } from '#services/task-links'
 import {
+  getBlockedByLinkTimes,
   getDuplicateOfTaskRow,
   getTaskBlockedByRelationRows,
 } from '#services/task-relations'
 import { listTaskWaits, taskWaitToResponse } from '#services/task-waits'
+
+// Everything shown as "waiting" on the task, newest first.
+function toWaitingItems(
+  waits: Awaited<ReturnType<typeof listTaskWaits>>,
+  blockedBy: Awaited<ReturnType<typeof getBlockedByLinkTimes>>,
+  githubBlockers: Awaited<ReturnType<typeof getTaskGithubBlockers>>,
+) {
+  const githubBlockerIds = new Set(githubBlockers.map((link) => link.id))
+  const shownWaits = waits.filter(
+    (wait) =>
+      wait.githubLinkId == null ||
+      // A wait on a GitHub blocker is already represented by the blocker.
+      (!githubBlockerIds.has(wait.githubLinkId) &&
+        (wait.resolvedAt == null || wait.acknowledgedAt == null)),
+  )
+
+  return [
+    ...shownWaits
+      .toReversed()
+      .map((wait) => ({ type: 'wait' as const, ...wait })),
+    ...blockedBy.map((task) => ({ type: 'task' as const, ...task })),
+    ...githubBlockers
+      .toReversed()
+      .map((link) => ({ type: 'github' as const, ...link })),
+  ]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map(({ type, id }) => ({ type, id }))
+}
 
 export const tasksDetailApp = new Hono().get('/:id', requireTask, async (c) => {
   const task = c.get('task')
@@ -83,6 +118,9 @@ export const tasksDetailApp = new Hono().get('/:id', requireTask, async (c) => {
     checklistData,
     relatedTasks,
     fieldValuesByTaskId,
+    blockedByLinkTimes,
+    mentions,
+    commentStats,
   ] = await Promise.all([
     db
       .select({
@@ -103,7 +141,7 @@ export const tasksDetailApp = new Hono().get('/:id', requireTask, async (c) => {
       .select(taskPageListSelection())
       .from(taskPages)
       .where(eq(taskPages.taskId, id))
-      .orderBy(taskPages.sortOrder, taskPages.createdAt),
+      .orderBy(desc(taskPages.updatedAt), desc(taskPages.createdAt)),
     db
       .select()
       .from(timeBlocks)
@@ -126,6 +164,12 @@ export const tasksDetailApp = new Hono().get('/:id', requireTask, async (c) => {
     getTaskChecklistData(id),
     relatedTasksPromise,
     getTaskFieldValuesByTaskId([id]),
+    getBlockedByLinkTimes(id),
+    getMentionedTaskIds(id),
+    db
+      .select({ total: count() })
+      .from(taskComments)
+      .where(eq(taskComments.taskId, id)),
   ])
 
   const pageAuthors = await getPageAuthors(pages.map((page) => page.id))
@@ -135,12 +179,16 @@ export const tasksDetailApp = new Hono().get('/:id', requireTask, async (c) => {
       ...taskToResponse(
         task,
         rule,
-        githubLinksByTaskId.get(id) ?? [],
+        githubLinksByTaskId.get(id)?.toReversed() ?? [],
         labelsByTaskId.get(id) ?? [],
         fieldValuesByTaskId.get(id) ?? [],
       ),
       titleAuthor: taskFieldAuthors.title,
       descriptionAuthor: taskFieldAuthors.description,
+      createdBy: taskFieldAuthors.creator,
+      commentCount: commentStats[0]?.total ?? 0,
+      waiting: toWaitingItems(waits, blockedByLinkTimes, githubBlockers),
+      mentions,
       parentNumber: parentTask?.number ?? null,
       parentTitle: parentTask?.title ?? null,
       childCompletionCount: {

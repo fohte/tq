@@ -176,11 +176,13 @@ export function getCommentAuthors(
  * with `field = null`) when the field was never updated after creation.
  * `DISTINCT ON (edits.field)` returns at most 3 rows (one each for `null`,
  * `'title'`, `'description'` — `'content'` never applies to a task-level
- * row), replacing a scan of the full history.
+ * row), replacing a scan of the full history. The `create` row's author is
+ * also returned as `creator`.
  */
 export async function getTaskFieldAuthors(taskId: string): Promise<{
   title: EditAuthorInfo | null
   description: EditAuthorInfo | null
+  creator: EditAuthorInfo | null
 }> {
   const rows = await db
     .selectDistinctOn([edits.field], {
@@ -204,5 +206,6 @@ export async function getTaskFieldAuthors(taskId: string): Promise<{
   return {
     title: byField.get('title') ?? createAuthor,
     description: byField.get('description') ?? createAuthor,
+    creator: createAuthor,
   }
 }

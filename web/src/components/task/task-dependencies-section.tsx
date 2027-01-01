@@ -309,8 +309,8 @@ function BlockedByGroup({
           updateBlockedBy.mutate({
             id: taskId,
             blockedBy: [
-              ...blockedBy,
               { ...candidate, description: candidate.description ?? null },
+              ...blockedBy,
             ],
             githubBlockerUrls,
           })
