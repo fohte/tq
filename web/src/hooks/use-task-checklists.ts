@@ -50,6 +50,8 @@ function invalidateTaskChecklists(
   void queryClient.invalidateQueries({
     queryKey: taskChecklistKeys.all(taskId),
   })
+  // The task detail carries the completion counts.
+  void queryClient.invalidateQueries({ queryKey: taskKeys.details })
 }
 
 export function useTaskChecklists(taskId: string) {

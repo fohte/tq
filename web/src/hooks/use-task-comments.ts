@@ -3,7 +3,7 @@ import type { InferResponseType } from 'hono/client'
 
 import { api } from '#lib/api'
 import { assertOk, assertOkOrThrow, unwrapOrThrow } from '#lib/assert-response'
-import { commentKeys } from '#lib/query-keys'
+import { commentKeys, taskKeys } from '#lib/query-keys'
 
 type Comment = InferResponseType<
   (typeof api.api.tasks)[':taskId']['comments']['$get'],
@@ -75,7 +75,7 @@ export function useCreateComment(taskId: string) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: commentKeys.all(taskId) })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })
@@ -127,7 +127,7 @@ export function useUpdateComment(taskId: string) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: commentKeys.all(taskId) })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })
@@ -169,7 +169,7 @@ export function useDeleteComment(taskId: string) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: commentKeys.all(taskId) })
       void queryClient.invalidateQueries({
-        queryKey: ['tasks', 'detail', taskId],
+        queryKey: taskKeys.details,
       })
     },
   })
