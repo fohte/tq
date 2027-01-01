@@ -253,6 +253,7 @@ export const WithTags: Story = {
 export const WithMultipleGithubLinks: Story = {
   name: 'shows a task linked to several GitHub issues and pull requests',
   args: {
+    tab: 'links',
     task: {
       ...baseTask,
       title: 'Add multi-link support',
@@ -293,6 +294,7 @@ export const WithParent: Story = {
 export const WithPages: Story = {
   name: 'shows a task with its attached pages',
   args: {
+    tab: 'links',
     task: { ...baseTask, title: 'Task with pages' },
     pages: samplePages,
     subtasks: [],
@@ -300,8 +302,9 @@ export const WithPages: Story = {
 }
 
 export const WithChecklists: Story = {
-  name: 'shows nested checklists below the task description',
+  name: 'shows a task with nested checklists',
   args: {
+    tab: 'steps',
     task: { ...baseTask },
     pages: [],
     subtasks: [],
@@ -312,6 +315,7 @@ export const WithChecklists: Story = {
 export const WithSubtasks: Story = {
   name: 'shows a task with subtasks and their completion count',
   args: {
+    tab: 'steps',
     task: {
       ...baseTask,
       title: 'Task with subtasks',
@@ -325,6 +329,7 @@ export const WithSubtasks: Story = {
 export const WithSessions: Story = {
   name: 'shows a task with its agent session history',
   args: {
+    tab: 'activity',
     task: { ...baseTask, title: 'Task with sessions' },
     pages: [],
     subtasks: [],
