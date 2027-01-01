@@ -3,16 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { makeAuthorInfo } from '#components/task/task-author-test-fixtures'
 import { TaskDetailDates } from '#components/task/task-detail-dates'
 
-// "updated ..." is relative to now, so the timestamps follow the clock to keep
-// screenshots stable.
-const twoMonthsAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
+// "updated ..." is relative to now, so updatedAt follows the clock.
 const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000)
 
 const meta = {
   title: 'Task/TaskDetail/Dates',
   component: TaskDetailDates,
   args: {
-    createdAt: twoMonthsAgo.toISOString(),
+    createdAt: '2026-01-05T12:00:00.000Z',
     updatedAt: threeHoursAgo.toISOString(),
     createdBy: makeAuthorInfo({ kind: 'llm', agent: 'assistant-a' }),
   },
