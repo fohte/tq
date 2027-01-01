@@ -12,18 +12,14 @@ export function SectionHeading({
   className?: string
 }) {
   return (
-    <span className={cn('inline-flex items-baseline gap-2', className)}>
-      <span className="font-mono text-xs font-bold text-primary">
-        {level === 2 ? '##' : '###'}
-      </span>
-      <span
-        className={cn(
-          'font-mono',
-          level === 2 ? 'text-xs font-medium' : 'text-sm font-bold',
-        )}
-      >
-        {children}
-      </span>
+    <span
+      className={cn(
+        'inline-flex font-mono text-xs font-medium',
+        level === 3 && 'leading-5 text-muted-foreground-strong',
+        className,
+      )}
+    >
+      {children}
     </span>
   )
 }

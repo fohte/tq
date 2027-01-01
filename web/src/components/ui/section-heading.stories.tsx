@@ -49,7 +49,7 @@ export const Level3: Story = {
 }
 
 export const AllLevels: Story = {
-  name: 'compares the task and subtask heading sizes',
+  name: 'compares the white screen title with the gray section heading',
   args: {
     level: 2,
     children: 'tasks',

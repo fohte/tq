@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { ScreenHeaderBar } from '#components/ui/screen-header-bar'
+import { SectionHeading } from '#components/ui/section-heading'
 
 const meta = {
   title: 'UI/ScreenHeaderBar',
@@ -22,8 +23,7 @@ export const WithLabelAndAction: Story = {
   render: () => (
     <div className="w-full max-w-96 border border-border">
       <ScreenHeaderBar>
-        <span className="font-mono text-xs font-bold text-primary">##</span>
-        <span className="font-mono text-xs font-medium">queue</span>
+        <SectionHeading level={2}>queue</SectionHeading>
         <button
           type="button"
           className="ml-auto font-mono text-xs text-muted-foreground hover:text-foreground"
@@ -43,7 +43,7 @@ export const WithScreenTitle: Story = {
   render: () => (
     <div className="w-full max-w-96 border border-border">
       <ScreenHeaderBar>
-        <span className="font-mono text-xs font-bold">tasks</span>
+        <SectionHeading level={2}>tasks</SectionHeading>
       </ScreenHeaderBar>
     </div>
   ),
@@ -58,8 +58,7 @@ export const Compact: Story = {
   render: (args) => (
     <div className="w-full max-w-96 border border-border">
       <ScreenHeaderBar spacing={args.spacing ?? 'normal'}>
-        <span className="font-mono text-xs font-bold text-primary">##</span>
-        <span className="font-mono text-xs font-medium">queue</span>
+        <SectionHeading level={2}>queue</SectionHeading>
         <span className="ml-auto font-mono text-2xs text-muted-foreground">
           3 tasks
         </span>
