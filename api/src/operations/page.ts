@@ -114,7 +114,7 @@ export const pageOperations = [
   defineOperation(createPageInputSchema, {
     path: ['page', 'create'],
     description:
-      'Create a new page under a task. Pages hold longer-form content associated with a task, separate from the task description. HTML pages render in a sandboxed iframe with no access to app cookies, localStorage, or API; inline CSS and JavaScript because external resources may not remain reachable. sortOrder controls display order among the task pages and defaults to 0.',
+      'Create a new page under a task. Pages hold longer-form content associated with a task, separate from the task description. HTML pages render in a sandboxed iframe with no access to app cookies, localStorage, or API; inline CSS and JavaScript because external resources may not remain reachable. sortOrder controls the order of the page list and defaults to 0; task get lists pages by update time, newest first.',
     positionalArgs: ['taskId', 'title'],
     kind: 'write',
     attribution: 'agent',

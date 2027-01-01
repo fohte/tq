@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { RouterProvider } from '@tanstack/react-router'
 import {
   fireEvent,
   render,
@@ -14,6 +16,7 @@ import {
   makeResolveGithubUrlResult,
 } from '#components/task/github-link-test-fixtures'
 import { TaskDependenciesSection } from '#components/task/task-dependencies-section'
+import { makeTaskWithDescription } from '#components/task/task-row-test-fixtures'
 import { makeTaskWait } from '#components/task/task-wait-test-fixtures'
 import {
   useResolveGithubUrlQuery,
@@ -34,6 +37,7 @@ import {
   partialMutation,
   waitForEditorFocus,
 } from '#lib/test-utils'
+import { createStoryRouter } from '#storybook-config/story-router'
 
 vi.mock('#hooks/use-github-link', async (importOriginal) => {
   const original =
@@ -356,6 +360,59 @@ describe('TaskDependenciesSection', () => {
           id: taskId,
           blockedBy: [],
           githubBlockerUrls: [existingBlocker.url, githubUrl],
+        },
+      ],
+    ])
+  })
+
+  it('puts a picked task ahead of the existing blockers', async () => {
+    const existingBlocker = makeTaskWithDescription({
+      id: 'task-blocker-existing',
+      title: 'Write the outline',
+    })
+    const picked = makeTaskWithDescription({
+      id: 'task-blocker-picked',
+      number: 2,
+      title: 'Collect the examples',
+    })
+    mockUseSearchTasks.mockReturnValue(
+      partialMutation<ReturnType<typeof useSearchTasks>>({
+        data: [picked],
+        isFetching: false,
+      }),
+    )
+    const user = userEvent.setup()
+    const router = createStoryRouter({
+      component: () => (
+        <QueryClientProvider client={new QueryClient()}>
+          <TaskDependenciesSection
+            taskId={taskId}
+            blockedBy={[existingBlocker]}
+            blocking={[]}
+            githubBlockers={[]}
+            waits={[]}
+          />
+        </QueryClientProvider>
+      ),
+    })
+    await router.load()
+    render(<RouterProvider router={router} />)
+
+    await user.click(screen.getByRole('button', { name: 'add blocker' }))
+    await user.type(
+      screen.getByPlaceholderText(
+        'Search tasks or paste a GitHub issue/PR URL...',
+      ),
+      'Collect',
+    )
+    await user.click(await screen.findByText('Collect the examples'))
+
+    expect(updateBlockedBy.mock.calls).toEqual([
+      [
+        {
+          id: taskId,
+          blockedBy: [picked, existingBlocker],
+          githubBlockerUrls: [],
         },
       ],
     ])

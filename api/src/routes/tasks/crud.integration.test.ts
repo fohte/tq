@@ -335,6 +335,10 @@ function expectedTaskWithAllRelations({
     ...withoutLinkSync(completedTask),
     titleAuthor: { kind: 'human', agent: null },
     descriptionAuthor: { kind: 'human', agent: null },
+    createdBy: { kind: 'human', agent: null },
+    commentCount: 0,
+    waiting: [{ type: 'task', id: duplicateTargetAfterComplete.id }],
+    mentions: [incomingTaskAfterPatch.id, duplicateTargetAfterComplete.id],
     parentNumber: null,
     parentTitle: null,
     childCompletionCount: { total: 0, completed: 0 },
@@ -3505,6 +3509,10 @@ describe('tasks CRUD API', () => {
           ...withoutLinkSync(child),
           titleAuthor: { kind: 'human', agent: null },
           descriptionAuthor: { kind: 'human', agent: null },
+          createdBy: { kind: 'human', agent: null },
+          commentCount: 0,
+          waiting: [],
+          mentions: [],
           childCompletionCount: { total: 0, completed: 0 },
           checklistCompletionCount: { total: 0, completed: 0 },
           checklists: [],
@@ -3535,6 +3543,10 @@ describe('tasks CRUD API', () => {
         ...withoutLinkSync(created),
         titleAuthor: { kind: 'human', agent: null },
         descriptionAuthor: { kind: 'human', agent: null },
+        createdBy: { kind: 'human', agent: null },
+        commentCount: 0,
+        waiting: [],
+        mentions: [],
         childCompletionCount: { total: 0, completed: 0 },
         checklistCompletionCount: { total: 0, completed: 0 },
         checklists: [],
@@ -3569,6 +3581,10 @@ describe('tasks CRUD API', () => {
         ...withoutLinkSync(created),
         titleAuthor: { kind: 'human', agent: null },
         descriptionAuthor: { kind: 'human', agent: null },
+        createdBy: { kind: 'human', agent: null },
+        commentCount: 0,
+        waiting: [],
+        mentions: [],
         childCompletionCount: { total: 0, completed: 0 },
         checklistCompletionCount: { total: 0, completed: 0 },
         checklists: [],
@@ -4953,7 +4969,7 @@ describe('tasks CRUD API', () => {
     })
 
     describe('GET /api/tasks/:id', () => {
-      it('returns tasks that block this task, ordered by number', async () => {
+      it('returns tasks that block this task, newest link first', async () => {
         const blockerA = await createTask('Blocker A')
         const blockerB = await createTask('Blocker B')
         const task = await createTask('Blocked')
@@ -4968,6 +4984,13 @@ describe('tasks CRUD API', () => {
           updatedAt: body.updatedAt,
           titleAuthor: { kind: 'human', agent: null },
           descriptionAuthor: { kind: 'human', agent: null },
+          createdBy: { kind: 'human', agent: null },
+          commentCount: 0,
+          waiting: [blockerB, blockerA].map((t) => ({
+            type: 'task',
+            id: t.id,
+          })),
+          mentions: [],
           childCompletionCount: { total: 0, completed: 0 },
           checklistCompletionCount: { total: 0, completed: 0 },
           checklists: [],
@@ -4981,12 +5004,12 @@ describe('tasks CRUD API', () => {
           duplicateOfTask: null,
           githubBlockers: [],
           blockedByGithubRefs: [],
-          blockedBy: [blockerA, blockerB].map((t) => toLinkedTaskDetail(t)),
+          blockedBy: [blockerB, blockerA].map((t) => toLinkedTaskDetail(t)),
           blocking: [],
         })
       })
 
-      it('returns tasks that this task blocks, ordered by number', async () => {
+      it('returns tasks that this task blocks, newest link first', async () => {
         const blockedX = await createTask('Blocked X')
         const blockedY = await createTask('Blocked Y')
         const blocker = await createTask('Blocker')
@@ -5007,6 +5030,10 @@ describe('tasks CRUD API', () => {
           ...withoutLinkSync(blocker),
           titleAuthor: { kind: 'human', agent: null },
           descriptionAuthor: { kind: 'human', agent: null },
+          createdBy: { kind: 'human', agent: null },
+          commentCount: 0,
+          waiting: [],
+          mentions: [],
           childCompletionCount: { total: 0, completed: 0 },
           checklistCompletionCount: { total: 0, completed: 0 },
           checklists: [],
@@ -5021,7 +5048,7 @@ describe('tasks CRUD API', () => {
           githubBlockers: [],
           blockedByGithubRefs: [],
           blockedBy: [],
-          blocking: [blockedXAfterPatch, blockedYAfterPatch].map((t) =>
+          blocking: [blockedYAfterPatch, blockedXAfterPatch].map((t) =>
             toLinkedTaskDetail(t, [blocker.number]),
           ),
         })
@@ -5323,6 +5350,10 @@ describe('tasks CRUD API', () => {
         updatedAt: body.updatedAt,
         titleAuthor: { kind: 'human', agent: null },
         descriptionAuthor: { kind: 'human', agent: null },
+        createdBy: { kind: 'human', agent: null },
+        commentCount: 0,
+        waiting: [],
+        mentions: [],
         childCompletionCount: { total: 0, completed: 0 },
         checklistCompletionCount: { total: 0, completed: 0 },
         checklists: [],
@@ -5358,6 +5389,10 @@ describe('tasks CRUD API', () => {
         updatedAt: body.updatedAt,
         titleAuthor: { kind: 'human', agent: null },
         descriptionAuthor: { kind: 'human', agent: null },
+        createdBy: { kind: 'human', agent: null },
+        commentCount: 0,
+        waiting: [],
+        mentions: [],
         childCompletionCount: { total: 0, completed: 0 },
         checklistCompletionCount: { total: 0, completed: 0 },
         checklists: [],
@@ -5829,6 +5864,10 @@ describe('tasks CRUD API', () => {
           ...withoutLinkSync(task),
           titleAuthor: { kind: 'human', agent: null },
           descriptionAuthor: { kind: 'human', agent: null },
+          createdBy: { kind: 'human', agent: null },
+          commentCount: 0,
+          waiting: [],
+          mentions: [],
           childCompletionCount: { total: 0, completed: 0 },
           checklistCompletionCount: { total: 0, completed: 0 },
           checklists: [],

@@ -49,14 +49,17 @@ export function taskDetailToSearchResult(task: TaskDetail): SearchResult {
     recurrenceRule: task.recurrenceRule,
     templateId: task.templateId,
     occurrenceDate: task.occurrenceDate,
-    githubLinks: task.githubLinks,
+    // Task rows expect the list API's order, which differs from the detail's.
+    githubLinks: task.githubLinks.toReversed(),
     hasUnresolvedWait: task.hasUnresolvedWait ?? false,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
     childCompletionCount: task.childCompletionCount,
     checklistCompletionCount: task.checklistCompletionCount,
     duplicateOfNumber: task.duplicateOfNumber ?? null,
-    blockedByNumbers: task.blockedBy.map(({ number }) => number),
+    blockedByNumbers: task.blockedBy
+      .map(({ number }) => number)
+      .toSorted((a, b) => a - b),
     blockedByGithubRefs: task.githubBlockers
       .filter(({ state }) => state === 'open')
       .map(({ owner, repo, number, url }) => ({ owner, repo, number, url })),

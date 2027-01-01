@@ -12,6 +12,10 @@ import { page } from '@vitest/browser/context'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '#components/layout/app-layout'
+import {
+  mergedPrLink,
+  openPrLink,
+} from '#components/task/github-link-test-fixtures'
 import { makePrioritySettings } from '#components/task/priority-settings-test-fixtures'
 import {
   TaskMainContent,
@@ -197,5 +201,18 @@ describe('TaskMainContent on mobile with the on-screen keyboard open', () => {
     const caretRect = selection.getRangeAt(0).getBoundingClientRect()
 
     expect(caretRect.bottom).toBeLessThanOrEqual(visualViewport.height)
+  })
+})
+
+describe('TaskMainContent GitHub chip', () => {
+  it('represents the task with the most recently linked pull request', async () => {
+    // The detail API lists links newest first.
+    await renderMobileTaskDetail(
+      makeTaskDetail({ githubLinks: [openPrLink, mergedPrLink] }),
+    )
+
+    const chip = await screen.findByTestId('github-links-chip')
+
+    expect(chip.textContent).toBe('tq#441+1')
   })
 })

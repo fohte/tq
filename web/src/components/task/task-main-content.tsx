@@ -83,7 +83,8 @@ export function TaskMainContent({
       <div className="flex flex-wrap gap-2">
         {task.labels.length > 0 && <TaskTagChips labels={task.labels} />}
         <Chip>{task.context}</Chip>
-        <GithubLinksChipGroup links={task.githubLinks} />
+        {/* The chip expects oldest-first links; the detail API returns newest first. */}
+        <GithubLinksChipGroup links={task.githubLinks.toReversed()} />
         {task.projectId != null && <ProjectChip projectId={task.projectId} />}
       </div>
 
