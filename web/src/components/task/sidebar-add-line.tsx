@@ -2,14 +2,14 @@ import { SidebarFailure } from '#components/task/sidebar-failure'
 import { SidebarButton } from '#components/ui/sidebar-button'
 
 /** The attributes without a value, each one a button that adds its row. */
-export function SidebarAddLine({
+export function SidebarAddLine<Key extends string>({
   items,
   failures,
   onAdd,
 }: {
-  items: Array<{ key: string; label: string }>
+  items: Array<{ key: Key; label: string }>
   failures: string[]
-  onAdd: (key: string) => void
+  onAdd: (key: Key) => void
 }) {
   if (items.length === 0 && failures.length === 0) return null
 
@@ -26,7 +26,15 @@ export function SidebarAddLine({
           key={item.key}
           look="add"
           aria-label={`Set ${item.label}`}
+          // Closing a still empty row on mousedown would move this button away
+          // before the click lands, so the open input is blurred on click.
+          onMouseDown={(e) => {
+            e.preventDefault()
+          }}
           onClick={() => {
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur()
+            }
             onAdd(item.key)
           }}
         >

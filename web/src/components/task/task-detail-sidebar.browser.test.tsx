@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { userEvent as browserUserEvent } from 'vitest/browser'
 
 import {
   makeProjectDetail,
@@ -15,7 +16,12 @@ import { TaskSidebarStoryProviders } from '#components/task/task-sidebar-story-t
 import { makeTimeBlock } from '#components/task/time-block-test-fixtures'
 import type { ProjectField } from '#hooks/use-project-fields'
 import type { ProjectDetail } from '#hooks/use-projects'
-import { type TaskDetail, useUpdateTask } from '#hooks/use-tasks'
+import {
+  type TaskDetail,
+  useCompleteTask,
+  useUpdateTask,
+  useUpdateTaskStatus,
+} from '#hooks/use-tasks'
 import { formatLocalDate } from '#lib/date-range'
 import { partialMutation } from '#lib/test-utils'
 
@@ -24,6 +30,8 @@ vi.mock('#hooks/use-tasks', async (importOriginal) => {
   return {
     ...original,
     useUpdateTask: vi.fn(),
+    useUpdateTaskStatus: vi.fn(),
+    useCompleteTask: vi.fn(),
   }
 })
 
@@ -31,10 +39,31 @@ type UpdateTaskResult = ReturnType<typeof useUpdateTask>
 
 const mutateAsync = vi.fn<UpdateTaskResult['mutateAsync']>()
 
+function isCallback(value: unknown): value is () => void {
+  return typeof value === 'function'
+}
+
+/** A `mutate` that reports its failure to the caller at once. */
+function failingMutate(_input: unknown, options?: object) {
+  if (options != null && 'onError' in options && isCallback(options.onError)) {
+    options.onError()
+  }
+}
+
 beforeEach(() => {
   mutateAsync.mockReset()
   vi.mocked(useUpdateTask).mockReturnValue(
     partialMutation<UpdateTaskResult>({ mutateAsync }),
+  )
+  vi.mocked(useUpdateTaskStatus).mockReturnValue(
+    partialMutation<ReturnType<typeof useUpdateTaskStatus>>({
+      mutate: failingMutate,
+    }),
+  )
+  vi.mocked(useCompleteTask).mockReturnValue(
+    partialMutation<ReturnType<typeof useCompleteTask>>({
+      mutate: failingMutate,
+    }),
   )
 })
 
@@ -93,6 +122,10 @@ function layout() {
 
 function layoutAndSaves() {
   return { ...layout(), saves: mutateAsync.mock.calls }
+}
+
+function layoutAndAlerts() {
+  return { alerts: alerts(), ...layout() }
 }
 
 function alerts() {
@@ -194,23 +227,78 @@ describe('TaskSidebar', () => {
     expect(layoutAndSaves()).toEqual({ ...emptyLayout, saves: [] })
   })
 
-  it('reports a failed addition under the add line until it is retried', async () => {
-    mutateAsync.mockRejectedValueOnce(new Error('offline'))
-    mutateAsync.mockResolvedValue(emptyTask)
+  // Real clicks, so a button that moves on mousedown misses its click.
+  it.each(['due', 'repeat'])(
+    'adds another row on the first click while an added %s row is blank',
+    async (blank) => {
+      await renderSidebar(emptyTask)
+
+      await browserUserEvent.click(
+        screen.getByRole('button', { name: `Set ${blank}` }),
+      )
+      await browserUserEvent.click(
+        screen.getByRole('button', { name: 'Set start' }),
+      )
+
+      await waitFor(() => {
+        expect(layout()).toEqual({
+          rows: ['status', 'plan', 'start', 'priority', 'context'],
+          addable: emptyLayout.addable.filter((name) => name !== 'start'),
+        })
+      })
+    },
+  )
+
+  it('reports a failed addition under the add line and drops the row', async () => {
+    mutateAsync.mockRejectedValue(new Error('offline'))
     const user = userEvent.setup()
     await renderSidebar(emptyTask)
 
     await user.click(screen.getByRole('button', { name: 'Set due' }))
     await pickDue(user, 'today')
+
     await waitFor(() => {
-      expect(alerts()).toEqual(['Could not set due.'])
+      expect(layoutAndAlerts()).toEqual({
+        alerts: ['Could not set due.'],
+        ...emptyLayout,
+      })
     })
-    expect(layout()).toEqual(emptyLayout)
+  })
+
+  it('clears a failed addition when it is retried', async () => {
+    mutateAsync.mockRejectedValue(new Error('offline'))
+    const user = userEvent.setup()
+    await renderSidebar(emptyTask)
+    await user.click(screen.getByRole('button', { name: 'Set due' }))
+    await pickDue(user, 'today')
+    await screen.findByRole('alert')
 
     await user.click(screen.getByRole('button', { name: 'Set due' }))
 
     expect(alerts()).toEqual([])
   })
+
+  it.each([
+    ['todo', 'completed'],
+    ['completed', 'todo'],
+  ] as const)(
+    'reports a failed change from %s to %s under the status row',
+    async (from, to) => {
+      const user = userEvent.setup()
+      await renderSidebar({ ...emptyTask, status: from })
+
+      await user.click(
+        within(screen.getByRole('group', { name: 'status' })).getByRole(
+          'combobox',
+        ),
+      )
+      await user.click(await screen.findByRole('option', { name: to }))
+
+      await waitFor(() => {
+        expect(alerts()).toEqual(['Could not change status.'])
+      })
+    },
+  )
 
   it('reports a failed change under its row', async () => {
     mutateAsync.mockRejectedValue(new Error('offline'))
