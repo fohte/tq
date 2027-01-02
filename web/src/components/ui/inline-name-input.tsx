@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { SaveStateLabel } from '#components/ui/save-state'
+import { useMountedRef } from '#hooks/use-mounted-ref'
 import { isImeKeyEvent } from '#lib/keybindings'
 import { cn } from '#lib/utils'
 
@@ -69,14 +70,7 @@ export function InlineNameInput({
   const cancelledRef = useRef(false)
   const pressingRef = usePressing()
   const inputRef = useRef<HTMLInputElement>(null)
-  const mountedRef = useRef(true)
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
+  const mountedRef = useMountedRef()
 
   useEffect(() => {
     inputRef.current?.focus()

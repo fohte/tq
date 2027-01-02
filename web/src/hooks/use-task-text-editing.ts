@@ -2,6 +2,7 @@ import { ResultAsync } from 'neverthrow'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAutosave } from '#hooks/use-autosave'
+import { useMountedRef } from '#hooks/use-mounted-ref'
 import type { UpdateTaskInput } from '#hooks/use-task-mutations'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
@@ -25,13 +26,7 @@ export function useTaskTextEditing(
   // Once the screen is left nobody can retry, so the save waits for the
   // connection instead.
   const updateTaskLater = useUpdateTask()
-  const mountedRef = useRef(true)
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
+  const mountedRef = useMountedRef()
   // The field that takes focus; null while not editing.
   const [focusField, setFocusField] = useState<TaskTextField | null>(
     initiallyEditing ? 'title' : null,

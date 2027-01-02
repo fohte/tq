@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FramedEditor } from '#components/ui/framed-editor'
 import { MarkdownEditor } from '#components/ui/markdown-editor'
 import { useAutosave } from '#hooks/use-autosave'
+import { useMountedRef } from '#hooks/use-mounted-ref'
 import {
   type TaskChecklistItem,
   useUpdateTaskChecklistItem,
@@ -107,13 +108,7 @@ function NoteEditor({
   const updateItemLater = useUpdateTaskChecklistItem(taskId, {
     networkMode: 'online',
   })
-  const mountedRef = useRef(true)
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
+  const mountedRef = useMountedRef()
   const savedRef = useRef(item.note ?? '')
   const autosave = useAutosave(async (note: string) => {
     if (note === savedRef.current) return true
