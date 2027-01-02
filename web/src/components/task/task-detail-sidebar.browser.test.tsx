@@ -283,6 +283,54 @@ describe('TaskSidebar', () => {
       })
     })
 
+    // Dropping the typed text on blur would grow the candidates over the
+    // target before the click.
+    it.each([
+      ['start', 'textbox', 'Start date', '12/4'],
+      ['tags', 'textbox', 'Tag name', 'zzz'],
+    ])(
+      'presses the add line below a %s row with typed text',
+      async (blank, role, input, text) => {
+        await renderSidebar(emptyTask)
+        await press(screen.getByRole('button', { name: `Set ${blank}` }))
+        await userEvent.type(screen.getByRole(role, { name: input }), text)
+
+        await press(screen.getByRole('button', { name: 'Set repeat' }))
+
+        await waitFor(() => {
+          expect(rowNames()).toEqual([
+            'status',
+            'plan',
+            'repeat',
+            'priority',
+            'context',
+          ])
+        })
+      },
+    )
+
+    it('drops a blank custom field row', async () => {
+      await renderSidebar(
+        { ...task, projectId: project.id },
+        { project, projectFields: [unsetField] },
+      )
+      await press(screen.getByRole('button', { name: 'Set UnsetField' }))
+
+      await press(screen.getByRole('button', { name: 'Set start' }))
+
+      await waitFor(() => {
+        expect(rowNames()).toEqual([
+          'status',
+          'plan',
+          'start',
+          'priority',
+          'project',
+          'context',
+          'parent',
+        ])
+      })
+    })
+
     it('opens the value below the blank tags row', async () => {
       await renderSidebar(task)
       await press(screen.getByRole('button', { name: 'Set tags' }))

@@ -38,7 +38,9 @@ export function SidebarParentField({
   )
 
   const handleOpenChange = (next: boolean) => {
-    setQuery('')
+    // Dropping the draft on close would resize the candidates in the middle of
+    // the press that closes them.
+    if (next) setQuery('')
     onOpenChange(next)
   }
 

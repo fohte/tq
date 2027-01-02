@@ -51,7 +51,9 @@ export function SidebarTagsField({
             if (e.target !== inputRef.current) e.preventDefault()
           }}
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) tagInput.close()
+            // The draft is dropped on reopen, so the suggestions don't resize
+            // in the middle of the press that closes them.
+            if (!e.currentTarget.contains(e.relatedTarget)) onOpenChange(false)
           }}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return
@@ -128,6 +130,7 @@ export function SidebarTagsField({
             look="corner"
             aria-label="Edit tags"
             onClick={() => {
+              tagInput.changeInput('')
               onOpenChange(true)
             }}
           >

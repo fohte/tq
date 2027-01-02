@@ -30,7 +30,9 @@ export function useDateDraft({
   const typedDate = useParsedDates(open && typing ? [query] : [], parse)?.[0]
 
   const handleOpenChange = (next: boolean) => {
-    setQuery('')
+    // Dropping the draft on close would resize the candidates in the middle of
+    // the press that closes them.
+    if (next) setQuery('')
     onOpenChange(next)
   }
 
