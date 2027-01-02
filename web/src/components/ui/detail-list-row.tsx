@@ -58,7 +58,12 @@ export function DetailListRow({
   errors?: string[]
 }) {
   return (
-    <div role="group" aria-label={label} className="relative flex items-start">
+    // `isolate` keeps the row's z-indexes from rising over a sticky bar of the page.
+    <div
+      role="group"
+      aria-label={label}
+      className="relative isolate flex items-start"
+    >
       <span
         className={cn(
           'flex h-10 w-6 shrink-0 items-center md:h-7.5 [&_svg]:size-4',
