@@ -6,7 +6,6 @@ import { makeAgentSession } from '#components/agent-session/task-agent-session-t
 import { makeProjectDetail } from '#components/project/project-test-fixtures'
 import { makeGithubLink } from '#components/task/github-link-test-fixtures'
 import { makePrioritySettings } from '#components/task/priority-settings-test-fixtures'
-import { makeAuthorInfo } from '#components/task/task-author-test-fixtures'
 import {
   makeTaskChecklist,
   makeTaskChecklistItem,
@@ -166,6 +165,7 @@ function MainContentStory({
   checklists,
   tab = 'overview',
   narrow = false,
+  initiallyEditing = false,
 }: {
   task: TaskDetail
   pages: TaskPage[]
@@ -175,6 +175,7 @@ function MainContentStory({
   checklists?: TaskChecklist[] | undefined
   tab?: TaskDetailTab
   narrow?: boolean
+  initiallyEditing?: boolean
 }) {
   return (
     <Providers project={project} checklists={checklists}>
@@ -187,6 +188,7 @@ function MainContentStory({
           pages={pages}
           subtasks={subtasks}
           sessions={sessions}
+          initiallyEditing={initiallyEditing}
         />
       </div>
     </Providers>
@@ -338,37 +340,6 @@ export const WithSessions: Story = {
   },
 }
 
-export const LlmAuthored: Story = {
-  name: 'shows a task whose title and description were written by an agent',
-  args: {
-    task: {
-      ...baseTask,
-      title: 'Refactor the auth middleware',
-      titleAuthor: makeAuthorInfo({ kind: 'llm', agent: 'sample-agent' }),
-      descriptionAuthor: makeAuthorInfo({ kind: 'llm', agent: 'sample-agent' }),
-    },
-    pages: [],
-    subtasks: [],
-  },
-}
-
-export const ServiceAuthored: Story = {
-  name: 'shows a task whose title and description were written by a service',
-  args: {
-    task: {
-      ...baseTask,
-      title: 'Task created by a service',
-      titleAuthor: makeAuthorInfo({ kind: 'service', agent: 'sample-service' }),
-      descriptionAuthor: makeAuthorInfo({
-        kind: 'service',
-        agent: 'sample-service',
-      }),
-    },
-    pages: [],
-    subtasks: [],
-  },
-}
-
 const sampleProject: ProjectDetail = makeProjectDetail({
   id: 'aaaa0000-0000-0000-0000-000000000000',
   completionRate: 0.4,
@@ -440,4 +411,18 @@ export const LinksTab: Story = {
 export const ActivityTab: Story = {
   name: 'shows the sessions and comments under the activity tab',
   args: { ...tabbedArgs, narrow: true, tab: 'activity' },
+}
+
+export const Editing: Story = {
+  name: 'edits the title and description together',
+  args: {
+    task: { ...baseTask },
+    pages: [],
+    subtasks: [],
+    initiallyEditing: true,
+  },
+  parameters: {
+    // The frame of the description hangs outside the text column by design.
+    overflowCheck: { ignoreSelectors: ['[role="tabpanel"]'] },
+  },
 }

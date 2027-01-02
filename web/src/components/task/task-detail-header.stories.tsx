@@ -11,6 +11,7 @@ const meta = {
   args: {
     task: makeTaskDetail(),
     titleScrolledOut: false,
+    onEdit: () => {},
   },
   decorators: [
     (Story) => (
@@ -26,11 +27,18 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const AtTop: Story = {
-  name: 'shows the task number while the title is on screen',
+  name: 'shows the task number, the pencil, and the menu',
 }
 
 export const TitleScrolledOut: Story = {
   name: 'shows the title next to the number once the title has scrolled away',
   args: { titleScrolledOut: true },
   tags: ['mobile-only'],
+}
+
+export const Editing: Story = {
+  name: 'shows the save state and done in place of the pencil while editing',
+  args: {
+    editing: { saveState: 'idle', onRetry: () => {}, onDone: () => {} },
+  },
 }

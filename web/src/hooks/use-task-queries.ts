@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
+import { err } from 'neverthrow'
 import { useMemo } from 'react'
 
 import { api } from '#lib/api'
@@ -128,10 +129,13 @@ async function fetchTaskCount(filter: TaskCountFilter): Promise<number> {
     .then((body) => body.count)
 }
 
+export class TaskNotFoundError extends Error {}
+
 export async function fetchTaskDetail(id: string): Promise<TaskDetail> {
   const res = await api.api.tasks[':id'].$get({
     param: { id },
   })
+  if (res.status === 404) return unwrapOrThrow(err(new TaskNotFoundError()))
   return unwrapOrThrow(assertOk(res)).json()
 }
 

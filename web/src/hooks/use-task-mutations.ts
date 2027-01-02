@@ -128,10 +128,15 @@ export interface UpdateTaskInput {
   fieldValues?: Record<string, string | null>
 }
 
-export function useUpdateTask() {
+// `always` runs the save while offline too, so that it fails instead of waiting
+// for the connection.
+export function useUpdateTask({
+  networkMode = 'online',
+}: { networkMode?: 'online' | 'always' } = {}) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode,
     mutationFn: async ({
       id,
       input,
