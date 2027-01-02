@@ -13,6 +13,7 @@ export function DescriptionField({
   editing,
   autoFocus,
   onChange,
+  onEndKey,
   onAdd,
 }: {
   ref?: Ref<HTMLDivElement>
@@ -20,6 +21,7 @@ export function DescriptionField({
   editing: boolean
   autoFocus: boolean
   onChange: (markdown: string) => void
+  onEndKey: () => void
   onAdd: () => void
 }) {
   if (!editing && (description ?? '').trim() === '') {
@@ -56,6 +58,7 @@ export function DescriptionField({
         onEditingChange={() => {}}
         autoFocus={autoFocus}
         reportChangesImmediately
+        onEndKey={onEndKey}
         size="fit"
       />
     </div>

@@ -8,7 +8,8 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { page } from '@vitest/browser/context'
+// Real key presses: a synthetic one has no keyCode, which ProseMirror reads.
+import { page, userEvent as keys } from '@vitest/browser/context'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -283,84 +284,6 @@ describe('editing the title and description', () => {
     expect(read()).toEqual({ editing: true, focused: true })
   }, 30_000)
 
-  it('closes only the code block language list with Escape', async () => {
-    const { user, container } = await renderDetail({
-      shownTask: { ...task, description: '```\nsample code\n```' },
-    })
-    await editor(container)
-    await user.click(pencil())
-    const button = await waitFor(
-      () =>
-        assertDefined(
-          container.querySelector<HTMLElement>('.language-button'),
-          'the code block renders its language button',
-        ),
-      { timeout: 10_000 },
-    )
-    const search = () =>
-      container.querySelector<HTMLElement>('.language-picker input')
-    await user.click(button)
-    await waitFor(() => {
-      expect(search()).toHaveFocus()
-    })
-
-    await user.keyboard('{Escape}')
-    await act(async () => {})
-
-    const read = () => ({
-      expanded: button.getAttribute('data-expanded'),
-      editing: isEditing(),
-    })
-    await waitFor(() => {
-      expect(read()).toEqual({ expanded: 'false', editing: true })
-    })
-  }, 30_000)
-
-  it('closes only the editor menu with the first Escape', async () => {
-    const { user, container } = await renderDetail({
-      shownTask: { ...task, description: null },
-    })
-    await user.click(screen.getByRole('button', { name: 'Add description...' }))
-    await waitForEditorFocus(await editor(container))
-    const menu = () =>
-      container.querySelector('.milkdown-slash-menu[data-show="true"]')
-
-    await user.keyboard('/')
-    await waitFor(() => {
-      expect(menu()).not.toBeNull()
-    })
-    await user.keyboard('{Escape}')
-    await waitFor(() => {
-      expect(menu()).toBeNull()
-    })
-
-    expect(isEditing()).toBe(true)
-  }, 30_000)
-
-  it('leaves the modifier and Enter to a code block', async () => {
-    const { user, container } = await renderDetail({
-      shownTask: { ...task, description: '```\nsample code\n```' },
-    })
-    await editor(container)
-    await user.click(pencil())
-    const code = await waitFor(
-      () =>
-        assertDefined(
-          container.querySelector<HTMLElement>('.cm-content'),
-          'the code block renders',
-        ),
-      { timeout: 10_000 },
-    )
-    await user.click(code)
-    await waitFor(() => {
-      expect(code).toHaveFocus()
-    })
-
-    await user.keyboard(modEnter)
-
-    expect(isEditing()).toBe(true)
-  }, 30_000)
-
   it('keeps the text open after a failed save, and saves it on retry', async () => {
     mutateAsync.mockRejectedValue(new Error('offline'))
     const { user } = await renderDetail()
@@ -489,4 +412,153 @@ describe('editing the title and description', () => {
       { timeout: 300 },
     )
   })
+})
+
+async function startOnDescription(description: string | null) {
+  const utils = await renderDetail({ shownTask: { ...task, description } })
+  // The comment box has an editor too, and an empty description has none until
+  // the editing starts.
+  if (description == null) {
+    await keys.click(screen.getByRole('button', { name: 'Add description...' }))
+  } else {
+    await editor(utils.container)
+    await keys.click(pencil())
+  }
+  const body = await find(
+    utils.container,
+    '[data-task-text-editing] .ProseMirror',
+  )
+  return { ...utils, body }
+}
+
+function find(root: ParentNode, selector: string) {
+  return waitFor(
+    () =>
+      assertDefined(
+        root.querySelector<HTMLElement>(selector),
+        `${selector} renders`,
+      ),
+    { timeout: 10_000 },
+  )
+}
+
+const codeBlock = '```\nsample code\n```'
+const table = '| a | b |\n| - | - |\n| c | d |'
+
+describe('keys typed in the description', () => {
+  it.each([
+    ['Escape', '{Escape}'],
+    ['the modifier and Enter', modEnter],
+  ])(
+    'saves and ends with %s from a paragraph',
+    async (_, key) => {
+      const { body } = await startOnDescription('Sample body')
+      await keys.click(body)
+      await waitForEditorFocus(body)
+
+      await keys.keyboard('!')
+      await keys.keyboard(key)
+
+      await waitFor(() => {
+        expect(isEditing()).toBe(false)
+      })
+      expect(mutateAsync.mock.calls).toEqual([
+        [{ id: task.id, input: { description: body.textContent } }],
+      ])
+    },
+    30_000,
+  )
+
+  it.each([
+    {
+      popup: 'slash menu',
+      description: null,
+      open: async (_: HTMLElement, body: HTMLElement) => {
+        await waitForEditorFocus(body)
+        await keys.keyboard('/')
+      },
+      selector: '.milkdown-slash-menu[data-show="true"]',
+    },
+    {
+      popup: 'task candidates',
+      description: null,
+      open: async (_: HTMLElement, body: HTMLElement) => {
+        await waitForEditorFocus(body)
+        await keys.keyboard('#')
+      },
+      // The popup stays in place, emptied, once it closes.
+      selector: '.task-mention-autocomplete[data-show="true"] > div',
+    },
+    {
+      popup: 'link input',
+      description: 'Sample',
+      open: async (container: HTMLElement, body: HTMLElement) => {
+        await keys.dblClick(await find(body, 'p'))
+        const toolbar = await find(
+          container,
+          '.milkdown-toolbar[data-show="true"]',
+        )
+        await keys.click(
+          assertDefined(
+            Array.from(toolbar.querySelectorAll('button')).at(-1),
+            'the toolbar ends with the link button',
+          ),
+        )
+      },
+      selector: '.milkdown-link-edit[data-show="true"]',
+    },
+    {
+      popup: 'code block language list',
+      description: codeBlock,
+      open: async (container: HTMLElement) => {
+        await keys.click(await find(container, '.language-button'))
+      },
+      selector: '.language-picker input',
+    },
+  ])(
+    'closes only the $popup with the first Escape',
+    async ({ description, open, selector }) => {
+      const { container, body } = await startOnDescription(description)
+      await open(container, body)
+      await find(document, selector)
+
+      await keys.keyboard('{Escape}')
+      await waitFor(() => {
+        expect(document.querySelector(selector)).toBeNull()
+      })
+      const editingAfterFirst = isEditing()
+      await keys.keyboard('{Escape}')
+
+      await waitFor(() => {
+        expect(isEditing()).toBe(false)
+      })
+      expect(editingAfterFirst).toBe(true)
+    },
+    30_000,
+  )
+
+  it.each([
+    ['a code block', codeBlock, '.cm-content'],
+    ['a table', table, 'td'],
+  ])(
+    'leaves the modifier and Enter to %s',
+    async (_, description, selector) => {
+      const { body } = await startOnDescription(description)
+      const target = await find(body, selector)
+      await keys.click(target)
+      const before = body.innerHTML
+
+      await keys.keyboard(modEnter)
+      await act(async () => {})
+
+      const read = () => ({
+        editing: isEditing(),
+        changed: body.innerHTML !== before,
+      })
+      await waitFor(() => {
+        expect(read()).toEqual({ editing: true, changed: true })
+      })
+    },
+    30_000,
+  )
 })

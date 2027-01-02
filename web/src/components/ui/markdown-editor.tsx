@@ -34,6 +34,8 @@ type MarkdownEditorProps = MarkdownEditorCommonProps &
         autoFocus?: boolean
         /** Call `onChange` on every edit instead of after a pause. */
         reportChangesImmediately?: boolean
+        /** Escape or ⌘/Ctrl+Enter that no menu or block of the editor took. */
+        onEndKey?: () => void
       }
     | {
         /** Editors that are always editable do not support an editing toggle. */
@@ -42,6 +44,7 @@ type MarkdownEditorProps = MarkdownEditorCommonProps &
         onExitEditMode?: never
         autoFocus?: never
         reportChangesImmediately?: never
+        onEndKey?: never
       }
   )
 
@@ -79,6 +82,7 @@ export function MarkdownEditor({
   onExitEditMode,
   autoFocus = true,
   reportChangesImmediately = false,
+  onEndKey,
   focusAtEnd = false,
   size = 'default',
   ...editorProps
@@ -149,6 +153,7 @@ export function MarkdownEditor({
           mode={mode}
           focusOnEdit={(isControlled && autoFocus) || focusAtEnd}
           reportChangesImmediately={reportChangesImmediately}
+          onEndKey={onEndKey}
           focusAtEnd={focusAtEnd}
           skipNoopChanges={isControlled || focusAtEnd}
         />

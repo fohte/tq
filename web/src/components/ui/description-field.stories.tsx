@@ -11,6 +11,7 @@ const meta = {
     editing: false,
     autoFocus: false,
     onChange: () => {},
+    onEndKey: () => {},
     onAdd: () => {},
   },
   decorators: [

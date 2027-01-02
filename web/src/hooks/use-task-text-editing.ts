@@ -62,6 +62,7 @@ export function useTaskTextEditing(
     setFocusField(field)
   }
 
+  // Stable: the Markdown editor keeps the callback it was created with.
   const finish = useCallback(async () => {
     if (await flush()) setFocusField(null)
   }, [flush])
@@ -85,7 +86,7 @@ export function useTaskTextEditing(
   useEffect(() => {
     if (!editing) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      // The editor's menus, code blocks, and tables claim these keys first.
+      // The description's text arrives prevented and reports through the editor.
       if (e.defaultPrevented || isImeKeyEvent(e)) return
       const modifier = usesMetaKey(navigator.platform) ? e.metaKey : e.ctrlKey
       if (e.key !== 'Escape' && !(e.key === 'Enter' && modifier)) return

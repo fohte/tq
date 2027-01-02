@@ -228,6 +228,7 @@ export function TaskMainContent({
             editing={editing}
             autoFocus={text.focusField === 'description'}
             onChange={text.changeDescription}
+            onEndKey={() => void text.finish()}
             onAdd={() => {
               startEditing('description')
             }}
