@@ -5,7 +5,7 @@ import { useAutosave } from '#hooks/use-autosave'
 import type { UpdateTaskInput } from '#hooks/use-task-mutations'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
-import { isImeKeyEvent, usesMetaKey } from '#lib/keybindings'
+import { isEndEditingKey, isImeKeyEvent } from '#lib/keybindings'
 import { taskTextEditingSelector } from '#lib/task-text-editing'
 
 export type TaskTextField = 'title' | 'description'
@@ -21,6 +21,16 @@ export function useTaskTextEditing(
   initiallyEditing = false,
 ) {
   const updateTask = useUpdateTask({ networkMode: 'always' })
+  // Once the screen is left nobody can retry, so the save waits for the
+  // connection instead.
+  const updateTaskLater = useUpdateTask()
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   // The field that takes focus; null while not editing.
   const [focusField, setFocusField] = useState<TaskTextField | null>(
     initiallyEditing ? 'title' : null,
@@ -43,7 +53,10 @@ export function useTaskTextEditing(
     if (Object.keys(input).length === 0) return true
 
     return ResultAsync.fromPromise(
-      updateTask.mutateAsync({ id: saved.id, input }),
+      (mountedRef.current ? updateTask : updateTaskLater).mutateAsync({
+        id: saved.id,
+        input,
+      }),
       (error) => error,
     ).match(
       () => {
@@ -86,10 +99,10 @@ export function useTaskTextEditing(
   useEffect(() => {
     if (!editing) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      // The description's text arrives prevented and reports through the editor.
+      // ProseMirror prevents these keys in the description; its `onEndKey`
+      // handles them.
       if (e.defaultPrevented || isImeKeyEvent(e)) return
-      const modifier = usesMetaKey(navigator.platform) ? e.metaKey : e.ctrlKey
-      if (e.key !== 'Escape' && !(e.key === 'Enter' && modifier)) return
+      if (!isEndEditingKey(e, navigator.platform)) return
 
       const target = e.target instanceof Element ? e.target : null
       if (

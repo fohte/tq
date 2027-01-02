@@ -6,6 +6,7 @@ import {
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
@@ -36,7 +37,11 @@ async function renderTaskPage() {
     getParentRoute: () => rootRoute,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mirrors routeTree.gen.ts's own `as any` for wiring a file route into a route tree
   } as any)
-  rootRoute.addChildren([TaskDetailRoute])
+  const elsewhere = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+  })
+  rootRoute.addChildren([TaskDetailRoute, elsewhere])
   const router = createRouter({
     routeTree: rootRoute,
     history: createMemoryHistory({ initialEntries: [`/tasks/${task.id}`] }),
@@ -47,7 +52,7 @@ async function renderTaskPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return { queryClient, user: userEvent.setup() }
+  return { queryClient, router, user: userEvent.setup() }
 }
 
 afterEach(() => {
@@ -94,6 +99,42 @@ describe('TaskPage when the server does not answer', () => {
     },
     30_000,
   )
+
+  it('sends what failed once the connection is back, after the screen is left', async () => {
+    const fetch = vi
+      .spyOn(window, 'fetch')
+      .mockRejectedValue(new TypeError('offline'))
+    const { router, user } = await renderTaskPage()
+    onlineManager.setOnline(false)
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit title and description' }),
+    )
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' edited')
+    await user.click(screen.getByRole('button', { name: 'done' }))
+    await screen.findByRole('alert')
+    const sent: unknown[] = []
+    fetch.mockImplementation((_, init) => {
+      if (init?.method === 'PATCH') {
+        sent.push({ online: onlineManager.isOnline(), body: init.body })
+      }
+      return Promise.reject(new TypeError('offline'))
+    })
+
+    router.history.push('/')
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull()
+    })
+    onlineManager.setOnline(true)
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        {
+          online: true,
+          body: JSON.stringify({ title: 'Sample title edited' }),
+        },
+      ])
+    })
+  }, 30_000)
 
   it('says the task is not found once the server says it is gone', async () => {
     vi.spyOn(window, 'fetch').mockImplementation(() =>

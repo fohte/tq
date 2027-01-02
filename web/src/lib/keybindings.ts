@@ -16,7 +16,7 @@ export interface NavKeybinding extends Keybinding {
 }
 
 // Whether the platform's primary modifier is ⌘ rather than Ctrl.
-export function usesMetaKey(platform: string): boolean {
+function usesMetaKey(platform: string): boolean {
   return /^(mac|iphone|ipad|ipod)/i.test(platform)
 }
 
@@ -109,6 +109,13 @@ export const calendarKeybindings: Keybinding[] = [
 export const filterKeybindings: Keybinding[] = [
   { id: 'focus-filter', keys: '/', description: 'focus filter' },
 ]
+
+// Whether the key ends an editing session: Escape, or ⌘/Ctrl+Enter.
+export function isEndEditingKey(e: KeyboardEvent, platform: string): boolean {
+  if (e.key === 'Escape') return true
+  const modifier = usesMetaKey(platform) ? e.metaKey : e.ctrlKey
+  return e.key === 'Enter' && modifier
+}
 
 // Whether the key belongs to an IME composition.
 export function isImeKeyEvent(e: KeyboardEvent): boolean {

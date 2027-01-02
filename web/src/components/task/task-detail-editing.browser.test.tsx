@@ -21,7 +21,7 @@ import { DAY_QUEUE_KEY, queueKeys, WEEK_QUEUE_KEY } from '#hooks/use-queues'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { allTasksFilter, taskKeys } from '#hooks/use-tasks'
 import { formatLocalDate } from '#lib/date-range'
-import { usesMetaKey } from '#lib/keybindings'
+import { getSearchKeybinding } from '#lib/keybindings'
 import {
   activityKeys,
   commentKeys,
@@ -132,7 +132,10 @@ function shown() {
   }
 }
 
-const modifier = usesMetaKey(navigator.platform) ? 'Meta' : 'Control'
+const modifier =
+  getSearchKeybinding(navigator.platform).modifier === 'meta'
+    ? 'Meta'
+    : 'Control'
 const modEnter = `{${modifier}>}{Enter}{/${modifier}}`
 
 beforeEach(() => {
