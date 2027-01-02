@@ -562,3 +562,47 @@ describe('keys typed in the description', () => {
     30_000,
   )
 })
+
+describe('a blank title with a description that fails to save', () => {
+  it('shows the state of the description save', async () => {
+    let fail = () => {}
+    mutateAsync.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => {
+            reject(new Error('offline'))
+          }
+        }),
+    )
+    const { body } = await startOnDescription('Sample body')
+    await keys.clear(titleInput())
+    await keys.click(body)
+    await waitForEditorFocus(body)
+
+    await keys.keyboard('!')
+    await waitFor(
+      () => {
+        expect(mutateAsync).toHaveBeenCalled()
+      },
+      { timeout: 3000 },
+    )
+    const whileSaving = shown().saveState
+    act(() => {
+      fail()
+    })
+    await screen.findByRole('alert')
+
+    const read = () => ({
+      whileSaving,
+      afterFailure: shown().saveState,
+      retry: screen.queryByRole('button', { name: 'retry' }) != null,
+      calls: mutateAsync.mock.calls,
+    })
+    expect(read()).toEqual({
+      whileSaving: 'saving…',
+      afterFailure: 'not saved',
+      retry: true,
+      calls: [[{ id: task.id, input: { description: body.textContent } }]],
+    })
+  }, 30_000)
+})
