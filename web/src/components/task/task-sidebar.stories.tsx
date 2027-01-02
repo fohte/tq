@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ComponentProps } from 'react'
 
 import {
   makeProjectDetail,
@@ -133,8 +134,10 @@ function SidebarStory({
   task: TaskDetail
   project?: ProjectDetail | undefined
   projectFields?: ProjectField[] | undefined
-  defaultOpenField?: string | undefined
-  defaultFailedFields?: string[] | undefined
+  defaultOpenField?: ComponentProps<typeof TaskSidebar>['defaultOpenField']
+  defaultFailedFields?: ComponentProps<
+    typeof TaskSidebar
+  >['defaultFailedFields']
 }) {
   return (
     <TaskSidebarStoryProviders project={project} projectFields={projectFields}>

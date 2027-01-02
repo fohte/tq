@@ -32,6 +32,20 @@ import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { selectValueHandler } from '#lib/form-utils'
 
+type RowKey =
+  | 'status'
+  | 'plan'
+  | 'priority'
+  | 'context'
+  | 'start'
+  | 'due'
+  | 'remind'
+  | 'project'
+  | 'tags'
+  | 'parent'
+  | 'repeat'
+  | `field:${string}`
+
 export function TaskSidebar({
   task,
   defaultOpenField = null,
@@ -39,9 +53,9 @@ export function TaskSidebar({
 }: {
   task: TaskDetail
   /** Lets a story open a field without a play function. */
-  defaultOpenField?: string | null | undefined
+  defaultOpenField?: RowKey | null | undefined
   /** Lets a story render failed saves without a play function. */
-  defaultFailedFields?: string[] | undefined
+  defaultFailedFields?: RowKey[] | undefined
 }) {
   const [openField, setOpenField] = useState(defaultOpenField)
   const saves = useFieldSaves(defaultFailedFields)
@@ -54,13 +68,13 @@ export function TaskSidebar({
 
   // The attributes that only show when they have a value, in the order the
   // add line offers them.
-  const addable = [
+  const addable: Array<{ key: RowKey; label: string; present: boolean }> = [
     { key: 'start', label: 'start', present: task.startDate != null },
     { key: 'due', label: 'due', present: task.dueDate != null },
     { key: 'remind', label: 'remind', present: task.remindAt != null },
     { key: 'project', label: 'project', present: task.projectId != null },
     ...customFields.map((field) => ({
-      key: `field:${field.id}`,
+      key: `field:${field.id}` as const,
       label: field.name,
       present: optionIdOf(field.id) != null,
     })),
@@ -73,25 +87,25 @@ export function TaskSidebar({
       present: task.templateId != null || task.recurrenceRule != null,
     },
   ]
-  const present = (key: string) =>
+  const present = (key: RowKey) =>
     addable.find((field) => field.key === key)?.present ?? true
-  const visible = (key: string) =>
+  const visible = (key: RowKey) =>
     present(key) || openField === key || saves.adding.has(key)
 
-  const failureOf = (key: string, label: string) =>
+  const failureOf = (key: RowKey, label: string) =>
     saves.failed.has(key) ? `Could not change ${label}.` : undefined
 
-  const save = (key: string) => (saving: Promise<unknown>) => {
+  const save = (key: RowKey) => (saving: Promise<unknown>) => {
     saves.save(key, saving, !present(key))
   }
 
-  const setOpen = (key: string, open: boolean) => {
+  const setOpen = (key: RowKey, open: boolean) => {
     // A failed add was reported by the add line. Adding again starts clean.
     if (open && !present(key)) saves.clear(key)
     setOpenField((current) => (open ? key : current === key ? null : current))
   }
 
-  const row = (key: string, label: string = key): SidebarRowProps => ({
+  const row = (key: RowKey, label: string = key): SidebarRowProps => ({
     open: openField === key,
     onOpenChange: (open) => {
       setOpen(key, open)
@@ -176,7 +190,7 @@ export function TaskSidebar({
         />
       )}
       {customFields.map((field) => {
-        const key = `field:${field.id}`
+        const key = `field:${field.id}` as const
         return (
           <Fragment key={field.id}>
             {visible(key) && (

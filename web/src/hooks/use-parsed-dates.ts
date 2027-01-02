@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 /**
  * Reads each text as a date. Returns undefined until the dates of these exact
  * texts are ready, so a result for earlier input is never shown or picked.
+ * `parse` must keep the same identity across renders; an inline function
+ * re-parses forever.
  */
 export function useParsedDates(
   texts: readonly string[],

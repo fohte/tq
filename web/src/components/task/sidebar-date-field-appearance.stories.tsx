@@ -20,7 +20,7 @@ const meta = {
   args: {
     label: 'due',
     inputLabel: 'Due date',
-    placeholder: 'next friday, 12/4',
+    placeholder: '明日, 12/4',
     value: 'Nov 28',
     open: false,
     onOpenChange: () => {},
