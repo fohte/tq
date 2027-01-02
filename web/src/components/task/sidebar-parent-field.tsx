@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { SidebarParentFieldAppearance } from '#components/task/sidebar-parent-field-appearance'
+import type { SidebarRowProps } from '#components/task/sidebar-row-props'
 import { useSearchTasks } from '#hooks/use-search'
 import { useSelfAndDescendantIds, useUpdateTaskParent } from '#hooks/use-tasks'
 
@@ -8,15 +9,18 @@ export function SidebarParentField({
   taskId,
   parentNumber,
   parentTitle,
-}: {
+  open,
+  onOpenChange,
+  save,
+  failure,
+}: SidebarRowProps & {
   taskId: string
   parentNumber: number | null
   parentTitle: string | null
 }) {
-  const [isEditing, setIsEditing] = useState(false)
   const [query, setQuery] = useState('')
 
-  const invalidParentIds = useSelfAndDescendantIds(taskId, isEditing)
+  const invalidParentIds = useSelfAndDescendantIds(taskId, open)
   const updateParent = useUpdateTaskParent()
 
   const currentParent =
@@ -24,43 +28,52 @@ export function SidebarParentField({
       ? { number: parentNumber, title: parentTitle }
       : null
 
-  const { data: searchResults, isFetching } = useSearchTasks(query)
+  const {
+    data: searchResults,
+    isFetching,
+    isDebouncing,
+  } = useSearchTasks(query)
   const candidates = (searchResults ?? []).filter(
     (t) => !invalidParentIds.has(t.id),
   )
 
-  const stopEditing = () => {
-    setIsEditing(false)
+  const handleOpenChange = (next: boolean) => {
     setQuery('')
+    onOpenChange(next)
   }
 
   return (
     <SidebarParentFieldAppearance
       currentParent={currentParent}
-      isEditing={isEditing}
-      onOpenChange={(open) => {
-        if (open) {
-          setIsEditing(true)
-        } else {
-          stopEditing()
-        }
-      }}
+      isEditing={open}
+      onOpenChange={handleOpenChange}
       query={query}
       onQueryChange={setQuery}
-      isFetching={isFetching}
+      isSearching={isFetching || isDebouncing}
       candidates={candidates}
       onClear={() => {
-        updateParent.mutate({ id: taskId, parentId: null, parent: null })
-        stopEditing()
+        if (parentNumber != null) {
+          save(
+            updateParent.mutateAsync({
+              id: taskId,
+              parentId: null,
+              parent: null,
+            }),
+          )
+        }
+        handleOpenChange(false)
       }}
       onSelectCandidate={(candidate) => {
-        updateParent.mutate({
-          id: taskId,
-          parentId: candidate.id,
-          parent: { number: candidate.number, title: candidate.title },
-        })
-        stopEditing()
+        save(
+          updateParent.mutateAsync({
+            id: taskId,
+            parentId: candidate.id,
+            parent: { number: candidate.number, title: candidate.title },
+          }),
+        )
+        handleOpenChange(false)
       }}
+      failure={failure}
     />
   )
 }

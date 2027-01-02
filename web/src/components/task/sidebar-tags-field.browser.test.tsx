@@ -1,28 +1,66 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 
 import { seedContextLabels } from '#components/label/label-test-fixtures'
 import { SidebarTagsField } from '#components/task/sidebar-tags-field'
 import { resetSessionOpenSettings } from '#hooks/session-open-settings-test-fixtures'
+import { useUpdateTask } from '#hooks/use-tasks'
+import { partialMutation } from '#lib/test-utils'
+
+vi.mock('#hooks/use-tasks', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#hooks/use-tasks')>()
+  return {
+    ...original,
+    useUpdateTask: vi.fn(),
+  }
+})
+
+type UpdateTaskResult = ReturnType<typeof useUpdateTask>
+
+function mockMutate() {
+  const mutateAsync = vi.fn().mockResolvedValue(undefined)
+  vi.mocked(useUpdateTask).mockReturnValue(
+    partialMutation<UpdateTaskResult>({ mutateAsync }),
+  )
+  return mutateAsync
+}
+
+function EditingTags({ labels }: { labels: string[] }) {
+  const [open, setOpen] = useState(true)
+  // The view mode needs a router, so stop at the end of editing.
+  if (!open) return <p>closed</p>
+  return (
+    <SidebarTagsField
+      taskId="task-id"
+      context="personal"
+      labels={labels}
+      open={open}
+      onOpenChange={setOpen}
+      save={() => {}}
+    />
+  )
+}
+
+function renderEditingTags(labels: string[]) {
+  resetSessionOpenSettings({ localContext: 'work' })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  seedContextLabels(queryClient)
+  render(
+    <QueryClientProvider client={queryClient}>
+      <EditingTags labels={labels} />
+    </QueryClientProvider>,
+  )
+}
 
 describe('SidebarTagsField', () => {
   it('suggests labels from the task context', async () => {
-    resetSessionOpenSettings({ localContext: 'work' })
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    })
-    seedContextLabels(queryClient)
-    const user = userEvent.setup()
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <SidebarTagsField taskId="task-id" context="personal" labels={[]} />
-      </QueryClientProvider>,
-    )
-
-    await user.click(screen.getByRole('button', { name: '+ add tag' }))
+    mockMutate()
+    renderEditingTags([])
 
     await waitFor(() => {
       expect(
@@ -31,5 +69,36 @@ describe('SidebarTagsField', () => {
           .map((option) => option.innerText),
       ).toEqual(['#personal-only'])
     })
+  })
+
+  it('adds a typed tag on Enter and removes one with its button', async () => {
+    const mutate = mockMutate()
+    const user = userEvent.setup()
+    renderEditingTags(['chore'])
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'new{Enter}',
+    )
+    await user.click(screen.getByRole('button', { name: 'Remove chore' }))
+
+    expect(mutate.mock.calls).toEqual([
+      [{ id: 'task-id', input: { labels: ['chore', 'new'] } }],
+      [{ id: 'task-id', input: { labels: [] } }],
+    ])
+  })
+
+  it('ends editing on Escape and drops the typed text', async () => {
+    const mutate = mockMutate()
+    const user = userEvent.setup()
+    renderEditingTags([])
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'draft{Escape}',
+    )
+
+    expect(screen.queryByText('closed')).not.toBeNull()
+    expect(mutate.mock.calls).toEqual([])
   })
 })

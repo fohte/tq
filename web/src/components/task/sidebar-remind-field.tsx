@@ -1,87 +1,84 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
-import { SidebarRemindFieldAppearance } from '#components/task/sidebar-remind-field-appearance'
+import { SidebarDateFieldAppearance } from '#components/task/sidebar-date-field-appearance'
+import type { SidebarRowProps } from '#components/task/sidebar-row-props'
+import { useParsedDates } from '#hooks/use-parsed-dates'
 import { useUpdateTask } from '#hooks/use-tasks'
-import { formatReminderSummary, parseReminderInput } from '#lib/reminder-input'
+import {
+  formatAbsoluteReminder,
+  formatReminderSummary,
+  parseReminderInput,
+  REMINDER_PRESETS,
+} from '#lib/reminder-input'
 
 export function SidebarRemindField({
   taskId,
   remindAt,
-}: {
+  open,
+  onOpenChange,
+  save,
+  failure,
+}: SidebarRowProps & {
   taskId: string
   remindAt: string | null
 }) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [query, setQuery] = useState('')
-  const [parsedDate, setParsedDate] = useState<Date | null>(null)
-  // Guards against an in-flight parse for a stale keystroke overwriting the
-  // result of a newer one once its dynamic import resolves.
-  const requestIdRef = useRef(0)
-
   const updateTask = useUpdateTask()
+  const [query, setQuery] = useState('')
+  const typing = query.trim() !== ''
+  const typedDate = useParsedDates(
+    open && typing ? [query] : [],
+    parseReminderInput,
+  )?.[0]
 
-  const stopEditing = () => {
-    setIsEditing(false)
+  const handleOpenChange = (next: boolean) => {
     setQuery('')
-    setParsedDate(null)
+    onOpenChange(next)
   }
 
-  // A committing action (confirming a value or clearing) always wins over
-  // any still-in-flight parse from an earlier action — bumping the token
-  // here makes that earlier parse's eventual `.then` a no-op.
-  const commit = (date: Date) => {
-    requestIdRef.current++
-    updateTask.mutate({ id: taskId, input: { remindAt: date.toISOString() } })
-    stopEditing()
-  }
-
-  const clear = () => {
-    requestIdRef.current++
-    updateTask.mutate({ id: taskId, input: { remindAt: null } })
-    stopEditing()
-  }
-
-  const handleQueryChange = (value: string) => {
-    setQuery(value)
-    const requestId = ++requestIdRef.current
-
-    if (value.trim() === '') {
-      setParsedDate(null)
-      return
+  const commit = (date: Date | null) => {
+    const next = date?.toISOString() ?? null
+    if (next !== remindAt) {
+      save(updateTask.mutateAsync({ id: taskId, input: { remindAt: next } }))
     }
-    void parseReminderInput(value).then((date) => {
-      if (requestIdRef.current !== requestId) return
-      setParsedDate(date)
-    })
-  }
-
-  const selectPreset = (preset: string) => {
-    const requestId = ++requestIdRef.current
-    void parseReminderInput(preset).then((date) => {
-      if (requestIdRef.current !== requestId) return
-      if (date != null) commit(date)
-    })
+    handleOpenChange(false)
   }
 
   return (
-    <SidebarRemindFieldAppearance
-      remindAtLabel={
-        remindAt != null ? formatReminderSummary(new Date(remindAt)) : '—'
-      }
-      isEditing={isEditing}
-      onOpenChange={(open) => {
-        if (open) {
-          setIsEditing(true)
-        } else {
-          stopEditing()
-        }
-      }}
+    <SidebarDateFieldAppearance
+      label="remind"
+      inputLabel="Remind at"
+      placeholder="in 1h, 明日9時"
+      value={remindAt == null ? '' : formatReminderSummary(new Date(remindAt))}
+      open={open}
+      onOpenChange={handleOpenChange}
       query={query}
-      onQueryChange={handleQueryChange}
-      parsedDate={parsedDate}
-      onClear={clear}
-      onSelectPreset={selectPreset}
-      onCommit={commit}
+      onQueryChange={setQuery}
+      candidates={
+        typing
+          ? typedDate == null
+            ? []
+            : [
+                {
+                  label: formatAbsoluteReminder(typedDate),
+                  onSelect: () => {
+                    commit(typedDate)
+                  },
+                },
+              ]
+          : REMINDER_PRESETS.map((preset) => ({
+              label: preset,
+              onSelect: () => {
+                void parseReminderInput(preset).then((date) => {
+                  if (date != null) commit(date)
+                })
+              },
+            }))
+      }
+      unrecognized={typing && typedDate === null}
+      onClear={() => {
+        commit(null)
+      }}
+      failure={failure}
     />
   )
 }

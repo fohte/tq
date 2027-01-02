@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { toggleWeekday } from '#components/schedule/create-schedule-modal'
 import { SidebarRecurrenceFieldAppearance } from '#components/task/sidebar-recurrence-field-appearance'
+import type { SidebarRowProps } from '#components/task/sidebar-row-props'
 import { useUpdateTaskRecurrenceRule } from '#hooks/use-tasks'
 import {
   buildRecurrenceRule,
@@ -15,13 +16,16 @@ export function SidebarRecurrenceField({
   dueDate,
   recurrenceRule,
   templateId,
-}: {
+  open,
+  onOpenChange,
+  save,
+  failure,
+}: SidebarRowProps & {
   taskId: string
   dueDate: string | null
   recurrenceRule: RecurrenceRule | null
   templateId: string | null
 }) {
-  const [isEditing, setIsEditing] = useState(false)
   const updateRecurrenceRule = useUpdateTaskRecurrenceRule()
 
   // A 'custom' rule (only reachable via the API/MCP directly, never created
@@ -70,9 +74,9 @@ export function SidebarRecurrenceField({
     setDaysOfWeek(rule.daysOfWeek ?? [])
   }
 
-  const handleOpenChange = (open: boolean) => {
-    if (open) resetDraft()
-    setIsEditing(open)
+  const handleOpenChange = (next: boolean) => {
+    if (next) resetDraft()
+    onOpenChange(next)
   }
 
   const toggleDay = (day: number) => {
@@ -109,16 +113,22 @@ export function SidebarRecurrenceField({
 
   const handleSave = () => {
     if (!canSave) return
-    updateRecurrenceRule.mutate({ id: taskId, recurrenceRule: draftRule })
-    setIsEditing(false)
+    save(
+      updateRecurrenceRule.mutateAsync({
+        id: taskId,
+        recurrenceRule: draftRule,
+      }),
+    )
+    onOpenChange(false)
   }
 
   return (
     <SidebarRecurrenceFieldAppearance
       templateId={templateId}
       recurrenceRule={recurrenceRule}
-      isEditing={isEditing}
+      isEditing={open}
       onOpenChange={handleOpenChange}
+      failure={failure}
       type={type}
       onTypeChange={setType}
       intervalInput={intervalInput}

@@ -19,9 +19,9 @@ const taskId = '00000000-0000-0000-0000-000000000001'
 
 describe('SidebarPriorityField', () => {
   it('saves the selected configured priority value', async () => {
-    const mutate = vi.fn<ReturnType<typeof useUpdateTask>['mutate']>()
+    const mutateAsync = vi.fn().mockResolvedValue(undefined)
     mockUseUpdateTask.mockReturnValue(
-      partialMutation<ReturnType<typeof useUpdateTask>>({ mutate }),
+      partialMutation<ReturnType<typeof useUpdateTask>>({ mutateAsync }),
     )
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -33,22 +33,22 @@ describe('SidebarPriorityField', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <SidebarPriorityField taskId={taskId} priority={0} />
+        <SidebarPriorityField taskId={taskId} priority={0} save={() => {}} />
       </QueryClientProvider>,
     )
 
     await user.click(screen.getByRole('combobox', { name: 'Priority' }))
     await user.click(screen.getByText('Later'))
 
-    expect(mutate.mock.calls).toEqual([
+    expect(mutateAsync.mock.calls).toEqual([
       [{ id: taskId, input: { priority: -1 } }],
     ])
   })
 
   it('clears a configured priority when Inbox is selected', async () => {
-    const mutate = vi.fn<ReturnType<typeof useUpdateTask>['mutate']>()
+    const mutateAsync = vi.fn().mockResolvedValue(undefined)
     mockUseUpdateTask.mockReturnValue(
-      partialMutation<ReturnType<typeof useUpdateTask>>({ mutate }),
+      partialMutation<ReturnType<typeof useUpdateTask>>({ mutateAsync }),
     )
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -60,14 +60,14 @@ describe('SidebarPriorityField', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <SidebarPriorityField taskId={taskId} priority={-1} />
+        <SidebarPriorityField taskId={taskId} priority={-1} save={() => {}} />
       </QueryClientProvider>,
     )
 
     await user.click(screen.getByRole('combobox', { name: 'Priority' }))
     await user.click(screen.getByText('Inbox'))
 
-    expect(mutate.mock.calls).toEqual([
+    expect(mutateAsync.mock.calls).toEqual([
       [{ id: taskId, input: { priority: null } }],
     ])
   })

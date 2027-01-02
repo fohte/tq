@@ -162,15 +162,15 @@ export function useUpdateTask() {
         previousDetail != null &&
         input.projectId !== undefined &&
         input.projectId !== previousDetail.projectId
-      const detailInput = detailProjectChanged
-        ? { ...optimisticInput, fieldValues: [] }
-        : optimisticInput
       const listInput = omitTaskDescription(optimisticInput)
 
       if (previousDetail) {
         queryClient.setQueryData<TaskDetail>(taskKeys.detail(id), {
           ...previousDetail,
-          ...detailInput,
+          ...optimisticInput,
+          fieldValues: detailProjectChanged
+            ? []
+            : applyFieldValues(previousDetail.fieldValues, input.fieldValues),
           updatedAt: optimisticTimestamp,
         })
       }
@@ -215,6 +215,22 @@ export function useUpdateTask() {
       }
     },
   })
+}
+
+function applyFieldValues(
+  current: TaskDetail['fieldValues'],
+  changes: UpdateTaskInput['fieldValues'],
+): TaskDetail['fieldValues'] {
+  if (changes == null) return current
+  return [
+    ...current.filter((value) => !(value.fieldId in changes)),
+    // The names come with the refetch; the detail screen reads only the ids.
+    ...Object.entries(changes).flatMap(([fieldId, optionId]) =>
+      optionId == null
+        ? []
+        : [{ fieldId, optionId, fieldName: '', optionName: '' }],
+    ),
+  ]
 }
 
 function omitTaskFieldValues(

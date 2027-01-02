@@ -3,14 +3,40 @@ import { describe, expect, it } from 'vitest'
 import {
   formatAbsoluteReminder,
   formatReminderSummary,
+  parseDateInput,
   parseReminderInput,
 } from '#lib/reminder-input'
 
 describe('formatAbsoluteReminder', () => {
-  it('formats a date with the English weekday', () => {
-    expect(formatAbsoluteReminder(new Date(2026, 8, 9, 9, 0))).toBe(
-      '2026/09/09 (Wed) 09:00',
+  const now = new Date(2026, 8, 8, 10, 0)
+
+  it('formats a date of this year without the year', () => {
+    expect(formatAbsoluteReminder(new Date(2026, 11, 4, 10, 0), now)).toBe(
+      'Dec 4 (Fri) 10:00',
     )
+  })
+
+  it('adds the year to a date of another year', () => {
+    expect(formatAbsoluteReminder(new Date(2028, 11, 4, 10, 0), now)).toBe(
+      'Dec 4, 2028 (Mon) 10:00',
+    )
+  })
+})
+
+describe('parseDateInput', () => {
+  const now = new Date(2026, 8, 8, 10, 0)
+
+  it.each([
+    ['today', 'Tue Sep 08 2026'],
+    // "next" means the week after this one, even before this week's Friday.
+    ['next friday', 'Fri Sep 18 2026'],
+    ['明日', 'Wed Sep 09 2026'],
+    ['今日 9時', 'Tue Sep 08 2026'],
+    ['2028-12-04', 'Mon Dec 04 2028'],
+    ['あいうえお', undefined],
+  ])('reads %s', async (text, expected) => {
+    const date = await parseDateInput(text, now)
+    expect(date?.toDateString()).toBe(expected)
   })
 })
 
@@ -31,7 +57,7 @@ describe('formatReminderSummary', () => {
 
   it('falls back to the full absolute format further out', () => {
     expect(formatReminderSummary(new Date(2026, 8, 14, 9, 0), now)).toBe(
-      '2026/09/14 (Mon) 09:00',
+      'Sep 14 (Mon) 09:00',
     )
   })
 })

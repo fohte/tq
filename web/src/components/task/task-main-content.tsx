@@ -1,13 +1,9 @@
 import { Button } from '@fohte/ui/button'
-import { Chip } from '@fohte/ui/chip'
 import { FieldTrigger } from '@fohte/ui/field-trigger'
 import { Input } from '@fohte/ui/input'
-import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { AuthorLabel } from '#components/task/author-label'
-import { GithubLinksChipGroup } from '#components/task/github-links-chip-group'
-import { ProjectChip } from '#components/task/project-chip'
 import { StatusIcon } from '#components/task/status-icon'
 import { TaskActivity } from '#components/task/task-activity'
 import { TaskChecklistSection } from '#components/task/task-checklist-section'
@@ -43,7 +39,6 @@ import {
   getTaskDetailTabCounts,
   type TaskDetailTab,
 } from '#lib/task-detail-tabs'
-import { tagFilterSearch } from '#lib/tasks-query'
 import { cn } from '#lib/utils'
 
 // --- Main Content ---
@@ -159,17 +154,6 @@ export function TaskMainContent({
             'pl-6 max-md:py-4 max-md:pl-10',
           )}
         >
-          {/* Tag / Context / GitHub chips */}
-          <div className="flex flex-wrap gap-2">
-            {task.labels.length > 0 && <TaskTagChips labels={task.labels} />}
-            <Chip>{task.context}</Chip>
-            {/* The chip expects oldest-first links; the detail API returns newest first. */}
-            <GithubLinksChipGroup links={task.githubLinks.toReversed()} />
-            {task.projectId != null && (
-              <ProjectChip projectId={task.projectId} />
-            )}
-          </div>
-
           <TaskDescription
             taskId={task.id}
             defaultValue={task.description}
@@ -284,30 +268,6 @@ export function TaskMainContent({
         </div>
       </div>
     </div>
-  )
-}
-
-// --- Tag Chips ---
-
-function TaskTagChips({ labels }: { labels: string[] }) {
-  const navigate = useNavigate()
-
-  return (
-    <>
-      {labels.map((label) => (
-        <Chip
-          key={label}
-          as="button"
-          size="sm"
-          onClick={() => {
-            void navigate({ to: '/tasks', search: tagFilterSearch(label) })
-          }}
-        >
-          <span className="text-primary font-bold">#</span>
-          {label}
-        </Chip>
-      ))}
-    </>
   )
 }
 

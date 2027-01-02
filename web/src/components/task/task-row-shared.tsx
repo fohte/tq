@@ -26,7 +26,10 @@ export function useHandleStatusChange(
   taskNumber: number,
   status: Task['status'],
   statusReason: Task['statusReason'],
+  onError?: () => void,
 ) {
+  const mutateOptions: [{ onError: () => void }] | [] =
+    onError == null ? [] : [{ onError }]
   const completeTask = useCompleteTask()
   const updateStatus = useUpdateTaskStatus()
   const [duplicatePickerOpen, setDuplicatePickerOpen] = useState(false)
@@ -47,22 +50,28 @@ export function useHandleStatusChange(
       // the task, so it must go through /status rather than /complete:
       // /complete 409s on an already-completed task, and its recurrence
       // side effect only belongs to the actual close transition.
-      updateStatus.mutate({
-        id,
-        taskNumber,
-        status: 'completed',
-        previousStatus: status,
-        statusReason: reason,
-        ...duplicateOfTaskIdField,
-      })
+      updateStatus.mutate(
+        {
+          id,
+          taskNumber,
+          status: 'completed',
+          previousStatus: status,
+          statusReason: reason,
+          ...duplicateOfTaskIdField,
+        },
+        ...mutateOptions,
+      )
     } else {
-      completeTask.mutate({
-        id,
-        taskNumber,
-        previousStatus: status,
-        statusReason: reason,
-        ...duplicateOfTaskIdField,
-      })
+      completeTask.mutate(
+        {
+          id,
+          taskNumber,
+          previousStatus: status,
+          statusReason: reason,
+          ...duplicateOfTaskIdField,
+        },
+        ...mutateOptions,
+      )
     }
   }
 
@@ -73,7 +82,7 @@ export function useHandleStatusChange(
   const handleValueChange = (value: StatusPickerValue) => {
     if (value === currentValue) return
     if (value === 'todo') {
-      updateStatus.mutate({ id, status: value })
+      updateStatus.mutate({ id, status: value }, ...mutateOptions)
       return
     }
     if (value === 'duplicate') {

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarParentField } from '#components/task/sidebar-parent-field'
+import { SidebarRowHarness } from '#components/task/sidebar-row-test-fixtures'
 import { makeTask } from '#components/task/task-row-test-fixtures'
 import { useSearchTasks } from '#hooks/use-search'
 import {
@@ -38,6 +39,29 @@ const mockUseSearchTasks = vi.mocked(useSearchTasks)
 type UseTaskListResult = ReturnType<typeof useTaskList>
 type UseUpdateTaskParentResult = ReturnType<typeof useUpdateTaskParent>
 type UseSearchTasksResult = ReturnType<typeof useSearchTasks>
+
+function renderParentField(parent?: { number: number; title: string }) {
+  render(
+    <SidebarRowHarness>
+      {(row) => (
+        <SidebarParentField
+          {...row}
+          taskId={currentTask.id}
+          parentNumber={parent?.number ?? null}
+          parentTitle={parent?.title ?? null}
+        />
+      )}
+    </SidebarRowHarness>,
+  )
+}
+
+function mockMutate() {
+  const mutateAsync = vi.fn().mockResolvedValue(undefined)
+  mockUseUpdateTaskParent.mockReturnValue(
+    partialMutation<UseUpdateTaskParentResult>({ mutateAsync }),
+  )
+  return mutateAsync
+}
 
 function parentFieldSnapshot(display: unknown, taskListCalls: unknown[]) {
   return { display, taskListCalls }
@@ -100,20 +124,12 @@ describe('SidebarParentField', () => {
     mockUseSearchTasks.mockReturnValue(
       partialMutation<UseSearchTasksResult>({ data: [], isFetching: false }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     const user = userEvent.setup()
     mockUseTaskList.mockClear()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={null}
-        parentTitle={null}
-      />,
-    )
+    renderParentField()
 
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByRole('button'))
 
     expect(
       parentFieldSnapshot(
@@ -161,18 +177,10 @@ describe('SidebarParentField', () => {
     mockUseSearchTasks.mockReturnValue(
       partialMutation<UseSearchTasksResult>({ data: [], isFetching: false }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     mockUseTaskList.mockClear()
 
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={existingParentTask.number}
-        parentTitle={existingParentTask.title}
-      />,
-    )
+    renderParentField(existingParentTask)
 
     expect(
       parentFieldSnapshot(
@@ -202,7 +210,6 @@ describe('SidebarParentField', () => {
   })
 
   it('selects a candidate and updates the parent', async () => {
-    const mutate = vi.fn()
     mockUseTaskList.mockReturnValue(
       partialMutation<UseTaskListResult>({
         categorized: { all: [currentTask] },
@@ -214,19 +221,11 @@ describe('SidebarParentField', () => {
         isFetching: false,
       }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={null}
-        parentTitle={null}
-      />,
-    )
+    renderParentField()
 
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByRole('button'))
     await user.type(screen.getByPlaceholderText('Search tasks...'), 'Deploy')
     await user.click(screen.getByText(searchCandidate.title))
 
@@ -249,19 +248,11 @@ describe('SidebarParentField', () => {
         isFetching: false,
       }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={null}
-        parentTitle={null}
-      />,
-    )
+    renderParentField()
 
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByRole('button'))
     await user.type(screen.getByPlaceholderText('Search tasks...'), 'Deploy')
     await user.click(screen.getByText(searchCandidate.title))
 
@@ -269,7 +260,6 @@ describe('SidebarParentField', () => {
   })
 
   it('clears the parent when the "—" row is clicked', async () => {
-    const mutate = vi.fn()
     mockUseTaskList.mockReturnValue(
       partialMutation<UseTaskListResult>({
         categorized: { all: [currentTask, existingParentTask] },
@@ -278,24 +268,16 @@ describe('SidebarParentField', () => {
     mockUseSearchTasks.mockReturnValue(
       partialMutation<UseSearchTasksResult>({ data: [], isFetching: false }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={existingParentTask.number}
-        parentTitle={existingParentTask.title}
-      />,
-    )
+    renderParentField(existingParentTask)
 
     await user.click(
       screen.getByRole('button', {
         name: `#${String(existingParentTask.number)} ${existingParentTask.title}`,
       }),
     )
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByText('—'))
 
     expect(mutate).toHaveBeenCalledWith({
       id: currentTask.id,
@@ -313,24 +295,16 @@ describe('SidebarParentField', () => {
     mockUseSearchTasks.mockReturnValue(
       partialMutation<UseSearchTasksResult>({ data: [], isFetching: false }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={existingParentTask.number}
-        parentTitle={existingParentTask.title}
-      />,
-    )
+    renderParentField(existingParentTask)
 
     await user.click(
       screen.getByRole('button', {
         name: `#${String(existingParentTask.number)} ${existingParentTask.title}`,
       }),
     )
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByText('—'))
 
     expect(screen.queryByPlaceholderText('Search tasks...')).toBeNull()
   })
@@ -367,20 +341,12 @@ describe('SidebarParentField', () => {
         isFetching: false,
       }),
     )
-    mockUseUpdateTaskParent.mockReturnValue(
-      partialMutation<UseUpdateTaskParentResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     const user = userEvent.setup()
     mockUseTaskList.mockClear()
-    render(
-      <SidebarParentField
-        taskId={currentTask.id}
-        parentNumber={null}
-        parentTitle={null}
-      />,
-    )
+    renderParentField()
 
-    await user.click(screen.getByRole('button', { name: '—' }))
+    await user.click(screen.getByRole('button'))
     await user.type(screen.getByPlaceholderText('Search tasks...'), 'task')
 
     expect(

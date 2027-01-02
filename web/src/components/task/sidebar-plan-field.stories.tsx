@@ -43,7 +43,7 @@ function withSeededQueues(dayTaskIds: string[], weekTaskIds: string[]) {
     seedQueues(queryClient, dayTaskIds, weekTaskIds)
     return (
       <QueryClientProvider client={queryClient}>
-        <div className="w-60 border-l border-border p-4">
+        <div className="w-80">
           <Story />
         </div>
       </QueryClientProvider>
@@ -56,6 +56,10 @@ const meta = {
   component: SidebarPlanField,
   parameters: {
     layout: 'centered',
+  },
+  args: {
+    save: () => {},
+    savePriority: () => {},
   },
 } satisfies Meta<typeof SidebarPlanField>
 

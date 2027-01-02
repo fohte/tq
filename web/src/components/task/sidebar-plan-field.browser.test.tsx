@@ -32,9 +32,9 @@ type UpdateTaskResult = ReturnType<typeof useUpdateTask>
 
 const taskId = '00000000-0000-0000-0000-000000000001'
 
-function setUp(plan: TaskPlanResult['plan'] = '') {
+function setUp(priority: TaskPriority, plan: TaskPlanResult['plan'] = '') {
   const setPlan = vi.fn<TaskPlanResult['setPlan']>()
-  const mutate = vi.fn<UpdateTaskResult['mutate']>()
+  const mutateAsync = vi.fn().mockResolvedValue(undefined)
   mockUseTaskPlan.mockReturnValue(
     partialMutation<TaskPlanResult>({
       plan,
@@ -44,23 +44,29 @@ function setUp(plan: TaskPlanResult['plan'] = '') {
     }),
   )
   mockUseUpdateTask.mockReturnValue(
-    partialMutation<UpdateTaskResult>({ mutate }),
+    partialMutation<UpdateTaskResult>({ mutateAsync }),
   )
-  return { setPlan, mutate }
+  render(
+    <SidebarPlanField
+      taskId={taskId}
+      priority={priority}
+      save={() => {}}
+      savePriority={() => {}}
+    />,
+  )
+  return () => ({
+    plan: setPlan.mock.calls,
+    taskUpdates: mutateAsync.mock.calls,
+  })
 }
 
 describe('SidebarPlanField', () => {
   it('selecting "today" sets an unset priority to zero', async () => {
-    const { setPlan, mutate } = setUp()
     const user = userEvent.setup()
-    render(<SidebarPlanField taskId={taskId} priority={null} />)
+    const readResult = setUp(null)
 
     await user.click(screen.getByText('today'))
 
-    const readResult = () => ({
-      plan: setPlan.mock.calls,
-      taskUpdates: mutate.mock.calls,
-    })
     expect(readResult()).toEqual({
       plan: [['day']],
       taskUpdates: [[{ id: taskId, input: { priority: 0 } }]],
@@ -70,16 +76,11 @@ describe('SidebarPlanField', () => {
   it.each([-1, 0, 1, 2] as const)(
     'selecting "today" preserves the configured priority %s',
     async (priority: Exclude<TaskPriority, null>) => {
-      const { setPlan, mutate } = setUp()
       const user = userEvent.setup()
-      render(<SidebarPlanField taskId={taskId} priority={priority} />)
+      const readResult = setUp(priority)
 
       await user.click(screen.getByText('today'))
 
-      const readResult = () => ({
-        plan: setPlan.mock.calls,
-        taskUpdates: mutate.mock.calls,
-      })
       expect(readResult()).toEqual({
         plan: [['day']],
         taskUpdates: [],
@@ -90,16 +91,11 @@ describe('SidebarPlanField', () => {
   it.each([null, -1, 0, 1, 2] as const)(
     'clearing the plan does not change priority (%s)',
     async (priority) => {
-      const { setPlan, mutate } = setUp('day')
       const user = userEvent.setup()
-      render(<SidebarPlanField taskId={taskId} priority={priority} />)
+      const readResult = setUp(priority, 'day')
 
-      await user.click(screen.getByText('—'))
+      await user.click(screen.getByText('none'))
 
-      const readResult = () => ({
-        plan: setPlan.mock.calls,
-        taskUpdates: mutate.mock.calls,
-      })
       expect(readResult()).toEqual({
         plan: [['']],
         taskUpdates: [],

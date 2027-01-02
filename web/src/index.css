@@ -45,6 +45,11 @@
 
 /* repeat(6) matches the items of the content column in the two-column layout;
  * the trailing 1fr absorbs the extra height of the attribute column. */
+/* Name and value of one attribute in the task detail. */
+@utility grid-task-field {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
 @utility grid-task-detail {
   grid-template-columns: minmax(0, 48rem);
 }

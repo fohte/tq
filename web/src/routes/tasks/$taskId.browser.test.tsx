@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeGithubLink } from '#components/task/github-link-test-fixtures'
 import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
+import { makeTimeBlock } from '#components/task/time-block-test-fixtures'
 import { allTasksFilter, type TaskDetail } from '#hooks/use-tasks'
 import { atIndex } from '#lib/test-utils'
 // Import after mocks
@@ -208,8 +209,8 @@ describe('TaskPage', () => {
     })
     await renderTaskPage()
     const getActual = () => ({
-      statusFields: screen.getAllByText('STATUS').length,
-      contextFields: screen.getAllByText('CONTEXT').length,
+      statusFields: screen.getAllByText('status').length,
+      contextFields: screen.getAllByText('context').length,
     })
     const expected = {
       statusFields: 1,
@@ -384,6 +385,11 @@ describe('TaskPage', () => {
 // A 900px window leaves a content area too narrow for two columns.
 const NARROW_VIEWPORT = { width: 900, height: 800 }
 
+/** Enough rows for the overview to scroll past the title on a phone. */
+const manyTimeBlocks = Array.from({ length: 20 }, (_, i) =>
+  makeTimeBlock({ id: `block-${String(i)}` }),
+)
+
 function showTask(overrides: Partial<TaskDetail> = {}) {
   mockUseTask.mockReturnValue({
     data: { ...mockTask, ...overrides },
@@ -482,6 +488,7 @@ describe('TaskPage tabs', () => {
   it('starts the new panel right below the pinned tabs on a phone', async () => {
     await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
     showTask({
+      timeBlocks: manyTimeBlocks,
       githubLinks: Array.from({ length: 20 }, (_, i) =>
         makeGithubLink({ id: `link-${String(i)}`, number: i + 1 }),
       ),
@@ -505,7 +512,7 @@ describe('TaskPage tabs', () => {
 
   it('shows the title in the phone bar only while the title is scrolled out', async () => {
     await page.viewport(MOBILE_VIEWPORT.width, MOBILE_VIEWPORT.height)
-    showTask()
+    showTask({ timeBlocks: manyTimeBlocks })
     await renderTaskPage()
     const bar = screen.getByRole('banner')
 

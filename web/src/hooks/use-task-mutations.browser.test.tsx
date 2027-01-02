@@ -166,7 +166,7 @@ describe('useUpdateTask priority optimism', () => {
 })
 
 describe('useUpdateTask custom field values', () => {
-  it('keeps response-shaped field values until the server refetches', async () => {
+  it('applies the selected option to the detail and leaves lists until the refetch', async () => {
     const fieldValue = makeTaskFieldValue()
     const task = makeTask({ id: taskId, fieldValues: [fieldValue] })
     const detail = makeTaskDetail({ id: taskId, fieldValues: [fieldValue] })
@@ -217,7 +217,16 @@ describe('useUpdateTask custom field values', () => {
       ],
       cache: {
         list: [normalizeUpdatedAt(task)],
-        detail: normalizeUpdatedAt(detail),
+        detail: normalizeUpdatedAt({
+          ...detail,
+          fieldValues: [
+            makeTaskFieldValue({
+              optionId: 'option-review',
+              fieldName: '',
+              optionName: '',
+            }),
+          ],
+        }),
       },
     })
 

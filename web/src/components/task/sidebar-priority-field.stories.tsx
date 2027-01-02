@@ -20,7 +20,11 @@ function SidebarPriorityFieldStory() {
   return (
     <Providers>
       <div className="w-60 border-l border-border p-4">
-        <SidebarPriorityField taskId="task-example" priority={0} />
+        <SidebarPriorityField
+          taskId="task-example"
+          priority={0}
+          save={() => {}}
+        />
       </div>
     </Providers>
   )

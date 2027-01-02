@@ -39,11 +39,21 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="relative w-56 border-l border-border p-4">
-        <Story />
-      </div>
+      <QueryClientProvider
+        client={createSeededQueryClient([projectA, projectB])}
+      >
+        <div className="relative w-56 border-l border-border p-4">
+          <Story />
+        </div>
+      </QueryClientProvider>
     ),
   ],
+  args: {
+    taskId,
+    open: false,
+    onOpenChange: () => {},
+    save: () => {},
+  },
 } satisfies Meta<typeof SidebarProjectField>
 
 export default meta
@@ -52,33 +62,13 @@ type Story = StoryObj<typeof meta>
 export const NoProject: Story = {
   name: 'the project field shows a task without a project',
   args: {
-    taskId,
     projectId: null,
   },
-  decorators: [
-    (Story) => (
-      <QueryClientProvider
-        client={createSeededQueryClient([projectA, projectB])}
-      >
-        <Story />
-      </QueryClientProvider>
-    ),
-  ],
 }
 
 export const WithProject: Story = {
   name: 'the project field shows the task’s selected project',
   args: {
-    taskId,
     projectId: projectA.id,
   },
-  decorators: [
-    (Story) => (
-      <QueryClientProvider
-        client={createSeededQueryClient([projectA, projectB])}
-      >
-        <Story />
-      </QueryClientProvider>
-    ),
-  ],
 }

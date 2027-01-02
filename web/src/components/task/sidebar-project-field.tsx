@@ -2,11 +2,12 @@ import {
   Select,
   SelectContent,
   SelectItem,
-  SelectTrigger,
   SelectValue,
 } from '@fohte/ui/select'
 
 import { SidebarField } from '#components/task/sidebar-field'
+import type { SidebarRowProps } from '#components/task/sidebar-row-props'
+import { SidebarSelectTrigger } from '#components/ui/sidebar-select-trigger'
 import { ALL_PROJECTS_FILTER, useProjects } from '#hooks/use-projects'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { selectValueHandler } from '#lib/form-utils'
@@ -16,7 +17,11 @@ const NO_PROJECT = '__none__'
 export function SidebarProjectField({
   taskId,
   projectId,
-}: {
+  open,
+  onOpenChange,
+  save,
+  failure,
+}: SidebarRowProps & {
   taskId: string
   projectId: string | null
 }) {
@@ -39,38 +44,38 @@ export function SidebarProjectField({
   ]
 
   return (
-    <SidebarField label="PROJECT">
-      <div className="px-1">
-        <Select
-          items={items}
-          value={projectId ?? NO_PROJECT}
-          onValueChange={selectValueHandler(
-            (value) => {
-              updateTask.mutate({
+    <SidebarField label="project" failure={failure}>
+      <Select
+        items={items}
+        value={projectId ?? NO_PROJECT}
+        open={open}
+        onOpenChange={onOpenChange}
+        onValueChange={selectValueHandler(
+          (value) => {
+            const next = value === NO_PROJECT ? null : value
+            if (next === projectId) return
+            save(
+              updateTask.mutateAsync({
                 id: taskId,
-                input: { projectId: value === NO_PROJECT ? null : value },
-              })
-            },
-            [NO_PROJECT, ...projectItems.map((p) => p.value)],
-          )}
-        >
-          <SelectTrigger
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_PROJECT}>—</SelectItem>
-            {(projects ?? []).map((project) => (
-              <SelectItem key={project.id} value={project.id}>
-                {project.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+                input: { projectId: next },
+              }),
+            )
+          },
+          [NO_PROJECT, ...projectItems.map((p) => p.value)],
+        )}
+      >
+        <SidebarSelectTrigger>
+          <SelectValue />
+        </SidebarSelectTrigger>
+        <SelectContent>
+          <SelectItem value={NO_PROJECT}>—</SelectItem>
+          {(projects ?? []).map((project) => (
+            <SelectItem key={project.id} value={project.id}>
+              {project.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </SidebarField>
   )
 }

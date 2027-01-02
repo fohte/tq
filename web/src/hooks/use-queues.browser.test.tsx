@@ -157,7 +157,7 @@ describe('useTaskPlan', () => {
     const dayFetchesBeforeSwitch = dayFetchCount(mockGet)
 
     act(() => {
-      result.current.setPlan('week')
+      void result.current.setPlan('week')
     })
 
     await waitFor(() => {

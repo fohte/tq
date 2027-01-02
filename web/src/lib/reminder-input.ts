@@ -1,11 +1,20 @@
-function pad2(n: number): string {
-  return String(n).padStart(2, '0')
+import { formatMonthDay, formatTime24 } from '#lib/format'
+
+/** "Dec 4 (Fri)", with the year when it differs from `now`'s. */
+export function formatDateCandidate(
+  date: Date,
+  now: Date = new Date(),
+): string {
+  const weekday = date.toLocaleDateString('en-US', { weekday: 'short' })
+  return `${formatMonthDay(date, now)} (${weekday})`
 }
 
-/** "2026/09/09 (Wed) 09:00" */
-export function formatAbsoluteReminder(date: Date): string {
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'short' })
-  return `${String(date.getFullYear())}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} (${weekday}) ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+/** "Dec 4 (Fri) 10:00" */
+export function formatAbsoluteReminder(
+  date: Date,
+  now: Date = new Date(),
+): string {
+  return `${formatDateCandidate(date, now)} ${formatTime24(date)}`
 }
 
 function isSameLocalDay(a: Date, b: Date): boolean {
@@ -16,19 +25,19 @@ function isSameLocalDay(a: Date, b: Date): boolean {
   )
 }
 
-/** Sidebar row summary: "today 09:00" / "tomorrow 09:00", falling back to the full absolute format for anything further out. */
+/** Row value: "today 09:00" / "tomorrow 09:00", or the absolute form further out. */
 export function formatReminderSummary(
   remindAt: Date,
   now: Date = new Date(),
 ): string {
-  const time = `${pad2(remindAt.getHours())}:${pad2(remindAt.getMinutes())}`
+  const time = formatTime24(remindAt)
   if (isSameLocalDay(remindAt, now)) return `today ${time}`
 
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
   if (isSameLocalDay(remindAt, tomorrow)) return `tomorrow ${time}`
 
-  return formatAbsoluteReminder(remindAt)
+  return formatAbsoluteReminder(remindAt, now)
 }
 
 export const REMINDER_PRESETS: readonly string[] = [
@@ -91,4 +100,16 @@ export async function parseReminderInput(
   )
 
   return longestMatch?.start.date() ?? null
+}
+
+/** Like `parseReminderInput`, for fields that keep only the date. */
+export function parseDateInput(
+  text: string,
+  now: Date = new Date(),
+): Promise<Date | null> {
+  // Read from the start of today, so that a time already past in the text
+  // doesn't move the date to tomorrow.
+  const startOfToday = new Date(now)
+  startOfToday.setHours(0, 0, 0, 0)
+  return parseReminderInput(text, startOfToday)
 }
