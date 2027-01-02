@@ -556,9 +556,9 @@ describe('TaskPage tabs', () => {
     expect(order).toEqual([
       'overview',
       'steps',
-      'links',
       'activity',
       'overview',
+      'links',
     ])
   })
 

@@ -347,3 +347,25 @@
 .markdown-asset-node-view.markdown-asset-node-view.image-source-active {
   display: none;
 }
+
+/* Read-only markdown set in the typography of the text around it. */
+[data-markdown-flow] .milkdown-wrapper .milkdown,
+[data-markdown-flow] .milkdown-wrapper .milkdown .ProseMirror,
+[data-markdown-flow] .milkdown-wrapper .milkdown .ProseMirror p {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+
+[data-markdown-flow='inline'] .milkdown-wrapper,
+[data-markdown-flow='inline'] [data-milkdown-root],
+[data-markdown-flow='inline'] .milkdown-wrapper .milkdown,
+[data-markdown-flow='inline'] .milkdown-wrapper .milkdown .ProseMirror,
+[data-markdown-flow='inline']
+  .milkdown-wrapper
+  .milkdown
+  .ProseMirror
+  > p:first-of-type {
+  display: inline;
+}

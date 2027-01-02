@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { projectKeys } from '#hooks/use-projects'
 import type {
@@ -94,12 +98,21 @@ export function useUpdateTaskParent() {
   })
 }
 
-// Callers pass full LinkedTaskSummary objects (not just ids) since the PATCH
-// response never echoes blockedBy/blocking back for the optimistic update.
+const blockedByMutationKey = ['task-blocked-by']
+
+// Each PATCH sends the whole blocker list, so a second one built from the list
+// before the first settles would undo it.
+export function useIsUpdatingTaskBlockedBy() {
+  return useIsMutating({ mutationKey: blockedByMutationKey }) > 0
+}
+
+// No optimistic update: the row being removed must stay mounted to show a
+// failure.
 export function useUpdateTaskBlockedBy() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: blockedByMutationKey,
     mutationFn: async ({
       id,
       blockedBy,
@@ -119,27 +132,6 @@ export function useUpdateTaskBlockedBy() {
         },
       })
       return unwrapOrThrow(assertOk(res)).json()
-    },
-    onMutate: async ({ id, blockedBy }) => {
-      await queryClient.cancelQueries({ queryKey: taskKeys.detail(id) })
-
-      const previousDetail = queryClient.getQueryData<TaskDetail>(
-        taskKeys.detail(id),
-      )
-
-      if (previousDetail) {
-        queryClient.setQueryData<TaskDetail>(taskKeys.detail(id), {
-          ...previousDetail,
-          blockedBy,
-        })
-      }
-
-      return { previousDetail }
-    },
-    onError: (_err, { id }, context) => {
-      if (context?.previousDetail) {
-        queryClient.setQueryData(taskKeys.detail(id), context.previousDetail)
-      }
     },
     onSettled: async () => {
       await Promise.all([

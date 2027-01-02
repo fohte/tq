@@ -51,7 +51,7 @@
 
 @utility grid-task-detail-columns {
   grid-template-columns: minmax(0, 48rem) 20rem;
-  grid-template-rows: repeat(6, auto) 1fr;
+  grid-template-rows: repeat(5, auto) 1fr;
 }
 
 /* Dims a completed task/search-result row — see docs/design-system.md */
