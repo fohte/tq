@@ -116,14 +116,18 @@ function alerts() {
   return screen.queryAllByRole('alert').map((alert) => alert.textContent)
 }
 
+function centerOf(target: Element) {
+  const rect = target.getBoundingClientRect()
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
 /** A finger tap: the browser sends mousedown only after the finger lifts. */
-async function tap(target: Element, x?: number) {
+async function tap(target: Element, at = centerOf(target)) {
   const frame = window.frameElement?.getBoundingClientRect()
   const scale = (frame?.width ?? window.innerWidth) / window.innerWidth
-  const rect = target.getBoundingClientRect()
   const point = {
-    x: (frame?.left ?? 0) + (x ?? rect.left + rect.width / 2) * scale,
-    y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+    x: (frame?.left ?? 0) + at.x * scale,
+    y: (frame?.top ?? 0) + at.y * scale,
   }
   await cdp().send('Input.dispatchTouchEvent', {
     type: 'touchStart',
@@ -270,10 +274,14 @@ describe('TaskSidebar', () => {
     const link = screen.getByRole('link', { name: `# ${tag}` })
     const pencil = screen.getByRole('button', { name: 'Edit tags' })
     // A point of the link inside the box of the pencil button.
-    const x = pencil.getBoundingClientRect().left + 2
-    const overlapped = x < link.getBoundingClientRect().right
+    const at = {
+      x: pencil.getBoundingClientRect().left + 2,
+      y: centerOf(pencil).y,
+    }
+    const box = link.getBoundingClientRect()
+    const overlapped = at.x < box.right && at.y > box.top && at.y < box.bottom
 
-    await tap(link, x)
+    await tap(link, at)
 
     await waitFor(() => {
       expect(tagPressOutcome(link, overlapped)).toEqual({
