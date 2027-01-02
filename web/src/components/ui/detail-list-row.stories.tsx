@@ -71,5 +71,7 @@ export const Failed: Story = {
 
 export const MetaAsPhoneSide: Story = {
   name: 'keeps the second line at the right of the title on a phone',
+  // At desktop width the row looks the same as `Default`.
+  tags: ['mobile-only'],
   args: { metaAsPhoneSide: true },
 }
