@@ -26,15 +26,7 @@ export function SidebarAddLine<Key extends string>({
           key={item.key}
           look="add"
           aria-label={`Set ${item.label}`}
-          // Closing a still empty row on mousedown would move this button away
-          // before the click lands, so the open input is blurred on click.
-          onMouseDown={(e) => {
-            e.preventDefault()
-          }}
           onClick={() => {
-            if (document.activeElement instanceof HTMLElement) {
-              document.activeElement.blur()
-            }
             onAdd(item.key)
           }}
         >

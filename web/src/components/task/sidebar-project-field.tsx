@@ -50,6 +50,8 @@ export function SidebarProjectField({
         value={projectId ?? NO_PROJECT}
         open={open}
         onOpenChange={onOpenChange}
+        // A modal popup would swallow the click that drops a blank row.
+        modal={projectId != null}
         onValueChange={selectValueHandler(
           (value) => {
             const next = value === NO_PROJECT ? null : value

@@ -35,6 +35,8 @@ export function SidebarCustomField({
         value={optionId ?? UNSET_VALUE}
         open={open}
         onOpenChange={onOpenChange}
+        // A modal popup would swallow the click that drops a blank row.
+        modal={optionId != null}
         disabled={updateTask.isPending}
         onValueChange={(nextValue) => {
           const next =

@@ -26,6 +26,7 @@ import { SidebarTimeBlocks } from '#components/task/sidebar-time-blocks'
 import { StatusIcon } from '#components/task/status-icon'
 import { useHandleStatusChange } from '#components/task/task-row-shared'
 import { SidebarSelectTrigger } from '#components/ui/sidebar-select-trigger'
+import { useAfterPress } from '#hooks/use-after-press'
 import { useFieldSaves } from '#hooks/use-field-saves'
 import { useProjectFields } from '#hooks/use-project-fields'
 import type { TaskDetail } from '#hooks/use-tasks'
@@ -59,6 +60,7 @@ export function TaskSidebar({
 }) {
   const [openField, setOpenField] = useState(defaultOpenField)
   const saves = useFieldSaves(defaultFailedFields)
+  const afterPress = useAfterPress()
   const projectFields = useProjectFields(task.projectId ?? '', {
     enabled: task.projectId != null,
   })
@@ -100,9 +102,16 @@ export function TaskSidebar({
   }
 
   const setOpen = (key: RowKey, open: boolean) => {
-    // A failed add was reported by the add line. Adding again starts clean.
-    if (open && !present(key)) saves.clear(key)
-    setOpenField((current) => (open ? key : current === key ? null : current))
+    if (open) {
+      // A failed add was reported by the add line. Adding again starts clean.
+      if (!present(key)) saves.clear(key)
+      setOpenField(key)
+      return
+    }
+    // Closing removes a still blank row, which moves what is below it.
+    afterPress(() => {
+      setOpenField((current) => (current === key ? null : current))
+    })
   }
 
   const row = (key: RowKey, label: string = key): SidebarRowProps => ({
