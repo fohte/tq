@@ -259,6 +259,30 @@ describe('SidebarParentField', () => {
     expect(screen.queryByPlaceholderText('Search tasks...')).toBeNull()
   })
 
+  it('picks nothing on Enter while the search for the typed text is pending', async () => {
+    mockUseTaskList.mockReturnValue(
+      partialMutation<UseTaskListResult>({ categorized: { all: [] } }),
+    )
+    mockUseSearchTasks.mockReturnValue(
+      partialMutation<UseSearchTasksResult>({
+        data: [searchCandidate],
+        isFetching: false,
+        isDebouncing: true,
+      }),
+    )
+    const mutate = mockMutate()
+    const user = userEvent.setup()
+    renderParentField()
+
+    await user.click(screen.getByRole('button'))
+    await user.type(
+      screen.getByPlaceholderText('Search tasks...'),
+      'Deploy{Enter}',
+    )
+
+    expect(mutate.mock.calls).toEqual([])
+  })
+
   it('clears the parent when the "—" row is clicked', async () => {
     mockUseTaskList.mockReturnValue(
       partialMutation<UseTaskListResult>({

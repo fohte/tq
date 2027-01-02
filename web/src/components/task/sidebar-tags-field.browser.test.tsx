@@ -71,7 +71,7 @@ describe('SidebarTagsField', () => {
     })
   })
 
-  it('adds a typed tag on Enter and removes one with its button', async () => {
+  it('adds a typed tag on Enter', async () => {
     const mutate = mockMutate()
     const user = userEvent.setup()
     renderEditingTags(['chore'])
@@ -80,15 +80,25 @@ describe('SidebarTagsField', () => {
       screen.getByRole('textbox', { name: 'Tag name' }),
       'new{Enter}',
     )
-    await user.click(screen.getByRole('button', { name: 'Remove chore' }))
 
     expect(mutate.mock.calls).toEqual([
       [{ id: 'task-id', input: { labels: ['chore', 'new'] } }],
+    ])
+  })
+
+  it('removes a tag with its button', async () => {
+    const mutate = mockMutate()
+    const user = userEvent.setup()
+    renderEditingTags(['chore'])
+
+    await user.click(screen.getByRole('button', { name: 'Remove chore' }))
+
+    expect(mutate.mock.calls).toEqual([
       [{ id: 'task-id', input: { labels: [] } }],
     ])
   })
 
-  it('ends editing on Escape and drops the typed text', async () => {
+  it('ends editing on Escape without saving the typed text', async () => {
     const mutate = mockMutate()
     const user = userEvent.setup()
     renderEditingTags([])
@@ -98,7 +108,13 @@ describe('SidebarTagsField', () => {
       'draft{Escape}',
     )
 
-    expect(screen.queryByText('closed')).not.toBeNull()
-    expect(mutate.mock.calls).toEqual([])
+    expect(editingOutcome(mutate.mock.calls)).toEqual({
+      closed: true,
+      saves: [],
+    })
   })
 })
+
+function editingOutcome(saves: unknown[]) {
+  return { closed: screen.queryByText('closed') != null, saves }
+}

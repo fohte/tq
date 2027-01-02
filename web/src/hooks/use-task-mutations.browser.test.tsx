@@ -239,6 +239,41 @@ describe('useUpdateTask custom field values', () => {
     await settled
   })
 
+  it('removes only the cleared field, and restores it when the update fails', async () => {
+    const cleared = makeTaskFieldValue({ fieldId: 'field-cleared' })
+    const kept = makeTaskFieldValue({ fieldId: 'field-kept' })
+    const detail = makeTaskDetail({ id: taskId, fieldValues: [cleared, kept] })
+    queryClient.setQueryData(taskKeys.detail(taskId), detail)
+
+    let resolvePatch: ((response: Response) => void) | undefined
+    const pendingPatch = new Promise<Response>((resolve) => {
+      resolvePatch = resolve
+    })
+    const mockTaskPatch = await getMockTaskPatch()
+    mockTaskPatch.mockReturnValue(pendingPatch)
+
+    const { result } = renderHook(() => useUpdateTask(), { wrapper })
+    let settled: Promise<unknown> | undefined
+    act(() => {
+      settled = result.current
+        .mutateAsync({
+          id: taskId,
+          input: { fieldValues: { [cleared.fieldId]: null } },
+        })
+        .catch(() => undefined)
+    })
+    await vi.waitFor(() => {
+      expect(mockTaskPatch).toHaveBeenCalled()
+    })
+    const whilePending = readFieldValueState().detail?.fieldValues
+
+    assertDefined(resolvePatch)(new Response('{}', { status: 500 }))
+    await settled
+
+    expect(whilePending).toEqual([kept])
+    expect(readFieldValueState().detail?.fieldValues).toEqual([cleared, kept])
+  })
+
   it('clears field values optimistically when the project changes', async () => {
     const fieldValue = makeTaskFieldValue()
     const previousTask = makeTask({
