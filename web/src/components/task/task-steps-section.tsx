@@ -72,6 +72,10 @@ export function TaskStepsSection({
   const subtasksFailed =
     subtasks == null && subtaskQuery.data == null && subtaskQuery.isError
   const count = getTaskDetailTabCounts(task).steps
+  const retry = () => {
+    if (checklistsFailed) void checklists.refetch()
+    if (subtasksFailed) void subtaskQuery.refetch()
+  }
 
   return (
     <div>
@@ -87,10 +91,7 @@ export function TaskStepsSection({
               ? 'failed'
               : 'ready'
         }
-        onRetry={() => {
-          if (checklistsFailed) void checklists.refetch()
-          if (subtasksFailed) void subtaskQuery.refetch()
-        }}
+        onRetry={retry}
         checklists={checklists.data ?? []}
         list={{
           taskId: task.id,
@@ -121,6 +122,8 @@ export function TaskStepsSection({
                 {
                   onSuccess: (checklist) => {
                     startAdding(checklist.id, null)
+                    // The new checklist shows only once the list loads.
+                    retry()
                   },
                 },
               )

@@ -20,6 +20,7 @@ const meta = {
     checklistId: 'checklist-1',
     parentItemId: null,
     depth: 0,
+    request: 1,
     onClose: fn(),
   },
 } satisfies Meta<typeof ChecklistItemComposer>

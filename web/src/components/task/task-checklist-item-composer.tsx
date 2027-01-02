@@ -8,12 +8,15 @@ export function ChecklistItemComposer({
   checklistId,
   parentItemId,
   depth,
+  request,
   onClose,
 }: {
   taskId: string
   checklistId: string
   parentItemId: string | null
   depth: number
+  /** Changes each time the field is asked for again. */
+  request: number
   onClose: () => void
 }) {
   const createItem = useCreateTaskChecklistItem(taskId)
@@ -47,6 +50,7 @@ export function ChecklistItemComposer({
         placeholder="Item title"
         variant={depth === 0 ? 'strong' : 'body'}
         className="-my-0.5"
+        focusRequest={request}
         onSave={save}
         onClose={onClose}
       />

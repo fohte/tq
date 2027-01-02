@@ -32,11 +32,17 @@ import { makeTaskWaitSummary } from '#components/task/task-wait-test-fixtures'
 import { useSearchTasks } from '#hooks/use-search'
 import type { TaskChecklist } from '#hooks/use-task-checklists'
 import type { Task } from '#hooks/use-tasks'
-import { focusDescriptionEditor, partialMutation } from '#lib/test-utils'
+import {
+  assertDefined,
+  findVisible,
+  focusDescriptionEditor,
+  partialMutation,
+} from '#lib/test-utils'
 import { StoryRouter } from '#storybook-config/story-router'
 
 const mocks = vi.hoisted(() => ({
   getTasks: vi.fn(),
+  postTask: vi.fn(),
   previewTasks: vi.fn(),
   setParent: vi.fn(),
   getChecklists: vi.fn(),
@@ -57,6 +63,7 @@ vi.mock('#lib/api', () => ({
     api: {
       tasks: {
         $get: mocks.getTasks,
+        $post: mocks.postTask,
         preview: { $get: mocks.previewTasks },
         ':id': { parent: { $patch: mocks.setParent } },
         ':taskId': {
@@ -134,12 +141,14 @@ beforeEach(() => {
 function renderSteps({
   subtasks = [],
   githubLinks = [],
+  overrides = {},
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }),
 }: {
   subtasks?: Task[] | null
   githubLinks?: ReturnType<typeof makeGithubLink>[]
+  overrides?: Parameters<typeof makeTaskDetail>[0]
   queryClient?: QueryClient
 } = {}) {
   const user = userEvent.setup()
@@ -149,7 +158,7 @@ function renderSteps({
         component={() => (
           <>
             <TaskStepsSection
-              task={{ ...task, githubLinks }}
+              task={{ ...task, ...overrides, githubLinks }}
               subtasks={subtasks ?? undefined}
             />
             <button type="button">elsewhere</button>
@@ -169,6 +178,10 @@ async function chooseAction(
   menu: string,
   action: string,
 ) {
+  // A menu that is still closing takes no presses.
+  await vi.waitFor(() => {
+    expect(screen.queryByRole('menu')).toEqual(null)
+  })
   await user.click(await screen.findByRole('button', { name: menu }))
   await user.click(await screen.findByRole('menuitem', { name: action }))
 }
@@ -195,6 +208,18 @@ describe('TaskStepsSection loading', () => {
     expect(message).toEqual('Could not load steps.retry')
     expect(addRow).toEqual(true)
     expect(mocks.getChecklists.mock.calls.length).toEqual(2)
+  })
+
+  it('reads the list again after a checklist is added while it failed', async () => {
+    mocks.getTasks.mockImplementationOnce(failure)
+    mocks.postChecklist.mockImplementation(() => json({ id: listId }))
+    const user = renderSteps({ subtasks: null })
+    await screen.findByRole('alert')
+
+    await user.click(screen.getByRole('button', { name: 'Add checklist' }))
+
+    const field = await screen.findByRole('textbox', { name: 'Item title' })
+    expect(document.activeElement).toEqual(field)
   })
 })
 
@@ -294,7 +319,7 @@ describe('TaskStepsSection items', () => {
     const parent = await row('Book a room')
     const read = () => ({
       count: within(parent).getByRole('button', {
-        name: /^(Collapse|Expand) Book a room$/,
+        name: /^(Collapse|Expand) Book a room \(1\/1\)$/,
       }).textContent,
       locked: within(parent)
         .getByRole('checkbox')
@@ -305,7 +330,7 @@ describe('TaskStepsSection items', () => {
 
     const open = read()
     await user.click(
-      screen.getByRole('button', { name: 'Collapse Book a room' }),
+      screen.getByRole('button', { name: 'Collapse Book a room (1/1)' }),
     )
 
     expect(open).toEqual({ count: '1/1 ▾', locked: 'true', childShown: true })
@@ -313,6 +338,73 @@ describe('TaskStepsSection items', () => {
       count: '1/1 ▸',
       locked: 'true',
       childShown: false,
+    })
+  })
+
+  const nested = () =>
+    checklist({
+      items: [{ ...first, children: [{ ...second, parentItemId: firstId }] }],
+    })
+
+  it('keeps what failed to save under a closed item', async () => {
+    checklists = [nested()]
+    mocks.patchItem.mockImplementation(failure)
+    const user = renderSteps()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Send invites' }),
+    )
+    await user.keyboard(' early{Enter}')
+    await screen.findByRole('alert')
+    await user.click(
+      screen.getByRole('button', { name: 'Collapse Book a room (0/1)' }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Expand Book a room (0/1)' }),
+    )
+
+    expect(textboxes()).toEqual(['Send invites early'])
+    expect(alerts()).toEqual(['not saved'])
+  })
+
+  it('offers neither a pull request nor a subtask to an item with children', async () => {
+    checklists = [nested()]
+    const user = renderSteps()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions for Book a room' }),
+    )
+    const menu = await screen.findAllByRole('menuitem')
+
+    expect(menu.map((element) => element.textContent)).toEqual([
+      'edit',
+      'add subitem',
+      'add details',
+      'delete…',
+    ])
+  })
+
+  it('drops a failed promotion once the item cannot be promoted', async () => {
+    mocks.promote.mockImplementation(failure)
+    mocks.patchItem.mockImplementation(() => {
+      checklists = [
+        checklist({ items: [{ ...first, githubLinkId: 'link-1' }, second] }),
+      ]
+      return json({})
+    })
+    const user = renderSteps()
+
+    await chooseAction(user, 'Actions for Book a room', 'promote to subtask')
+    await screen.findByRole('alert')
+    await chooseAction(user, 'Actions for Book a room', 'link pull request')
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Pull request URL' }),
+      'https://github.com/example-org/sample-app/pull/14',
+    )
+    await user.click(screen.getByRole('button', { name: 'Link' }))
+
+    await vi.waitFor(() => {
+      expect(alerts()).toEqual([])
     })
   })
 
@@ -420,6 +512,11 @@ describe('TaskStepsSection items', () => {
     await screen.findByText('This URL must point to a pull request.')
 
     expect(screen.queryByRole('dialog') != null).toEqual(true)
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: 'Pull request URL',
+      }).value,
+    ).toEqual(url)
     expect(mocks.patchItem.mock.calls).toEqual([
       [{ param: { itemId: firstId }, json: { github: url } }],
     ])
@@ -471,6 +568,19 @@ describe('TaskStepsSection item titles', () => {
     )
     return screen.getByRole('textbox', { name: 'Item title' })
   }
+
+  it.each([{ keys: '{Enter}' }, { keys: ' ' }])(
+    'opens the title from the keyboard with "$keys"',
+    async ({ keys }) => {
+      const user = renderSteps()
+      const title = await screen.findByRole('button', { name: 'Send invites' })
+
+      title.focus()
+      await user.keyboard(keys)
+
+      expect(textboxes()).toEqual(['Send invites'])
+    },
+  )
 
   it('saves on Enter and closes the field', async () => {
     const user = renderSteps()
@@ -631,6 +741,33 @@ describe('TaskStepsSection item titles', () => {
     expect(title?.querySelector('strong')?.textContent).toEqual('the plan')
   })
 
+  it('renders the emphasis, code and links of a title', async () => {
+    const content =
+      '_first_, **the plan**, run `the check`, read [the guide](https://example.org/guide)'
+    checklists = [
+      checklist({
+        items: [makeTaskChecklistItem({ id: firstId, content })],
+      }),
+    ]
+    renderSteps()
+
+    const item = await row(content)
+    const marked = [...item.querySelectorAll('em, strong, code, a')].map(
+      (element) => ({
+        tag: element.tagName,
+        text: element.textContent,
+        href: element.getAttribute('href'),
+      }),
+    )
+
+    expect(marked).toEqual([
+      { tag: 'EM', text: 'first', href: null },
+      { tag: 'STRONG', text: 'the plan', href: null },
+      { tag: 'CODE', text: 'the check', href: null },
+      { tag: 'A', text: 'the guide', href: 'https://example.org/guide' },
+    ])
+  })
+
   it('edits an item that has no text to click', async () => {
     const content = `tq-${String(CHECKLIST_ITEM_TASK_NUMBER)}`
     checklists = [
@@ -712,6 +849,61 @@ describe('TaskStepsSection adding', () => {
     expect(textboxes()).toEqual(['Print badges', ''])
   })
 
+  it('keeps what is typed when a cancelled item saves late', async () => {
+    let saved: (response: Response) => void = () => {}
+    mocks.postItem.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          saved = resolve
+        }),
+    )
+    const user = renderSteps()
+    const addItem = await screen.findByRole('button', { name: 'add item' })
+
+    await user.click(addItem)
+    await user.keyboard('Print badges{Enter}{Escape}')
+    await user.click(addItem)
+    await user.keyboard('Order lunch')
+    const reads = mocks.getChecklists.mock.calls.length
+    saved(await json({}))
+    // The list is read again once the save succeeds.
+    await vi.waitFor(() => {
+      expect(mocks.getChecklists.mock.calls.length).toBeGreaterThan(reads)
+    })
+
+    expect(textboxes()).toEqual(['Order lunch'])
+  })
+
+  it.each([
+    { menu: null, action: 'add item' },
+    { menu: 'Actions for Book a room', action: 'add subitem' },
+  ])(
+    'returns to a failed field when "$action" is asked again',
+    async ({ menu, action }) => {
+      mocks.postItem.mockImplementation(failure)
+      const user = renderSteps()
+      await row('Book a room')
+      const ask = async () => {
+        if (menu == null) {
+          await user.click(screen.getByRole('button', { name: action }))
+          return
+        }
+        await chooseAction(user, menu, action)
+      }
+
+      await ask()
+      await user.keyboard('Print badges{Enter}')
+      await screen.findByRole('alert')
+      await user.click(screen.getByRole('button', { name: 'elsewhere' }))
+      await ask()
+
+      const field = screen.getByRole('textbox', { name: 'Item title' })
+      await vi.waitFor(() => {
+        expect(document.activeElement).toEqual(field)
+      })
+    },
+  )
+
   it('opens an empty field when asked again while the item saves', async () => {
     let saved: (response: Response) => void = () => {}
     mocks.postItem.mockImplementation(
@@ -783,16 +975,37 @@ describe('TaskStepsSection adding', () => {
     })
   })
 
-  it('opens the create-task dialog under this task', async () => {
-    const user = renderSteps()
+  it('creates a subtask with the context, tags and project of this task', async () => {
+    const projectId = '40000000-0000-4000-8000-000000000001'
+    mocks.postTask.mockImplementation(() => json(makeTask(), 201))
+    const user = renderSteps({
+      overrides: { context: 'work', labels: ['dev:app'], projectId },
+    })
 
     await user.click(await screen.findByRole('button', { name: 'Add subtask' }))
+    // The desktop and mobile dialogs are both in the DOM.
+    const titles =
+      await screen.findAllByPlaceholderText(/task title|タスクのタイトル/i)
+    await user.type(
+      assertDefined(findVisible(titles), 'the dialog has a title field'),
+      'Draft agenda{Control>}{Enter}{/Control}',
+    )
 
-    const line = `subtask of #${String(task.number)} ${task.title}`
-    const shown = await screen.findAllByText(line)
-
-    // The dialog says it in its header and beside the parent field.
-    expect(shown.map((element) => element.textContent)).toEqual([line, line])
+    await vi.waitFor(() => {
+      expect(mocks.postTask.mock.calls).toEqual([
+        [
+          {
+            json: {
+              title: 'Draft agenda',
+              context: 'work',
+              labels: ['dev:app'],
+              projectId,
+              parentId: task.id,
+            },
+          },
+        ],
+      ])
+    })
   })
 })
 
@@ -813,6 +1026,24 @@ describe('TaskStepsSection checklists', () => {
     await vi.waitFor(() => {
       expect(mocks.patchChecklist.mock.calls).toEqual([
         [{ param: { checklistId: listId }, json: { name: 'Venue and date' } }],
+      ])
+    })
+  })
+
+  it('sends the new order of a moved checklist', async () => {
+    checklists = twoLists()
+    const user = renderSteps()
+    const food = await screen.findByRole('region', { name: 'Food' })
+
+    await user.click(
+      within(food).getByRole('button', { name: 'Checklist actions' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'move up' }))
+
+    await vi.waitFor(() => {
+      expect(mocks.patchChecklist.mock.calls).toEqual([
+        [{ param: { checklistId: foodId }, json: { sortOrder: 0 } }],
+        [{ param: { checklistId: listId }, json: { sortOrder: 1 } }],
       ])
     })
   })

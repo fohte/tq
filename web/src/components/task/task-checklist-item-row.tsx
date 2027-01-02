@@ -98,6 +98,7 @@ export function ChecklistItemRows({
           checklistId={checklistId}
           parentItemId={parentItemId}
           depth={depth}
+          request={adding.request}
           onClose={() => {
             list.onCloseAdding(adding)
           }}
@@ -212,7 +213,10 @@ function ChecklistItemRow({
     ...(setChecked.isError || moveItem.isError
       ? ['Could not save this item.']
       : []),
-    ...(promoteItem.isError ? ['Could not promote this item.'] : []),
+    // A locked item can no longer be promoted, so nothing would clear it.
+    ...(promoteItem.isError && !isLocked
+      ? ['Could not promote this item.']
+      : []),
     ...(deleteItem.isError ? ['Could not delete this item.'] : []),
   ]
   const counts = countChecklistLeaves([item])
@@ -252,7 +256,7 @@ function ChecklistItemRow({
                   type="button"
                   variant="plain"
                   aria-expanded={!collapsed}
-                  aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${item.content}`}
+                  aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${item.content} (${String(counts.completed)}/${String(counts.total)})`}
                   onClick={() => {
                     setCollapsed((value) => !value)
                   }}
@@ -336,7 +340,8 @@ function ChecklistItemRow({
         />
       </TaskStepRow>
 
-      {!collapsed && (
+      {/* Hidden, not unmounted, to keep what is typed in the rows. */}
+      <div hidden={collapsed}>
         <ChecklistItemRows
           list={list}
           checklistId={checklistId}
@@ -344,7 +349,7 @@ function ChecklistItemRow({
           parentItem={item}
           depth={depth + 1}
         />
-      )}
+      </div>
 
       <DeleteConfirmDialog
         title="Delete checklist item"

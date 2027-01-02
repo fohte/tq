@@ -43,6 +43,7 @@ export function InlineNameInput({
   defaultFailed = false,
   variant,
   className,
+  focusRequest,
   onSave,
   onClose,
   onTab,
@@ -53,6 +54,8 @@ export function InlineNameInput({
   defaultFailed?: boolean
   variant: keyof typeof VARIANTS
   className?: string
+  /** Changing it moves the focus back to the field. */
+  focusRequest?: number
   /** Receives the trimmed value; resolves with whether it is saved. */
   onSave: (value: string) => Promise<boolean>
   onClose: () => void
@@ -65,18 +68,35 @@ export function InlineNameInput({
   const savingRef = useRef(false)
   const cancelledRef = useRef(false)
   const pressingRef = usePressing()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [focusRequest])
 
   // Closing moves what is below, which would take the press away from the
   // button it started on.
   const close = () => {
+    // A save that ends after the field is gone must not close its successor.
+    const closeIfOpen = () => {
+      if (mountedRef.current) onClose()
+    }
     if (!pressingRef.current) {
-      onClose()
+      closeIfOpen()
       return
     }
     window.addEventListener(
       'mouseup',
       () => {
-        setTimeout(onClose)
+        setTimeout(closeIfOpen)
       },
       { capture: true, once: true },
     )
@@ -98,6 +118,7 @@ export function InlineNameInput({
   return (
     <div className="w-full">
       <input
+        ref={inputRef}
         type="text"
         aria-label={label}
         placeholder={placeholder}
