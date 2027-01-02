@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,14 +22,14 @@ async function renderDetail({
   task = makeTaskDetail(),
   tab = 'overview',
   checklists = [],
-  checklistsFailing = false,
+  checklistsRead = 'ok',
 }: {
   task?: TaskDetail
   tab?: TaskDetailTab
   checklists?: TaskChecklist[]
-  checklistsFailing?: boolean
+  checklistsRead?: 'ok' | 'failing' | 'pending'
 } = {}) {
-  const server = { task, checklists, failing: false }
+  const server = { task, checklists, checklistsRead, failing: false }
 
   vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
     const url = new URL(
@@ -42,7 +42,9 @@ async function renderDetail({
 
     if (key === `GET /api/tasks/${taskId}`) return respond(server.task)
     if (key === `GET /api/tasks/${taskId}/checklists`) {
-      return respond(server.checklists, checklistsFailing ? 500 : 200)
+      if (server.checklistsRead === 'pending') return new Promise(() => {})
+      const status = server.checklistsRead === 'failing' ? 500 : 200
+      return respond(server.checklists, status)
     }
     if (key.startsWith('GET ')) return respond([])
     if (server.failing) return respond({ error: 'Example failure' }, 500)
@@ -86,7 +88,7 @@ async function renderDetail({
   render(<RouterProvider router={router} />)
   await screen.findByRole('heading', { level: 2, name: 'details' })
 
-  return server
+  return Object.assign(server, { queryClient })
 }
 
 const addButtonName =
@@ -180,7 +182,7 @@ describe('TaskMainContent `+` rows in two columns', () => {
   })
 
   it('keeps the steps section to show that they did not load', async () => {
-    await renderDetail({ checklistsFailing: true })
+    await renderDetail({ checklistsRead: 'failing' })
 
     const alert = await screen.findByRole('alert')
     const read = () => ({ ...readSections(), alert: alert.textContent })
@@ -188,6 +190,88 @@ describe('TaskMainContent `+` rows in two columns', () => {
       headings: ['steps', 'links'],
       rows: [stepItems, linkItems],
       alert: 'Could not load steps.retry',
+    })
+  })
+
+  it.each([
+    {
+      counts: 'no steps',
+      task: makeTaskDetail(),
+      expected: { headings: [], rows: [[...stepItems, ...linkItems]] },
+    },
+    {
+      counts: 'a step',
+      task: makeTaskDetail({
+        checklistCompletionCount: { completed: 0, total: 1 },
+      }),
+      expected: {
+        headings: ['steps0/1', 'links'],
+        rows: [stepItems, linkItems],
+      },
+    },
+  ])(
+    'goes by the count of $counts while the checklists first load',
+    async ({ task, expected }) => {
+      await renderDetail({ task, checklistsRead: 'pending' })
+
+      await waitFor(() => {
+        expect(readSections()).toEqual(expected)
+      })
+    },
+  )
+
+  it('keeps the steps section while it reads again after a failure', async () => {
+    const server = await renderDetail({ checklistsRead: 'failing' })
+    await screen.findByRole('alert')
+    server.checklistsRead = 'pending'
+
+    await press('retry')
+
+    const read = () => ({
+      ...readSections(),
+      alert: screen.queryByRole('alert'),
+      loading: screen.queryByText('loading…') != null,
+    })
+    await waitFor(() => {
+      expect(read()).toEqual({
+        headings: ['steps', 'links'],
+        rows: [stepItems, linkItems],
+        alert: null,
+        loading: true,
+      })
+    })
+  })
+
+  it('keeps an open dialog and what is typed in it when the row splits', async () => {
+    const server = await renderDetail()
+    const url = 'https://github.com/example-org/sample-app/issues/14'
+    await press('Add issue or PR')
+    const field = within(
+      await screen.findByRole('dialog'),
+    ).getByRole<HTMLInputElement>('textbox')
+    await userEvent.type(field, url)
+
+    server.task = {
+      ...server.task,
+      pages: [makeTaskPage({ taskId, title: 'Example page' })],
+    }
+    await server.queryClient.invalidateQueries()
+    await screen.findByText('Example page')
+    const dialog = {
+      sameField: field.isConnected,
+      value: field.value,
+    }
+    await userEvent.keyboard('{Escape}')
+
+    const read = () => ({ dialog, sections: readSections() })
+    await waitFor(() => {
+      expect(read()).toEqual({
+        dialog: { sameField: true, value: url },
+        sections: {
+          headings: ['steps', 'links1'],
+          rows: [stepItems, linkItems],
+        },
+      })
     })
   })
 

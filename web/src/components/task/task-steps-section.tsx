@@ -77,6 +77,12 @@ export function useTaskSteps(
         : 'ready'
   const shownSubtasks = subtasks ?? subtaskQuery.categorized.all
   const count = getTaskDetailTabCounts(task).steps
+  // A retry goes back to pending, which must not fold away the section it is in.
+  const failedBefore =
+    (checklists.data == null && checklists.errorUpdateCount > 0) ||
+    (subtasks == null &&
+      subtaskQuery.data == null &&
+      subtaskQuery.errorUpdateCount > 0)
   const retry = () => {
     if (checklistsFailed) void checklists.refetch()
     if (subtasksFailed) void subtaskQuery.refetch()
@@ -86,7 +92,7 @@ export function useTaskSteps(
     count,
     // A checklist without items is a step too, which `count` cannot tell.
     isPresent:
-      load === 'failed' ||
+      failedBefore ||
       (checklists.data?.length ?? 0) > 0 ||
       (load === 'loading' ? count != null : shownSubtasks.length > 0),
     listProps: {
