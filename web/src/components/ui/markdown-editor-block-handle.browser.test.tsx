@@ -53,10 +53,9 @@ describe('MarkdownEditor block handle', () => {
     expect(handleRect.left).toBeGreaterThanOrEqual(boundaryRect.left)
   })
 
-  // Regression check: some call sites (e.g. task-pages-section.tsx,
-  // task-activity.tsx) wrap MarkdownEditor in an extra unpadded div before
-  // their own padded card, so the handle must walk past that div rather than
-  // clamping to its edge.
+  // Regression check: some call sites (e.g. task-activity.tsx) wrap
+  // MarkdownEditor in an extra unpadded div before their own padded card, so
+  // the handle must walk past that div rather than clamping to its edge.
   it('stays inside a padded ancestor past an extra unpadded wrapper', async () => {
     const { container } = render(
       <div className="w-full max-w-3xl border border-border bg-card p-2.5 text-sm">
