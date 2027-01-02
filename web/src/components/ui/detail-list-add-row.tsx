@@ -14,7 +14,7 @@ export function DetailListAddRow({
   error?: string | undefined
 }) {
   return (
-    <div className="flex items-start font-mono text-xs text-muted-foreground">
+    <div className="flex items-start font-mono text-xs text-muted-foreground max-md:mt-2">
       <span className="flex h-11 w-6 shrink-0 items-center md:h-9">
         <Plus className="size-3.5" aria-hidden="true" />
       </span>

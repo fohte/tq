@@ -42,7 +42,7 @@ export function TaskStepRow({
       {/* An icon that comes in its own smaller box is sized with the box. */}
       <span
         className={cn(
-          'flex h-10 w-6 shrink-0 items-center md:h-7.5 [&>[role=img]]:size-4 [&>[role=img]>svg]:size-4 [&>svg]:size-4',
+          'flex h-10 w-6 shrink-0 items-center md:h-7.5 [&_[role=img]]:size-4 [&_[role=img]>svg]:size-4 [&>svg]:size-4',
           iconClassName,
         )}
       >
