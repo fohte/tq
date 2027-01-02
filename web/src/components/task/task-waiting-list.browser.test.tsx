@@ -418,6 +418,31 @@ describe('TaskWaitingList', () => {
     expect(readMenu(menu)).toEqual(entries)
   })
 
+  it.each([
+    { statusReason: 'completed' as const, name: 'completed' },
+    { statusReason: 'not_planned' as const, name: 'not planned' },
+    { statusReason: 'duplicate' as const, name: 'duplicate' },
+  ])(
+    'draws the $name glyph of a task blocker as large as the other row icons',
+    async ({ statusReason, name }) => {
+      const closed = { ...taskBlocker, status: 'completed' as const }
+      await renderTaskLinks(
+        makeTaskDetail({
+          blockedBy: [{ ...closed, statusReason }],
+          waiting: [{ type: 'task', id: closed.id }],
+        }),
+      )
+
+      const glyph = within(findRow(TASK_ROW)).getByRole('img', { name })
+      const readActual = () => {
+        const rect = glyph.querySelector('svg')?.getBoundingClientRect()
+        return { width: rect?.width, height: rect?.height }
+      }
+
+      expect(readActual()).toEqual({ width: 16, height: 16 })
+    },
+  )
+
   it('shows the wait mode select only on an open GitHub blocker', async () => {
     const closed = makeGithubBlocker({
       id: 'blocker-closed',

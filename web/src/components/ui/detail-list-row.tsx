@@ -64,9 +64,10 @@ export function DetailListRow({
       aria-label={label}
       className="relative isolate flex items-start"
     >
+      {/* An icon that comes in its own smaller box is sized with the box. */}
       <span
         className={cn(
-          'flex h-10 w-6 shrink-0 items-center md:h-7.5 [&_svg]:size-4',
+          'flex h-10 w-6 shrink-0 items-center md:h-7.5 [&_[role=img]]:size-4 [&_svg]:size-4',
           iconTone != null && ICON_TONES[iconTone],
         )}
       >
