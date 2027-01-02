@@ -564,6 +564,37 @@ describe('keys typed in the description', () => {
     },
     30_000,
   )
+
+  it.each([
+    ['Escape', '{Escape}'],
+    ['the modifier and Enter', modEnter],
+  ])(
+    'keeps the typed formula when the math input is left with %s',
+    async (_, key) => {
+      const { body, container } = await startOnDescription('Sample $x+1$')
+      await keys.click(await find(body, 'span[data-type="math_inline"]'))
+      const popup = '.milkdown-latex-inline-edit[data-show="true"]'
+      await keys.click(await find(container, `${popup} .ProseMirror`))
+
+      await keys.keyboard('{End}2')
+      await keys.keyboard(key)
+      await waitFor(() => {
+        expect(container.querySelector(popup)).toBeNull()
+      })
+      const afterFirst = isEditing()
+      await keys.keyboard(key)
+
+      await waitFor(() => {
+        expect(isEditing()).toBe(false)
+      })
+      const read = () => ({ afterFirst, calls: mutateAsync.mock.calls })
+      expect(read()).toEqual({
+        afterFirst: true,
+        calls: [[{ id: task.id, input: { description: 'Sample $x+12$' } }]],
+      })
+    },
+    30_000,
+  )
 })
 
 describe('a blank title with a description that fails to save', () => {

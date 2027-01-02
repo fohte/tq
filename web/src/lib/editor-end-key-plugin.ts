@@ -1,4 +1,4 @@
-import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
+import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state'
 import { $prose } from '@milkdown/kit/utils'
 
 import { isEndEditingKey, isImeKeyEvent } from '#lib/keybindings'
@@ -14,6 +14,38 @@ export function createEndKeyPlugin(onEndKey: () => void) {
     () =>
       new Plugin({
         key: new PluginKey('end-editing-key'),
+        // The inline math input is an editor of its own beside this one, so its
+        // keys do not reach `handleKeyDown`. Leaving it applies the typed formula.
+        view(view) {
+          const host = view.dom.parentElement
+          const leaveMathInput = (event: KeyboardEvent) => {
+            const input =
+              event.target instanceof Element
+                ? event.target.closest(
+                    '.milkdown-latex-inline-edit .ProseMirror',
+                  )
+                : null
+            if (
+              input == null ||
+              isImeKeyEvent(event) ||
+              !isEndEditingKey(event, navigator.platform)
+            )
+              return
+            // The formula stays selected while its input is open.
+            const { from, to } = view.state.selection
+            view.focus()
+            const tr = view.state.tr.setNodeAttribute(
+              from,
+              'value',
+              input.textContent,
+            )
+            view.dispatch(tr.setSelection(TextSelection.create(tr.doc, to)))
+          }
+          host?.addEventListener('keydown', leaveMathInput)
+          return {
+            destroy: () => host?.removeEventListener('keydown', leaveMathInput),
+          }
+        },
         props: {
           handleKeyDown(view, event) {
             if (
