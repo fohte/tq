@@ -1,9 +1,9 @@
 import { Button } from '@fohte/ui/button'
 import { useNavigate } from '@tanstack/react-router'
-import { Circle, CodeXml, FileText, Pencil, Trash2 } from 'lucide-react'
+import { CodeXml, FileText, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { TaskStatusGlyph } from '#components/task/status-icon'
+import { linkedTaskRowState } from '#components/task/linked-task-row-state'
 import { TaskGithubList } from '#components/task/task-github-list'
 import { TaskWaitingList } from '#components/task/task-waiting-list'
 import { ActionsMenu } from '#components/ui/actions-menu'
@@ -118,25 +118,12 @@ function ShowMoreToggle({
 }
 
 function RelatedTaskRow({ task }: { task: LinkedTaskSummary }) {
-  const completed = task.status === 'completed'
-
   return (
     <DetailListRow
+      {...linkedTaskRowState(task)}
       label={`Task #${String(task.number)}`}
-      icon={
-        completed ? (
-          <TaskStatusGlyph
-            status={task.status}
-            statusReason={task.statusReason}
-          />
-        ) : (
-          <Circle className="size-4" aria-hidden="true" />
-        )
-      }
-      iconTone={completed ? undefined : 'strong'}
       title={task.title}
       link={{ taskId: task.id }}
-      struck={completed}
     />
   )
 }

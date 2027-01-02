@@ -1,6 +1,4 @@
-import { Circle } from 'lucide-react'
-
-import { TaskStatusGlyph } from '#components/task/status-icon'
+import { linkedTaskRowState } from '#components/task/linked-task-row-state'
 import { useRemoveBlockerMenuItem } from '#components/task/task-blocker-menu'
 import { TaskWaitingGithubRow } from '#components/task/task-waiting-github-row'
 import {
@@ -70,26 +68,13 @@ function TaskBlockerRow({
       .filter((id) => id !== blocker.id),
     githubBlockerUrls: task.githubBlockers.map(({ url }) => url),
   })
-  const completed = blocker.status === 'completed'
-
   return (
     <DetailListRow
+      {...linkedTaskRowState(blocker)}
       label={`Task blocker #${String(blocker.number)}`}
-      icon={
-        completed ? (
-          <TaskStatusGlyph
-            status={blocker.status}
-            statusReason={blocker.statusReason}
-          />
-        ) : (
-          <Circle className="size-4" aria-hidden="true" />
-        )
-      }
-      iconTone={completed ? undefined : 'strong'}
       title={blocker.title}
       link={{ taskId: blocker.id }}
-      strong={!completed}
-      struck={completed}
+      strong={blocker.status !== 'completed'}
       meta={[<span key="number">#{blocker.number}</span>]}
       errors={remove.errors}
       menu={
