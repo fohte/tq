@@ -358,9 +358,15 @@
   font: inherit;
 }
 
-/* A reference chip opens its card on hover, so it stays above a link stretched
+/* What has its own hover, scrolling or controls stays above a link stretched
    over the row. */
-[data-markdown-flow] .inline-reference-chip {
+[data-markdown-flow]
+  :is(
+    .inline-reference-chip,
+    .milkdown-code-block,
+    .milkdown-table-block,
+    .markdown-asset-node-view
+  ) {
   position: relative;
   z-index: 10;
 }

@@ -353,6 +353,34 @@ describe('TaskWaitingList', () => {
 
   it.each([
     {
+      kind: 'code block',
+      block: '```\nnpm run release\n```',
+      text: 'release',
+      selector: '.milkdown-code-block',
+    },
+    {
+      kind: 'table',
+      block: '| field |\n| --- |\n| redirect |',
+      text: 'redirect',
+      selector: '.milkdown-table-block',
+    },
+  ])(
+    'leaves a $kind in a wait body on a pull request row pressable',
+    async ({ block, text, selector }) => {
+      await renderTaskLinks(
+        replyTask({ ...replyWait, body: `Then run:\n\n${block}` }),
+      )
+      const row = findRow(REPLY_ROW)
+      await waitFor(() => {
+        expect(row.querySelector(selector) != null).toEqual(true)
+      })
+
+      expect(hitTest(row, text)?.closest(selector) != null).toEqual(true)
+    },
+  )
+
+  it.each([
+    {
       kind: 'a standalone wait',
       task: standaloneTask(),
       row: STANDALONE_ROW,
