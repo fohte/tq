@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { TaskMainContent } from '#components/task/task-detail'
 import { FullPageLoading } from '#components/ui/full-page-loading'
 import { FullPageMessage } from '#components/ui/full-page-message'
-import { useTask } from '#hooks/use-tasks'
+import { TaskNotFoundError, useTask } from '#hooks/use-tasks'
 import { recordRecentSearchItem } from '#lib/recent-search-items'
 import { parseTaskDetailTab, type TaskDetailTab } from '#lib/task-detail-tabs'
 
@@ -39,7 +39,9 @@ function TaskPage() {
     return <FullPageLoading />
   }
 
-  if (error || !task) {
+  // A refetch that fails otherwise keeps the task on screen, with what is being
+  // typed into it.
+  if (!task || error instanceof TaskNotFoundError) {
     return <FullPageMessage>Task not found</FullPageMessage>
   }
 

@@ -20,7 +20,7 @@ export function useTaskTextEditing(
   task: Pick<TaskDetail, 'id' | 'title' | 'description'>,
   initiallyEditing = false,
 ) {
-  const updateTask = useUpdateTask()
+  const updateTask = useUpdateTask({ networkMode: 'always' })
   // The field that takes focus; null while not editing.
   const [focusField, setFocusField] = useState<TaskTextField | null>(
     initiallyEditing ? 'title' : null,
