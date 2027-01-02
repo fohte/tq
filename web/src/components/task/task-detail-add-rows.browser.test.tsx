@@ -22,10 +22,12 @@ async function renderDetail({
   task = makeTaskDetail(),
   tab = 'overview',
   checklists = [],
+  checklistsFailing = false,
 }: {
   task?: TaskDetail
   tab?: TaskDetailTab
   checklists?: TaskChecklist[]
+  checklistsFailing?: boolean
 } = {}) {
   const server = { task, checklists, failing: false }
 
@@ -40,7 +42,7 @@ async function renderDetail({
 
     if (key === `GET /api/tasks/${taskId}`) return respond(server.task)
     if (key === `GET /api/tasks/${taskId}/checklists`) {
-      return respond(server.checklists)
+      return respond(server.checklists, checklistsFailing ? 500 : 200)
     }
     if (key.startsWith('GET ')) return respond([])
     if (server.failing) return respond({ error: 'Example failure' }, 500)
@@ -174,6 +176,18 @@ describe('TaskMainContent `+` rows in two columns', () => {
         rows: [stepItems, linkItems],
         typed: true,
       })
+    })
+  })
+
+  it('keeps the steps section to show that they did not load', async () => {
+    await renderDetail({ checklistsFailing: true })
+
+    const alert = await screen.findByRole('alert')
+    const read = () => ({ ...readSections(), alert: alert.textContent })
+    expect(read()).toEqual({
+      headings: ['steps', 'links'],
+      rows: [stepItems, linkItems],
+      alert: 'Could not load steps.retry',
     })
   })
 

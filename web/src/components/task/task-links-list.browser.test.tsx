@@ -41,7 +41,7 @@ function makeRelations({
   mentions?: number[]
 }): Partial<TaskDetail> {
   const mentioned = mentions.map(linked)
-  // The two directions of the links arrive apart, in neither order of `mentions`.
+  // Only `mentions` carries the order; the linked tasks come split by direction.
   return {
     blocking: blocks.map(linked),
     mentions: mentioned.map(({ id }) => id),
@@ -92,8 +92,8 @@ describe('TaskLinksList', () => {
 
     expect(readGroups()).toEqual([
       { group: 'duplicate of', rows: taskRows(9) },
-      { group: 'waiting', rows: [expect.any(String)] },
-      { group: 'github', rows: [expect.any(String)] },
+      { group: 'waiting', rows: [`Wait: ${wait.label}`] },
+      { group: 'github', rows: ['GitHub link fohte/tq#7'] },
       { group: 'pages', rows: pageRows(2, 1) },
       { group: 'blocks', rows: taskRows(20) },
       { group: 'mentions', rows: taskRows(31, 30) },
