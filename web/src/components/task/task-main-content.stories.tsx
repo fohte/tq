@@ -388,7 +388,7 @@ export const StepsTab: Story = {
 }
 
 export const Empty: Story = {
-  name: 'offers every addition in one row under the description of a task without steps or links',
+  name: 'shows a task without steps or links, with the add row under the description only in two columns',
   args: {
     task: makeTaskDetail(),
     subtasks: [],

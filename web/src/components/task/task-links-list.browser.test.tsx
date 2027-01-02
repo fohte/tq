@@ -90,14 +90,48 @@ describe('TaskLinksList', () => {
       }),
     )
 
-    expect(readGroups()).toEqual([
-      { group: 'duplicate of', rows: taskRows(9) },
-      { group: 'waiting', rows: [`Wait: ${wait.label}`] },
-      { group: 'github', rows: ['GitHub link fohte/tq#7'] },
-      { group: 'pages', rows: pageRows(2, 1) },
-      { group: 'blocks', rows: taskRows(20) },
-      { group: 'mentions', rows: taskRows(31, 30) },
-    ])
+    const read = () => ({
+      groups: readGroups(),
+      related: taskRows(9, 20, 31, 30).map((name) => {
+        const row = findRow(name)
+        return {
+          text: row.textContent,
+          href: within(row).getByRole('link').getAttribute('href'),
+        }
+      }),
+    })
+    expect(read()).toEqual({
+      groups: [
+        { group: 'duplicate of', rows: taskRows(9) },
+        { group: 'waiting', rows: [`Wait: ${wait.label}`] },
+        { group: 'github', rows: ['GitHub link fohte/tq#7'] },
+        { group: 'pages', rows: pageRows(2, 1) },
+        { group: 'blocks', rows: taskRows(20) },
+        { group: 'mentions', rows: taskRows(31, 30) },
+      ],
+      related: [9, 20, 31, 30].map((number) => ({
+        text: `Example task ${String(number)}`,
+        href: `/tasks/task-${String(number)}`,
+      })),
+    })
+  })
+
+  it('offers no `show more` for what just fits the limit', async () => {
+    await renderTaskLinks(
+      makeTaskDetail({
+        pages: [1, 2, 3].map(page),
+        ...makeRelations({ blocks: [20], mentions: [30, 31] }),
+      }),
+    )
+
+    expect(readList()).toEqual({
+      groups: [
+        { group: 'pages', rows: pageRows(1, 2, 3) },
+        { group: 'blocks', rows: taskRows(20) },
+        { group: 'mentions', rows: taskRows(30, 31) },
+      ],
+      toggles: [],
+    })
   })
 
   it('opens and folds the pages and the related tasks apart', async () => {
