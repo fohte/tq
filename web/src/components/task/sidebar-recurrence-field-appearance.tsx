@@ -13,7 +13,7 @@ import { useRef } from 'react'
 
 import { WeekdayToggleRow } from '#components/schedule/create-schedule-modal'
 import { SidebarField } from '#components/task/sidebar-field'
-import { FieldTriggerWithChevron } from '#components/ui/field-trigger-with-chevron'
+import { SidebarValueButton } from '#components/ui/sidebar-value-button'
 import { formatLocalDate } from '#lib/date-range'
 import { selectValueHandler } from '#lib/form-utils'
 import {
@@ -51,6 +51,7 @@ export function SidebarRecurrenceFieldAppearance({
   dueDate,
   canSave,
   onSave,
+  failure,
 }: {
   templateId: string | null
   recurrenceRule: RecurrenceRule | null
@@ -69,6 +70,7 @@ export function SidebarRecurrenceFieldAppearance({
   dueDate: string | null
   canSave: boolean
   onSave: () => void
+  failure?: string | undefined
 }) {
   const anchorRef = useRef<HTMLButtonElement>(null)
 
@@ -77,9 +79,9 @@ export function SidebarRecurrenceFieldAppearance({
   // editable popup below.
   if (templateId != null) {
     return (
-      <SidebarField label="RECURRENCE">
-        <div className="flex flex-col gap-0.5">
-          <span>
+      <SidebarField label="repeat" failure={failure} alignTop>
+        <div className="flex flex-wrap items-center gap-x-3">
+          <span className="flex min-h-11 items-center md:min-h-8">
             {recurrenceRule != null
               ? formatRecurrenceSummary(recurrenceRule)
               : '—'}
@@ -87,9 +89,9 @@ export function SidebarRecurrenceFieldAppearance({
           <Link
             to="/recurring/$templateId"
             params={{ templateId }}
-            className="font-mono text-2xs text-muted-foreground-faint transition-colors hover:text-muted-foreground-strong"
+            className="flex min-h-11 items-center text-xs/4 text-muted-foreground-strong underline decoration-muted-foreground-faint underline-offset-4 md:min-h-6"
           >
-            Edit template →
+            edit template →
           </Link>
         </div>
       </SidebarField>
@@ -115,21 +117,28 @@ export function SidebarRecurrenceFieldAppearance({
       : null
 
   return (
-    <SidebarField label="RECURRENCE">
-      <FieldTriggerWithChevron
+    <SidebarField label="repeat" failure={failure}>
+      <SidebarValueButton
         ref={anchorRef}
+        expanded={isEditing}
         onClick={() => {
           onOpenChange(true)
         }}
       >
         {recurrenceRule != null ? formatRecurrenceSummary(recurrenceRule) : '—'}
-      </FieldTriggerWithChevron>
+      </SidebarValueButton>
       <Popover open={isEditing} onOpenChange={onOpenChange} anchor={anchorRef}>
-        <PopoverContent padding="md" className="w-72">
+        <PopoverContent
+          padding="md"
+          align="end"
+          className="w-72"
+          aria-label="Repeat"
+        >
           <div className="flex flex-col gap-3">
             <Input
               type="text"
               variant="ghost"
+              aria-label="Repeat shorthand"
               value={shorthandInput}
               onChange={(e) => {
                 onShorthandInputChange(e.target.value)
@@ -149,6 +158,7 @@ export function SidebarRecurrenceFieldAppearance({
                 variant="ghost"
                 size="sm"
                 className="w-full justify-start"
+                aria-label="Repeat type"
               >
                 <SelectValue placeholder="None" />
               </SelectTrigger>
@@ -167,6 +177,7 @@ export function SidebarRecurrenceFieldAppearance({
                   type="number"
                   variant="ghost"
                   min="1"
+                  aria-label="Interval"
                   value={intervalInput}
                   onChange={(e) => {
                     onIntervalInputChange(e.target.value)
@@ -174,6 +185,23 @@ export function SidebarRecurrenceFieldAppearance({
                   className="w-12"
                 />
                 {intervalUnitLabel(type, intervalValue ?? 1)}
+                {type === 'monthly' && (
+                  <>
+                    <span>on day</span>
+                    <Input
+                      type="number"
+                      variant="ghost"
+                      min="1"
+                      max="31"
+                      aria-label="Day of month"
+                      value={dayOfMonth}
+                      onChange={(e) => {
+                        onDayOfMonthChange(e.target.value)
+                      }}
+                      className="w-12"
+                    />
+                  </>
+                )}
               </div>
             )}
 
@@ -181,21 +209,6 @@ export function SidebarRecurrenceFieldAppearance({
               <WeekdayToggleRow
                 daysOfWeek={daysOfWeek}
                 toggleDay={onToggleDay}
-              />
-            )}
-
-            {type === 'monthly' && (
-              <Input
-                type="number"
-                variant="ghost"
-                min="1"
-                max="31"
-                value={dayOfMonth}
-                onChange={(e) => {
-                  onDayOfMonthChange(e.target.value)
-                }}
-                placeholder="Day of month (1-31)"
-                className="w-full"
               />
             )}
 

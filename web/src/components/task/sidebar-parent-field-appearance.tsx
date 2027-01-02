@@ -1,11 +1,9 @@
-import { Input } from '@fohte/ui/input'
 import { List, ListItem } from '@fohte/ui/list'
-import { Popover, PopoverContent } from '@fohte/ui/popover'
-import { useRef } from 'react'
 
 import { SidebarField } from '#components/task/sidebar-field'
+import { SidebarSearchInput } from '#components/task/sidebar-search-input'
 import { TaskCandidateList } from '#components/task/task-candidate-list'
-import { FieldTriggerWithChevron } from '#components/ui/field-trigger-with-chevron'
+import { SidebarValueButton } from '#components/ui/sidebar-value-button'
 import type { SearchResult } from '#hooks/use-search'
 
 export function SidebarParentFieldAppearance({
@@ -14,109 +12,91 @@ export function SidebarParentFieldAppearance({
   onOpenChange,
   query,
   onQueryChange,
-  isFetching,
+  isSearching,
   candidates,
   onClear,
   onSelectCandidate,
+  failure,
 }: {
   currentParent: { number: number; title: string } | null
   isEditing: boolean
   onOpenChange: (open: boolean) => void
   query: string
   onQueryChange: (value: string) => void
-  isFetching: boolean
+  isSearching: boolean
   candidates: SearchResult[]
   onClear: () => void
   onSelectCandidate: (candidate: SearchResult) => void
+  failure?: string | undefined
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  // Results of earlier text must not be pickable while a search is running.
+  const shown = query === '' || isSearching ? [] : candidates
+  const note =
+    query === ''
+      ? 'Type to search...'
+      : isSearching
+        ? 'Searching...'
+        : shown.length === 0
+          ? 'No matching tasks'
+          : null
 
   return (
-    <SidebarField label="PARENT">
+    <SidebarField label="parent" failure={failure}>
       {isEditing ? (
-        <div className="px-1">
-          <Input
-            ref={inputRef}
-            type="text"
-            variant="ghost"
-            value={query}
-            onChange={(e) => {
-              onQueryChange(e.target.value)
-            }}
-            onBlur={() => {
-              onOpenChange(false)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                onOpenChange(false)
-              }
-            }}
-            placeholder="Search tasks..."
-            autoFocus
-            className="w-full"
-          />
-        </div>
+        <SidebarSearchInput
+          inputLabel="Parent task"
+          placeholder="Search tasks..."
+          query={query}
+          onQueryChange={onQueryChange}
+          count={shown.length + 1}
+          onSelect={(index) => {
+            if (index === 0) {
+              onClear()
+              return
+            }
+            const candidate = shown[index - 1]
+            if (candidate != null) onSelectCandidate(candidate)
+          }}
+          onClose={() => {
+            onOpenChange(false)
+          }}
+          popoverClassName="w-72"
+        >
+          {(highlighted) => (
+            <>
+              <List>
+                <ListItem highlighted={highlighted === 0} onSelect={onClear}>
+                  —
+                </ListItem>
+              </List>
+              <div className="mt-1 border-t border-border pt-1">
+                {note != null ? (
+                  <div className="px-3 py-1.5 text-sm text-muted-foreground">
+                    {note}
+                  </div>
+                ) : (
+                  <TaskCandidateList
+                    candidates={shown}
+                    highlightedIndex={highlighted}
+                    indexOffset={1}
+                    onSelectCandidate={onSelectCandidate}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </SidebarSearchInput>
       ) : (
-        <FieldTriggerWithChevron
+        <SidebarValueButton
           onClick={() => {
             onOpenChange(true)
           }}
         >
           {currentParent != null
             ? `#${String(currentParent.number)} ${currentParent.title}`
-            : '—'}
-        </FieldTriggerWithChevron>
+            : ''}
+        </SidebarValueButton>
       )}
-      <Popover
-        open={isEditing}
-        onOpenChange={(open) => {
-          if (!open) onOpenChange(false)
-        }}
-        anchor={inputRef}
-      >
-        <PopoverContent
-          // Base UI's popover moves focus to the popup's first focusable
-          // element (the clear option below) as soon as it opens. That races
-          // the anchor `Input`'s own `autoFocus` and steals keystrokes away
-          // from it, so keep focus on the input instead.
-          initialFocus={false}
-          padding="none"
-          className="w-72"
-        >
-          <div className="text-popover-foreground">
-            <List
-              onMouseDown={(event) => {
-                event.preventDefault()
-              }}
-            >
-              <ListItem onSelect={onClear}>—</ListItem>
-            </List>
-            <div className="mt-1 border-t border-border pt-1">
-              {query === '' ? (
-                <div className="px-3 py-1.5 text-sm text-muted-foreground">
-                  Type to search...
-                </div>
-              ) : isFetching ? (
-                <div className="px-3 py-1.5 text-sm text-muted-foreground">
-                  Searching...
-                </div>
-              ) : candidates.length === 0 ? (
-                <div className="px-3 py-1.5 text-sm text-muted-foreground">
-                  No matching tasks
-                </div>
-              ) : (
-                <TaskCandidateList
-                  candidates={candidates}
-                  highlightedIndex={-1}
-                  indexOffset={1}
-                  onSelectCandidate={onSelectCandidate}
-                />
-              )}
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
     </SidebarField>
   )
 }

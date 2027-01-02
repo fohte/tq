@@ -6,6 +6,7 @@ import {
   SelectValue,
 } from '@fohte/ui/select'
 
+import { SidebarSelectTrigger } from '#components/ui/sidebar-select-trigger'
 import type {
   PrioritySetting,
   TaskPriority,
@@ -20,6 +21,7 @@ export function PrioritySelect({
   onValueChange,
   onValueChangeComplete,
   className,
+  inSidebar = false,
   autoFocusTrigger = false,
 }: {
   value: TaskPriority
@@ -27,6 +29,8 @@ export function PrioritySelect({
   onValueChange: (priority: TaskPriority) => void
   onValueChangeComplete?: (() => void) | undefined
   className?: string | undefined
+  /** Looks like the other values of the task detail rows. */
+  inSidebar?: boolean | undefined
   autoFocusTrigger?: boolean | undefined
 }) {
   const selectedValue = value === null ? 'inbox' : String(value)
@@ -56,15 +60,21 @@ export function PrioritySelect({
         }
       }}
     >
-      <SelectTrigger
-        aria-label="Priority"
-        variant="ghost"
-        size="sm"
-        className={className}
-        autoFocus={autoFocusTrigger}
-      >
-        <SelectValue>{priorityName(settings, value)}</SelectValue>
-      </SelectTrigger>
+      {inSidebar ? (
+        <SidebarSelectTrigger aria-label="Priority">
+          <SelectValue>{priorityName(settings, value)}</SelectValue>
+        </SidebarSelectTrigger>
+      ) : (
+        <SelectTrigger
+          aria-label="Priority"
+          variant="ghost"
+          size="sm"
+          className={className}
+          autoFocus={autoFocusTrigger}
+        >
+          <SelectValue>{priorityName(settings, value)}</SelectValue>
+        </SelectTrigger>
+      )}
       <SelectContent>
         {[...(settings ?? [])]
           .sort((left, right) => left.sortOrder - right.sortOrder)

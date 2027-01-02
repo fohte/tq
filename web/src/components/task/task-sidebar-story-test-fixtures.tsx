@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import { makePrioritySettings } from '#components/task/priority-settings-test-fixtures'
+import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
 import type { ProjectField } from '#hooks/use-project-fields'
 import {
   ALL_PROJECTS_FILTER,
@@ -27,6 +28,17 @@ export function TaskSidebarStoryProviders({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   queryClient.setQueryData(taskKeys.list(allTasksFilter), [])
+  // The parent search excludes the descendants of the task being edited.
+  queryClient.setQueryData(
+    taskKeys.list({
+      view: 'row',
+      context: 'all',
+      status: 'all',
+      limit: 'unlimited',
+      descendantOf: makeTaskDetail().id,
+    }),
+    [],
+  )
   queryClient.setQueryData(labelKeys.list({ context: 'personal' }), [])
   queryClient.setQueryData(prioritySettingsKeys.all, makePrioritySettings())
   queryClient.setQueryData(
@@ -44,7 +56,12 @@ export function TaskSidebarStoryProviders({
     <QueryClientProvider client={queryClient}>
       <StoryRouter
         component={() => <>{children}</>}
-        paths={['/tasks', '/tasks/$taskId', '/projects/$projectId']}
+        paths={[
+          '/tasks',
+          '/tasks/$taskId',
+          '/projects/$projectId',
+          '/recurring/$templateId',
+        ]}
       />
     </QueryClientProvider>
   )

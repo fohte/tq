@@ -35,6 +35,9 @@ function SidebarCustomFieldStory({
           taskId="00000000-0000-0000-0000-000000000001"
           field={field}
           optionId={optionId}
+          open={false}
+          onOpenChange={() => {}}
+          save={() => {}}
         />
       </div>
     </Providers>

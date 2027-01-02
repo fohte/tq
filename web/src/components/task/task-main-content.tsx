@@ -1,10 +1,6 @@
 import { Button } from '@fohte/ui/button'
-import { Chip } from '@fohte/ui/chip'
-import { useNavigate } from '@tanstack/react-router'
 import { useId, useRef } from 'react'
 
-import { GithubLinksChipGroup } from '#components/task/github-links-chip-group'
-import { ProjectChip } from '#components/task/project-chip'
 import { StatusIcon } from '#components/task/status-icon'
 import { TaskActivity } from '#components/task/task-activity'
 import { TaskBlockingSection } from '#components/task/task-blocking-section'
@@ -48,7 +44,6 @@ import {
   type TaskDetailTab,
 } from '#lib/task-detail-tabs'
 import { taskTextEditingProps } from '#lib/task-text-editing'
-import { tagFilterSearch } from '#lib/tasks-query'
 import { cn } from '#lib/utils'
 
 // --- Main Content ---
@@ -214,17 +209,6 @@ export function TaskMainContent({
             'pl-6 max-md:py-4 max-md:pl-10',
           )}
         >
-          {/* Tag / Context / GitHub chips */}
-          <div className="flex flex-wrap gap-2">
-            {task.labels.length > 0 && <TaskTagChips labels={task.labels} />}
-            <Chip>{task.context}</Chip>
-            {/* The chip expects oldest-first links; the detail API returns newest first. */}
-            <GithubLinksChipGroup links={task.githubLinks.toReversed()} />
-            {task.projectId != null && (
-              <ProjectChip projectId={task.projectId} />
-            )}
-          </div>
-
           <DescriptionField
             ref={descriptionRef}
             description={task.description}
@@ -301,7 +285,8 @@ export function TaskMainContent({
               details
             </h2>
             <div className="md:max-w-100">
-              <TaskSidebar task={task} />
+              {/* Open rows and failed saves belong to one task. */}
+              <TaskSidebar key={task.id} task={task} />
               <TaskDetailDates
                 createdAt={task.createdAt}
                 updatedAt={task.updatedAt}
@@ -351,30 +336,6 @@ export function TaskMainContent({
         </div>
       </div>
     </div>
-  )
-}
-
-// --- Tag Chips ---
-
-function TaskTagChips({ labels }: { labels: string[] }) {
-  const navigate = useNavigate()
-
-  return (
-    <>
-      {labels.map((label) => (
-        <Chip
-          key={label}
-          as="button"
-          size="sm"
-          onClick={() => {
-            void navigate({ to: '/tasks', search: tagFilterSearch(label) })
-          }}
-        >
-          <span className="text-primary font-bold">#</span>
-          {label}
-        </Chip>
-      ))}
-    </>
   )
 }
 

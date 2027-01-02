@@ -224,5 +224,6 @@ export function useDeleteTimeBlock(taskId: string, blockId: string) {
       })
     },
     isDeleting: deleteTimeBlock.isPending,
+    isError: deleteTimeBlock.isError,
   }
 }

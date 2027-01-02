@@ -35,7 +35,7 @@ const meta = {
     onOpenChange: () => {},
     query: '',
     onQueryChange: () => {},
-    isFetching: false,
+    isSearching: false,
     candidates: [],
     onClear: () => {},
     onSelectCandidate: () => {},
@@ -44,10 +44,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-export const NoParent: Story = {
-  name: 'the parent field has no task selected',
-}
 
 export const WithParent: Story = {
   name: 'the parent field shows the selected parent task',
@@ -60,14 +56,31 @@ export const WithParent: Story = {
 }
 
 export const Editing: Story = {
-  name: 'the parent field is open for editing',
+  name: 'the parent field waits for a search to be typed',
   args: {
     isEditing: true,
   },
 }
 
+export const Searching: Story = {
+  name: 'the parent picker says it is still searching',
+  args: {
+    isEditing: true,
+    query: 'Deploy',
+    isSearching: true,
+  },
+}
+
+export const NoMatch: Story = {
+  name: 'the parent picker says no task matches the query',
+  args: {
+    isEditing: true,
+    query: 'Deploy',
+  },
+}
+
 export const EditingWithCandidates: Story = {
-  name: 'the parent picker lists tasks matching the entered query',
+  name: 'the parent picker highlights the first matching task',
   args: {
     isEditing: true,
     query: 'Deploy',

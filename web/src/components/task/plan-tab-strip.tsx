@@ -6,25 +6,27 @@ import {
   planValues,
 } from '#components/task/create-task-modal-fields'
 
-const PLAN_OPTIONS: ReadonlyArray<{ value: PlanValue | ''; label: string }> =
-  planValues.map((value) => ({
-    value,
-    label: value === '' ? '—' : planLabels[value],
-  }))
-
 export function PlanTabStrip({
   value,
   onChange,
   disabled,
+  noneLabel = '—',
 }: {
   value: PlanValue | ''
   onChange: (value: PlanValue | '') => void
   disabled?: boolean
+  noneLabel?: string
 }) {
+  const options: ReadonlyArray<{ value: PlanValue | ''; label: string }> =
+    planValues.map((plan) => ({
+      value: plan,
+      label: plan === '' ? noneLabel : planLabels[plan],
+    }))
+
   return (
     <SegmentedControl
       value={value}
-      options={PLAN_OPTIONS}
+      options={options}
       onValueChange={onChange}
       {...(disabled != null ? { disabled } : {})}
     />

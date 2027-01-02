@@ -6,16 +6,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { page } from '@vitest/browser/context'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '#components/layout/app-layout'
-import {
-  mergedPrLink,
-  openPrLink,
-} from '#components/task/github-link-test-fixtures'
 import { makePrioritySettings } from '#components/task/priority-settings-test-fixtures'
 import { TaskMainContent } from '#components/task/task-detail'
 import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
@@ -75,19 +72,30 @@ function seedAppLayoutQueries(queryClient: QueryClient, task: TaskDetail) {
 // The router's first route match resolves asynchronously even with no
 // loaders, so router.load() is awaited before render() to avoid an initial
 // blank paint (see https://tanstack.com/router/latest/docs/framework/react/guide/testing).
-async function renderMobileTaskDetail(task: TaskDetail) {
+async function renderMobileTaskDetail(task: TaskDetail, nextTask?: TaskDetail) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   seedAppLayoutQueries(queryClient, task)
 
-  const rootRoute = createRootRoute({
-    validateSearch: (search: Record<string, unknown>) => search,
-    component: () => (
+  // Swaps the task without a remount, as the route does for a cached task.
+  function Page() {
+    const [shown, setShown] = useState(task)
+    return (
       <AppLayout>
         <div className="flex h-full flex-col overflow-y-auto">
+          {nextTask != null && (
+            <button
+              type="button"
+              onClick={() => {
+                setShown(nextTask)
+              }}
+            >
+              show the next task
+            </button>
+          )}
           <TaskMainContent
-            task={task}
+            task={shown}
             tab="overview"
             onTabChange={() => {}}
             pages={[]}
@@ -96,7 +104,12 @@ async function renderMobileTaskDetail(task: TaskDetail) {
           />
         </div>
       </AppLayout>
-    ),
+    )
+  }
+
+  const rootRoute = createRootRoute({
+    validateSearch: (search: Record<string, unknown>) => search,
+    component: Page,
   })
   // Registered so Sidebar/BottomTabBar Links to these paths resolve, mirroring
   // task-main-content.stories.tsx's Providers.
@@ -202,15 +215,22 @@ describe('TaskMainContent on mobile with the on-screen keyboard open', () => {
   })
 })
 
-describe('TaskMainContent GitHub chip', () => {
-  it('represents the task with the most recently linked pull request', async () => {
-    // The detail API lists links newest first.
-    await renderMobileTaskDetail(
-      makeTaskDetail({ githubLinks: [openPrLink, mergedPrLink] }),
+describe('TaskMainContent when the task changes', () => {
+  it('does not carry a failed save over to the next task', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response('{}', { status: 500 })),
     )
+    const user = userEvent.setup()
+    const first = makeTaskDetail({ dueDate: null })
+    await renderMobileTaskDetail(first, { ...first, id: 'next-task' })
+    await user.click(await screen.findByRole('button', { name: 'Set due' }))
+    await user.click(
+      within(screen.getByRole('listbox', { name: 'due' })).getByText('today'),
+    )
+    await screen.findByText('Could not set due.')
 
-    const chip = await screen.findByTestId('github-links-chip')
+    await user.click(screen.getByRole('button', { name: 'show the next task' }))
 
-    expect(chip.textContent).toBe('tq#441+1')
+    expect(screen.queryByText('Could not set due.')).toBeNull()
   })
 })

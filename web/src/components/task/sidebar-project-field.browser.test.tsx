@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { makeProject } from '#components/project/project-test-fixtures'
 import { SidebarProjectField } from '#components/task/sidebar-project-field'
+import { SidebarRowHarness } from '#components/task/sidebar-row-test-fixtures'
 import { useProjects } from '#hooks/use-projects'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { clickSelectOption, partialMutation } from '#lib/test-utils'
@@ -41,50 +42,39 @@ const projectB = makeProject({
   title: 'Website redesign',
 })
 
+async function pickProject(projectId: string | null, name: string) {
+  mockUseProjects.mockReturnValue(
+    partialMutation<UseProjectsResult>({ data: [projectA, projectB] }),
+  )
+  const mutateAsync = vi.fn().mockResolvedValue(undefined)
+  mockUseUpdateTask.mockReturnValue(
+    partialMutation<UseUpdateTaskResult>({ mutateAsync }),
+  )
+  const user = userEvent.setup()
+  render(
+    <SidebarRowHarness>
+      {(row) => (
+        <SidebarProjectField taskId={taskId} projectId={projectId} {...row} />
+      )}
+    </SidebarRowHarness>,
+  )
+
+  await user.click(screen.getByRole('combobox'))
+  await clickSelectOption(user, await screen.findByRole('option', { name }))
+
+  return mutateAsync.mock.calls
+}
+
 describe('SidebarProjectField', () => {
   it('updates the task project when a project is picked', async () => {
-    mockUseProjects.mockReturnValue(
-      partialMutation<UseProjectsResult>({ data: [projectA, projectB] }),
-    )
-    const mutate = vi.fn()
-    mockUseUpdateTask.mockReturnValue(
-      partialMutation<UseUpdateTaskResult>({ mutate }),
-    )
-    const user = userEvent.setup()
-    render(<SidebarProjectField taskId={taskId} projectId={null} />)
-
-    await user.click(screen.getByRole('combobox'))
-    await clickSelectOption(
-      user,
-      await screen.findByRole('option', { name: projectB.title }),
-    )
-
-    expect(mutate).toHaveBeenCalledWith({
-      id: taskId,
-      input: { projectId: projectB.id },
-    })
+    expect(await pickProject(null, projectB.title)).toEqual([
+      [{ id: taskId, input: { projectId: projectB.id } }],
+    ])
   })
 
   it('resolves the "—" option to a null projectId', async () => {
-    mockUseProjects.mockReturnValue(
-      partialMutation<UseProjectsResult>({ data: [projectA, projectB] }),
-    )
-    const mutate = vi.fn()
-    mockUseUpdateTask.mockReturnValue(
-      partialMutation<UseUpdateTaskResult>({ mutate }),
-    )
-    const user = userEvent.setup()
-    render(<SidebarProjectField taskId={taskId} projectId={projectA.id} />)
-
-    await user.click(screen.getByRole('combobox'))
-    await clickSelectOption(
-      user,
-      await screen.findByRole('option', { name: '—' }),
-    )
-
-    expect(mutate).toHaveBeenCalledWith({
-      id: taskId,
-      input: { projectId: null },
-    })
+    expect(await pickProject(projectA.id, '—')).toEqual([
+      [{ id: taskId, input: { projectId: null } }],
+    ])
   })
 })

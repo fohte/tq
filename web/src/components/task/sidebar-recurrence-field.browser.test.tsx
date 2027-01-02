@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { SidebarRecurrenceField } from '#components/task/sidebar-recurrence-field'
+import { SidebarRowHarness } from '#components/task/sidebar-row-test-fixtures'
 import { useUpdateTaskRecurrenceRule } from '#hooks/use-tasks'
 import type { RecurrenceRule } from '#lib/recurrence'
 import { clickSelectOption, partialMutation } from '#lib/test-utils'
@@ -33,21 +34,35 @@ const customRule: RecurrenceRule = {
   interval: 3,
 }
 
+function mockMutate() {
+  const mutateAsync = vi.fn().mockResolvedValue(undefined)
+  mockUseUpdateTaskRecurrenceRule.mockReturnValue(
+    partialMutation<UpdateRecurrenceRuleResult>({ mutateAsync }),
+  )
+  return mutateAsync
+}
+
+function renderRecurrenceField(recurrenceRule: RecurrenceRule | null) {
+  render(
+    <SidebarRowHarness>
+      {(row) => (
+        <SidebarRecurrenceField
+          {...row}
+          taskId={taskId}
+          dueDate={dueDate}
+          recurrenceRule={recurrenceRule}
+          templateId={null}
+        />
+      )}
+    </SidebarRowHarness>,
+  )
+}
+
 describe('SidebarRecurrenceField', () => {
   it('saves a weekly rule with a selected weekday', async () => {
-    const mutate = vi.fn<UpdateRecurrenceRuleResult['mutate']>()
-    mockUseUpdateTaskRecurrenceRule.mockReturnValue(
-      partialMutation<UpdateRecurrenceRuleResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarRecurrenceField
-        taskId={taskId}
-        dueDate={dueDate}
-        recurrenceRule={null}
-        templateId={null}
-      />,
-    )
+    renderRecurrenceField(null)
 
     await user.click(screen.getByText('—'))
     await user.click(screen.getByRole('combobox'))
@@ -65,19 +80,9 @@ describe('SidebarRecurrenceField', () => {
   })
 
   it('saves a monthly rule with a day of month', async () => {
-    const mutate = vi.fn<UpdateRecurrenceRuleResult['mutate']>()
-    mockUseUpdateTaskRecurrenceRule.mockReturnValue(
-      partialMutation<UpdateRecurrenceRuleResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarRecurrenceField
-        taskId={taskId}
-        dueDate={dueDate}
-        recurrenceRule={null}
-        templateId={null}
-      />,
-    )
+    renderRecurrenceField(null)
 
     await user.click(screen.getByText('—'))
     await user.click(screen.getByRole('combobox'))
@@ -85,7 +90,7 @@ describe('SidebarRecurrenceField', () => {
       user,
       await screen.findByRole('option', { name: 'Monthly' }),
     )
-    await user.type(screen.getByPlaceholderText('Day of month (1-31)'), '10')
+    await user.type(screen.getByLabelText('Day of month'), '10')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(mutate).toHaveBeenCalledWith({
@@ -95,19 +100,9 @@ describe('SidebarRecurrenceField', () => {
   })
 
   it('saves a rule parsed from shorthand input', async () => {
-    const mutate = vi.fn<UpdateRecurrenceRuleResult['mutate']>()
-    mockUseUpdateTaskRecurrenceRule.mockReturnValue(
-      partialMutation<UpdateRecurrenceRuleResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarRecurrenceField
-        taskId={taskId}
-        dueDate={dueDate}
-        recurrenceRule={null}
-        templateId={null}
-      />,
-    )
+    renderRecurrenceField(null)
 
     await user.click(screen.getByText('—'))
     await user.type(
@@ -123,19 +118,9 @@ describe('SidebarRecurrenceField', () => {
   })
 
   it('clears an existing rule back to None', async () => {
-    const mutate = vi.fn<UpdateRecurrenceRuleResult['mutate']>()
-    mockUseUpdateTaskRecurrenceRule.mockReturnValue(
-      partialMutation<UpdateRecurrenceRuleResult>({ mutate }),
-    )
+    const mutate = mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarRecurrenceField
-        taskId={taskId}
-        dueDate={dueDate}
-        recurrenceRule={weeklyRule}
-        templateId={null}
-      />,
-    )
+    renderRecurrenceField(weeklyRule)
 
     await user.click(screen.getByText('Weekly · Sun, Wed'))
     await user.click(screen.getByRole('combobox'))
@@ -149,18 +134,9 @@ describe('SidebarRecurrenceField', () => {
   })
 
   it('keeps Save disabled for a custom rule until something changes', async () => {
-    mockUseUpdateTaskRecurrenceRule.mockReturnValue(
-      partialMutation<UpdateRecurrenceRuleResult>({ mutate: vi.fn() }),
-    )
+    mockMutate()
     const user = userEvent.setup()
-    render(
-      <SidebarRecurrenceField
-        taskId={taskId}
-        dueDate={dueDate}
-        recurrenceRule={customRule}
-        templateId={null}
-      />,
-    )
+    renderRecurrenceField(customRule)
 
     // A 'custom' rule (only reachable via the API/MCP, never created by
     // this UI) has no matching Select option, so opening the editor starts

@@ -79,6 +79,7 @@ describe('TimeBlockPreviewTrigger', () => {
     mockUseDeleteTimeBlock.mockReturnValue({
       onDelete: vi.fn(),
       isDeleting: false,
+      isError: false,
     })
     const user = userEvent.setup()
     render(
@@ -103,6 +104,7 @@ describe('TimeBlockPreviewTrigger', () => {
     mockUseDeleteTimeBlock.mockReturnValue({
       onDelete,
       isDeleting: false,
+      isError: false,
     })
     const user = userEvent.setup()
     render(
@@ -134,6 +136,7 @@ describe('TimeBlockPreviewTrigger', () => {
     mockUseDeleteTimeBlock.mockReturnValue({
       onDelete: vi.fn(),
       isDeleting: false,
+      isError: false,
     })
     const user = userEvent.setup()
     render(
@@ -155,7 +158,11 @@ describe('TimeBlockPreviewTrigger', () => {
     mockUseTask.mockReturnValue(
       partialMutation<UseTaskResult>({ data: taskFixture, isError: false }),
     )
-    mockUseDeleteTimeBlock.mockReturnValue({ onDelete, isDeleting: false })
+    mockUseDeleteTimeBlock.mockReturnValue({
+      onDelete,
+      isDeleting: false,
+      isError: false,
+    })
     const user = userEvent.setup()
     render(
       <TimeBlockPreviewTrigger event={autoEvent} defaultOpen>
@@ -217,6 +224,7 @@ describe('TimeBlockPreviewTrigger', () => {
     mockUseDeleteTimeBlock.mockReturnValue({
       onDelete: vi.fn(),
       isDeleting: false,
+      isError: false,
     })
     const user = userEvent.setup()
     render(

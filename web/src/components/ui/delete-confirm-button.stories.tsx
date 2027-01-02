@@ -31,6 +31,16 @@ export const SmallIcon: Story = {
   },
 }
 
+export const Row: Story = {
+  name: 'shows the delete button of a task detail row',
+  args: {
+    title: 'Delete time block',
+    description: 'This action cannot be undone.',
+    onDelete: () => {},
+    row: true,
+  },
+}
+
 export const DialogOpen: Story = {
   name: 'shows the delete confirmation dialog for an item',
   args: {

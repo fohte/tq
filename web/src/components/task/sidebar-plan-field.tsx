@@ -12,30 +12,46 @@ import { ordinal } from '#lib/format'
 export function SidebarPlanField({
   taskId,
   priority,
+  save,
+  savePriority,
+  failure,
 }: {
   taskId: string
   priority: TaskPriority
+  save: (saving: Promise<unknown>) => void
+  /** Saving a plan also gives an unsorted task a priority. */
+  savePriority: (saving: Promise<unknown>) => void
+  failure?: string | undefined
 }) {
   const date = useMemo(() => formatLocalDate(new Date()), [])
   const { plan, position, setPlan, isLoading } = useTaskPlan(taskId, date)
   const updateTask = useUpdateTask()
 
   const handleChange = (next: PlanValue | '') => {
-    setPlan(next)
+    const saving = setPlan(next)
+    if (saving != null) save(saving)
     if (next !== '' && priority === null) {
-      updateTask.mutate({ id: taskId, input: { priority: 0 } })
+      savePriority(
+        updateTask.mutateAsync({ id: taskId, input: { priority: 0 } }),
+      )
     }
   }
 
   return (
-    <SidebarField label="PLAN">
-      <PlanTabStrip value={plan} onChange={handleChange} disabled={isLoading} />
-      {position != null && (
-        <p className="mt-1 text-2xs text-muted-foreground-faint">
-          in {plan === 'day' ? "today's" : "this week's"} queue ·{' '}
-          {ordinal(position.index + 1)} of {position.total}
-        </p>
-      )}
+    <SidebarField label="plan" failure={failure}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <PlanTabStrip
+          value={plan}
+          onChange={handleChange}
+          disabled={isLoading}
+          noneLabel="none"
+        />
+        {position != null && (
+          <span className="text-xs/4 text-muted-foreground-strong">
+            {ordinal(position.index + 1)} of {position.total}
+          </span>
+        )}
+      </div>
     </SidebarField>
   )
 }

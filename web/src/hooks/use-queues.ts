@@ -225,8 +225,9 @@ export function useTaskPlan(taskId: string, date: string) {
         ? { index: weekIndex, total: weekItems.data.length }
         : null
 
-  const setPlan = (next: PlanValue | '') => {
-    if (next === plan) return
+  /** Returns the save, which rejects when it fails, or undefined if none is needed. */
+  const setPlan = (next: PlanValue | ''): Promise<unknown> | undefined => {
+    if (next === plan) return undefined
 
     const onError = (error: unknown) => {
       console.error('Failed to update task queue', error)
@@ -235,7 +236,7 @@ export function useTaskPlan(taskId: string, date: string) {
     if (next === '') {
       const key = queueKeyForPlan(plan)
       const items = plan === 'day' ? dayItems.data : weekItems.data
-      setQueueItems.mutate(
+      return setQueueItems.mutateAsync(
         {
           key,
           date,
@@ -245,14 +246,13 @@ export function useTaskPlan(taskId: string, date: string) {
         },
         { onError },
       )
-      return
     }
 
     const key = queueKeyForPlan(next)
     const items = next === 'day' ? dayItems.data : weekItems.data
     const previousKey = plan === '' ? null : queueKeyForPlan(plan)
 
-    setQueueItems.mutate(
+    return setQueueItems.mutateAsync(
       {
         key,
         date,
