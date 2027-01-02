@@ -15,14 +15,19 @@ export interface NavKeybinding extends Keybinding {
   to: NavRoutePath
 }
 
+// Whether the platform's primary modifier is ⌘ rather than Ctrl.
+function usesMetaKey(platform: string): boolean {
+  return /^(mac|iphone|ipad|ipod)/i.test(platform)
+}
+
 export function getSearchKeybinding(platform: string): SearchKeybinding {
-  const usesMetaKey = /^(mac|iphone|ipad|ipod)/i.test(platform)
+  const meta = usesMetaKey(platform)
 
   return {
     id: 'search',
-    keys: usesMetaKey ? '⌘K' : 'Ctrl+K',
+    keys: meta ? '⌘K' : 'Ctrl+K',
     description: 'search tasks',
-    modifier: usesMetaKey ? 'meta' : 'ctrl',
+    modifier: meta ? 'meta' : 'ctrl',
   }
 }
 
@@ -104,3 +109,17 @@ export const calendarKeybindings: Keybinding[] = [
 export const filterKeybindings: Keybinding[] = [
   { id: 'focus-filter', keys: '/', description: 'focus filter' },
 ]
+
+// Whether the key ends an editing session: Escape, or ⌘/Ctrl+Enter.
+export function isEndEditingKey(e: KeyboardEvent, platform: string): boolean {
+  if (e.key === 'Escape') return true
+  const modifier = usesMetaKey(platform) ? e.metaKey : e.ctrlKey
+  return e.key === 'Enter' && modifier
+}
+
+// Whether the key belongs to an IME composition.
+export function isImeKeyEvent(e: KeyboardEvent): boolean {
+  // Safari reports the Enter that ends an IME composition as 229.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- no replacement covers that Safari case
+  return e.isComposing || e.keyCode === 229
+}

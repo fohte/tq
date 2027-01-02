@@ -23,6 +23,7 @@ import {
   uploadAssetFile,
   uploadAssetFiles,
 } from '#lib/asset-upload'
+import { createEndKeyPlugin } from '#lib/editor-end-key-plugin'
 import { createImageSourceRevealPlugin } from '#lib/image-source-reveal/plugin'
 import { createInlineReferencePlugin } from '#lib/inline-reference/plugin'
 import { inlineReferenceProviders } from '#lib/inline-reference/providers/index'
@@ -39,6 +40,9 @@ export interface CrepeEditorProps {
   focusOnEdit?: boolean
   focusAtEnd?: boolean
   skipNoopChanges?: boolean
+  // Only honored together with `skipNoopChanges`.
+  reportChangesImmediately?: boolean
+  onEndKey?: (() => void) | undefined
   // Also controls Crepe's readOnly (view => readOnly, edit => editable): the
   // two always move together, since an editable+chip combination would let
   // mid-edit typing form a chip out from under the cursor.
@@ -110,6 +114,8 @@ function CrepeEditor({
   focusOnEdit = false,
   focusAtEnd = false,
   skipNoopChanges = false,
+  reportChangesImmediately = false,
+  onEndKey,
 }: CrepeEditorProps) {
   const crepeRef = useRef<Crepe | null>(null)
   const viewModeStoreRef = useRef<ReturnType<
@@ -215,6 +221,9 @@ function CrepeEditor({
       )
     }
 
+    // After the plugins above, so that their menus take the keys first.
+    if (onEndKey != null) crepe.editor.use(createEndKeyPlugin(onEndKey))
+
     if (onFocusedDocumentChange != null) {
       crepe.editor.use(
         $prose(
@@ -242,6 +251,18 @@ function CrepeEditor({
     }
 
     if (onChange && skipNoopChanges) {
+      const report = (doc: ProseMirrorNode) => {
+        const change = editSessionByDocRef.current.get(doc)
+        if (change == null) return
+
+        const { session, markdown } = change
+        if (!session.hasChanged && markdown === session.initialMarkdown) return
+        if (markdown === session.lastNotifiedMarkdown) return
+
+        session.hasChanged = true
+        session.lastNotifiedMarkdown = markdown
+        onChange(markdown)
+      }
       crepe.editor.use(
         $prose(
           (ctx) =>
@@ -280,6 +301,9 @@ function CrepeEditor({
                             ),
                           },
                     )
+                    // The listener below is delayed and canceled on unmount,
+                    // so it can miss the last keystrokes.
+                    if (reportChangesImmediately) report(nextView.state.doc)
                   },
                 }
               },
@@ -288,17 +312,7 @@ function CrepeEditor({
       )
       crepe.on((listener) => {
         listener.updated((_ctx, doc) => {
-          const change = editSessionByDocRef.current.get(doc)
-          if (change == null) return
-
-          const { session, markdown } = change
-          if (!session.hasChanged && markdown === session.initialMarkdown)
-            return
-          if (markdown === session.lastNotifiedMarkdown) return
-
-          session.hasChanged = true
-          session.lastNotifiedMarkdown = markdown
-          onChange(markdown)
+          report(doc)
         })
       })
     } else if (onChange) {

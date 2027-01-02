@@ -37,6 +37,8 @@
   --color-github-merged: var(--tint-magenta-foreground);
   --color-scrim: var(--scrim);
   --radius-task-filter-value: 3px;
+  /* Underlines a field being edited without changing its height. */
+  --inset-shadow-underline: inset 0 -1px var(--color-primary);
 
   /* Grid track definitions — see docs/design-system.md "Grid tracks". */
   --project-list-columns: 14px 1fr 96px 190px 78px;

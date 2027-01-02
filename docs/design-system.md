@@ -397,10 +397,11 @@ callers no longer wrap it in a sizing `<div>`:
 - `MarkdownEditor`'s `size` is `'default'` (`min-h-100`, 400px), `'compact'`
   (`min-h-30`, 120px), or `'fit'` (no minimum height). `'default'` is a
   primary/full editing surface (a task page's own editor). `'compact'` is a
-  few-lines inline editor (task/project description, a comment, an
+  few-lines inline editor (project description, a comment, an
   inline/expanded page card, the create-task-modal composer), consolidating
-  three former values (80/120/160px) for the same role. `'fit'` sizes
-  read-only content to its rendered text.
+  three former values (80/120/160px) for the same role. `'fit'` sizes the
+  editor to its rendered text: read-only content, and the task description,
+  whose editing frame (`DescriptionField`) sets the height.
 - `HtmlPageEditor` and `HtmlPageViewer` share a `size` of `'default'`
   (`h-100`, 400px, a fixed height for a standalone editor/viewer) or
   `'fill'` (`min-h-0 flex-1`, stretching to fill a flex-column ancestor that
@@ -525,6 +526,9 @@ text. For `status === 'completed'`, the icon further branches on
 | `completed` (reason `completed`)   | filled circle + `Check` (lucide-react) | `bg-status-completed` fill, `text-background` glyph       | Accompanying title text gets `line-through` + `text-muted-foreground` |
 | `completed` (reason `not_planned`) | filled circle + `X` (lucide-react)     | `bg-muted-foreground-faint` fill, `text-background` glyph | Same title styling as above                                           |
 | `completed` (reason `duplicate`)   | filled circle + `Equal` (lucide-react) | `bg-muted-foreground-faint` fill, `text-background` glyph | Same title styling as above                                           |
+
+The status toggle beside the task detail title (`StatusIcon`'s `large`) draws
+the `todo` circle larger, in `text-muted-foreground-strong`.
 
 `--color-status-completed` marks tasks closed as actually done so they stand out
 when scanning a list. `not_planned` and `duplicate` use the neutral

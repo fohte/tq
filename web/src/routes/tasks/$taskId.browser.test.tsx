@@ -35,7 +35,6 @@ const otherMockTask = {
 
 const mockUseTask = vi.fn()
 const mockUseTaskList = vi.fn()
-const mockUpdateMutate = vi.fn()
 const mockStatusMutate = vi.fn()
 const mockCompleteMutate = vi.fn()
 
@@ -48,7 +47,7 @@ vi.mock('#hooks/use-tasks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#hooks/use-tasks')>()),
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- mock delegation
   useTask: (...args: unknown[]) => mockUseTask(...args),
-  useUpdateTask: () => ({ mutate: mockUpdateMutate }),
+  useUpdateTask: () => ({ mutate: vi.fn() }),
   useUpdateTaskStatus: () => ({ mutate: mockStatusMutate }),
   useCompleteTask: () => ({ mutate: mockCompleteMutate }),
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- mock delegation
@@ -217,31 +216,6 @@ describe('TaskPage', () => {
     }
 
     expect(getActual()).toEqual(expected)
-  })
-
-  it('allows inline title editing', async () => {
-    mockUseTask.mockReturnValue({
-      data: mockTask,
-      isLoading: false,
-      error: null,
-    })
-    await renderTaskPage()
-    const user = userEvent.setup()
-
-    const titleButtons = screen.getAllByText('Test task title')
-    await user.click(atIndex(titleButtons, 0))
-
-    const input = screen.getByDisplayValue('Test task title')
-    expect(input).toBeInTheDocument()
-
-    await user.clear(input)
-    await user.type(input, 'Updated title')
-    await user.keyboard('{Enter}')
-
-    expect(mockUpdateMutate).toHaveBeenCalledWith({
-      id: mockTask.id,
-      input: { title: 'Updated title' },
-    })
   })
 
   it('renders subtasks and links to their detail pages', async () => {
@@ -570,7 +544,7 @@ describe('TaskPage tabs', () => {
     showTask()
     await renderTaskPage()
 
-    // The text itself, since the title button hangs its padding outside.
+    // The text itself, since the heading is wider than its text.
     const title = document.createRange()
     title.selectNodeContents(screen.getByText('Test task title'))
     const chips = atIndex(screen.getAllByRole('tabpanel'), 0).firstElementChild

@@ -1,11 +1,8 @@
 import { Button } from '@fohte/ui/button'
 import { Chip } from '@fohte/ui/chip'
-import { FieldTrigger } from '@fohte/ui/field-trigger'
-import { Input } from '@fohte/ui/input'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 
-import { AuthorLabel } from '#components/task/author-label'
 import { GithubLinksChipGroup } from '#components/task/github-links-chip-group'
 import { ProjectChip } from '#components/task/project-chip'
 import { StatusIcon } from '#components/task/status-icon'
@@ -14,6 +11,7 @@ import { TaskBlockingSection } from '#components/task/task-blocking-section'
 import { TaskChecklistSection } from '#components/task/task-checklist-section'
 import { TaskDetailDates } from '#components/task/task-detail-dates'
 import { TaskDetailHeader } from '#components/task/task-detail-header'
+import { TaskDetailPinnedBar } from '#components/task/task-detail-pinned-bar'
 import { TaskSidebar } from '#components/task/task-detail-sidebar'
 import { TaskDetailTabList } from '#components/task/task-detail-tab-list'
 import { TaskDuplicateOfSection } from '#components/task/task-duplicate-of-section'
@@ -34,17 +32,22 @@ import {
   TaskSubtasksSection,
 } from '#components/task/task-subtasks-section'
 import { TaskWaitingList } from '#components/task/task-waiting-list'
-import { EditableMarkdownDescription } from '#components/ui/editable-markdown-description'
+import { DescriptionField } from '#components/ui/description-field'
+import { EditableTitle } from '#components/ui/editable-title'
 import type { AgentSession } from '#hooks/use-agent-sessions'
-import { useDebouncedSave } from '#hooks/use-debounced-save'
 import { useScrolledOut } from '#hooks/use-scrolled-out'
 import type { TaskPage } from '#hooks/use-task-pages'
+import {
+  type TaskTextField,
+  useTaskTextEditing,
+} from '#hooks/use-task-text-editing'
 import type { Task, TaskDetail } from '#hooks/use-tasks'
-import { useUpdateTask, useUpdateTaskStatus } from '#hooks/use-tasks'
+import { useUpdateTaskStatus } from '#hooks/use-tasks'
 import {
   getTaskDetailTabCounts,
   type TaskDetailTab,
 } from '#lib/task-detail-tabs'
+import { taskTextEditingProps } from '#lib/task-text-editing'
 import { tagFilterSearch } from '#lib/tasks-query'
 import { cn } from '#lib/utils'
 
@@ -63,6 +66,7 @@ export function TaskMainContent({
   pages,
   subtasks,
   sessions,
+  initiallyEditing,
 }: {
   task: TaskDetail
   tab: TaskDetailTab
@@ -70,6 +74,7 @@ export function TaskMainContent({
   pages?: TaskPage[]
   subtasks?: Task[]
   sessions?: AgentSession[]
+  initiallyEditing?: boolean
 }) {
   const inheritedSubtaskAttributes: InheritedTaskAttributes = {
     context: task.context,
@@ -80,8 +85,28 @@ export function TaskMainContent({
   const titleRef = useRef<HTMLDivElement>(null)
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const titleScrolledOut = useScrolledOut(titleRef, PHONE_BAR_HEIGHT)
+  const headerRef = useRef<HTMLElement>(null)
+  const headerScrolledOut = useScrolledOut(headerRef, 0)
+  const descriptionRef = useRef<HTMLDivElement>(null)
+
+  const text = useTaskTextEditing(task, initiallyEditing)
+  const editing = text.focusField != null
+  const editingControls = editing
+    ? {
+        saveState: text.saveState,
+        onRetry: text.retry,
+        onDone: () => void text.finish(),
+      }
+    : undefined
+
+  const startEditing = (field: TaskTextField) => {
+    if (tab !== 'overview') onTabChange('overview')
+    text.start(field)
+  }
 
   const handleTabChange = (next: TaskDetailTab) => {
+    // A failed save keeps the editing open, with `not saved` in the bar.
+    if (editing && next !== 'overview') void text.finish()
     // Once the tabs are pinned, the new panel starts right below them.
     const anchor = tabsAnchorRef.current
     if (
@@ -120,17 +145,33 @@ export function TaskMainContent({
 
   return (
     <div className="@container md:px-10">
+      {editingControls != null && headerScrolledOut && (
+        <div className="sticky top-0 z-30 h-0 max-md:hidden">
+          <div className="md:grid md:grid-task-detail @min-[920px]:grid-task-detail-columns @min-[920px]:justify-between @min-[920px]:gap-x-10">
+            <TaskDetailPinnedBar
+              number={task.number}
+              title={titleScrolledOut ? task.title : undefined}
+              editing={editingControls}
+            />
+          </div>
+        </div>
+      )}
       <div className="flex flex-col pb-8 md:mt-5 md:grid md:grid-task-detail md:pb-6 @min-[920px]:grid-task-detail-columns @min-[920px]:justify-between @min-[920px]:gap-x-10">
         <TaskDetailHeader
+          ref={headerRef}
           task={task}
           titleScrolledOut={titleScrolledOut}
+          editing={editingControls}
+          onEdit={() => {
+            startEditing('title')
+          }}
           className="@min-[920px]:col-start-1"
         />
 
         {/* Status + Title */}
         <div
           ref={titleRef}
-          className="mt-3 mb-4 flex items-start gap-1.5 max-md:m-0 max-md:px-4 max-md:pt-3 max-md:pb-3 @min-[920px]:col-start-1"
+          className="mt-3 mb-4 -ml-2 flex items-start max-md:m-0 max-md:px-4 max-md:pt-3 max-md:pb-3 @min-[920px]:col-start-1"
         >
           <TaskStatusToggle
             taskId={task.id}
@@ -138,11 +179,22 @@ export function TaskMainContent({
             status={task.status}
             statusReason={task.statusReason}
           />
-          <EditableTitle
-            taskId={task.id}
-            defaultValue={task.title}
-            author={task.titleAuthor}
-          />
+          <div
+            {...(editing ? taskTextEditingProps : {})}
+            className="flex min-w-0 flex-1"
+          >
+            <EditableTitle
+              savedTitle={task.title}
+              editing={editing}
+              autoFocus={text.focusField === 'title'}
+              onChange={text.changeTitle}
+              onEnter={() => {
+                descriptionRef.current
+                  ?.querySelector<HTMLElement>('.ProseMirror')
+                  ?.focus()
+              }}
+            />
+          </div>
         </div>
 
         {/* Marks where the tabs sit before they get pinned */}
@@ -173,10 +225,16 @@ export function TaskMainContent({
             )}
           </div>
 
-          <TaskDescription
-            taskId={task.id}
-            defaultValue={task.description}
-            author={task.descriptionAuthor}
+          <DescriptionField
+            ref={descriptionRef}
+            description={task.description}
+            editing={editing}
+            autoFocus={text.focusField === 'description'}
+            onChange={text.changeDescription}
+            onEndKey={() => void text.finish()}
+            onAdd={() => {
+              startEditing('description')
+            }}
           />
         </div>
 
@@ -349,120 +407,17 @@ function TaskStatusToggle({
     <Button
       type="button"
       variant="plain"
+      aria-label={status === 'completed' ? 'Mark as todo' : 'Mark as completed'}
       onClick={handleToggle}
-      // Pulled out so the title text lines up with the body below it.
-      className="mt-1 -ml-0.5 shrink-0"
+      // A 44px target that does not add to the height of the title row.
+      className="-my-1.5 -mr-1.5 -ml-1.5 size-11 max-md:-my-2 max-md:-ml-3.5"
     >
       <StatusIcon
         status={status}
         statusReason={statusReason}
         ignoreAncestorSvgSizing
+        large
       />
     </Button>
-  )
-}
-
-// --- Editable Title ---
-
-function EditableTitle({
-  taskId,
-  defaultValue,
-  author,
-}: {
-  taskId: string
-  defaultValue: string
-  author?: TaskDetail['titleAuthor']
-}) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [value, setValue] = useState(defaultValue)
-  const updateTask = useUpdateTask()
-  const savingRef = useRef(false)
-
-  useEffect(() => {
-    if (!isEditing) setValue(defaultValue)
-  }, [defaultValue, isEditing])
-
-  const save = useCallback(() => {
-    if (savingRef.current) {
-      savingRef.current = false
-      return
-    }
-    const trimmed = value.trim()
-    if (trimmed && trimmed !== defaultValue) {
-      updateTask.mutate({ id: taskId, input: { title: trimmed } })
-    } else {
-      setValue(defaultValue)
-    }
-    setIsEditing(false)
-  }, [value, defaultValue, taskId, updateTask])
-
-  return (
-    <>
-      {isEditing ? (
-        <Input
-          type="text"
-          variant="ghost"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value)
-          }}
-          onBlur={save}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            if (e.key === 'Escape') {
-              savingRef.current = true
-              setValue(defaultValue)
-              setIsEditing(false)
-            }
-          }}
-          autoFocus
-          className="flex-1"
-        />
-      ) : (
-        <div className="min-w-0 flex-1 text-2xl font-bold text-foreground">
-          <FieldTrigger
-            onClick={() => {
-              setIsEditing(true)
-            }}
-            className="w-full min-w-0 whitespace-normal cursor-text"
-          >
-            {value}
-          </FieldTrigger>
-        </div>
-      )}
-      <span className="mt-2 shrink-0">
-        <AuthorLabel author={author} />
-      </span>
-    </>
-  )
-}
-
-// --- Description ---
-
-function TaskDescription({
-  taskId,
-  defaultValue,
-  author,
-}: {
-  taskId: string
-  defaultValue: string | null
-  author?: TaskDetail['descriptionAuthor']
-}) {
-  const updateTask = useUpdateTask()
-  const { onChange, flush } = useDebouncedSave((markdown) => {
-    const desc = markdown.trim() || null
-    updateTask.mutate({ id: taskId, input: { description: desc } })
-  })
-
-  return (
-    <EditableMarkdownDescription
-      variant="task"
-      defaultValue={defaultValue}
-      header={<AuthorLabel author={author} />}
-      placeholder="Add description..."
-      editButtonLabel="Edit task description"
-      onChange={onChange}
-      onExitEditMode={flush}
-    />
   )
 }

@@ -8,7 +8,7 @@ import { cn } from '#lib/utils'
 
 export function EditableMarkdownDescription({
   header,
-  variant = 'task',
+  variant,
   defaultValue,
   placeholder,
   editButtonLabel,
@@ -17,7 +17,7 @@ export function EditableMarkdownDescription({
   initiallyEditing = false,
 }: {
   header?: ReactNode
-  variant?: 'task' | 'project' | 'inline'
+  variant: 'project' | 'inline'
   defaultValue: string | null
   placeholder: string
   editButtonLabel: string
@@ -52,8 +52,6 @@ export function EditableMarkdownDescription({
       <div
         className={cn(
           'text-sm leading-relaxed',
-          variant === 'task' &&
-            'border border-border p-4 focus-within:border-ring',
           variant === 'project' &&
             'border border-border px-1 pb-1 pt-3 focus-within:border-primary/50',
           variant === 'inline' &&
