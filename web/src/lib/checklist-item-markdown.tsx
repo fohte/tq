@@ -1,9 +1,9 @@
 import { Button } from '@fohte/ui/button'
-import { FieldTrigger } from '@fohte/ui/field-trigger'
 import { Pencil } from 'lucide-react'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import type { ReactNode } from 'react'
 
+import { InlineTextButton } from '#components/ui/inline-text-button'
 import { findInlineReferenceMatches } from '#lib/inline-reference/providers/index'
 import { cn } from '#lib/utils'
 
@@ -245,12 +245,12 @@ function renderInlineNodes(
 export function renderChecklistItemMarkdown({
   content,
   checked,
-  bold,
+  strong,
   onEdit,
 }: {
   content: string
   checked: boolean
-  bold: boolean
+  strong: boolean
   onEdit: () => void
 }): ReactNode {
   // A punctuation prefix keeps the parser in a paragraph for input such as `1. step`;
@@ -273,22 +273,21 @@ export function renderChecklistItemMarkdown({
   return (
     <span
       className={cn(
-        'block truncate font-mono text-xs',
-        checked ? 'text-muted-foreground line-through' : 'text-foreground',
-        bold ? 'font-semibold' : 'font-normal',
+        'block text-sm leading-5 wrap-anywhere',
+        checked
+          ? 'text-muted-foreground line-through'
+          : strong
+            ? 'font-bold text-foreground'
+            : 'text-foreground/85',
       )}
     >
       {segments.map((segment) =>
         segment.kind === 'text' ? (
-          <FieldTrigger
-            key={segment.key}
-            onClick={onEdit}
-            className="inline cursor-text"
-          >
+          <InlineTextButton key={segment.key} onClick={onEdit}>
             <span className={cn(checked && 'line-through')}>
               {segment.node}
             </span>
-          </FieldTrigger>
+          </InlineTextButton>
         ) : (
           <span key={segment.key}>{segment.node}</span>
         ),

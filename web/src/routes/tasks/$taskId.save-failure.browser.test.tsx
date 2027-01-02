@@ -79,7 +79,7 @@ describe('TaskPage when the server does not answer', () => {
 
       await user.type(screen.getByRole('textbox', { name: 'Title' }), ' edited')
       await user.click(screen.getByRole('button', { name: 'done' }))
-      await screen.findByRole('alert')
+      await screen.findByText('not saved')
       await waitFor(() => {
         expect(
           queryClient.getQueryState(taskKeys.detail(task.id))?.status,
@@ -87,7 +87,7 @@ describe('TaskPage when the server does not answer', () => {
       })
 
       const read = () => ({
-        saveState: screen.queryByRole('alert')?.textContent,
+        saveState: screen.queryByText('not saved')?.textContent,
         title: screen.queryByRole<HTMLTextAreaElement>('textbox', {
           name: 'Title',
         })?.value,
@@ -111,7 +111,7 @@ describe('TaskPage when the server does not answer', () => {
     )
     await user.type(screen.getByRole('textbox', { name: 'Title' }), ' edited')
     await user.click(screen.getByRole('button', { name: 'done' }))
-    await screen.findByRole('alert')
+    await screen.findByText('not saved')
     const sent: unknown[] = []
     fetch.mockImplementation((_, init) => {
       if (init?.method === 'PATCH') {

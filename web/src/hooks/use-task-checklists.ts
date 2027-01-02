@@ -43,15 +43,18 @@ export type MoveTaskChecklistItemInput = InferRequestType<
   (typeof api.api)['checklist-items'][':itemId']['move']['$patch']
 >['json']
 
+// A mutation stays pending until the list is read again, so that a field closes
+// only once the list shows what was typed.
 function invalidateTaskChecklists(
   taskId: string,
   queryClient: ReturnType<typeof useQueryClient>,
 ) {
-  void queryClient.invalidateQueries({
+  const checklists = queryClient.invalidateQueries({
     queryKey: taskChecklistKeys.all(taskId),
   })
   // The task detail carries the completion counts.
   void queryClient.invalidateQueries({ queryKey: taskKeys.details })
+  return checklists
 }
 
 export function useTaskChecklists(taskId: string) {
@@ -76,7 +79,9 @@ export function useTaskChecklists(taskId: string) {
 export function useCreateTaskChecklist(taskId: string) {
   const queryClient = useQueryClient()
 
+  // Offline, a checklist mutation fails rather than waits, so that it shows.
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (input: CreateTaskChecklistInput) => {
       const res = await api.api.tasks[':taskId'].checklists.$post({
         param: { taskId },
@@ -84,9 +89,7 @@ export function useCreateTaskChecklist(taskId: string) {
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -94,6 +97,7 @@ export function useUpdateTaskChecklist(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({
       checklistId,
       input,
@@ -107,9 +111,7 @@ export function useUpdateTaskChecklist(taskId: string) {
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -117,6 +119,7 @@ export function useReorderTaskChecklists(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (checklistIds: string[]) => {
       for (const [sortOrder, checklistId] of checklistIds.entries()) {
         const res = await api.api.checklists[':checklistId'].$patch({
@@ -126,9 +129,7 @@ export function useReorderTaskChecklists(taskId: string) {
         assertOkOrThrow(res)
       }
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -136,15 +137,14 @@ export function useDeleteTaskChecklist(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (checklistId: string) => {
       const res = await api.api.checklists[':checklistId'].$delete({
         param: { checklistId },
       })
       assertOkOrThrow(res)
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -152,6 +152,7 @@ export function useCreateTaskChecklistItem(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({
       checklistId,
       input,
@@ -165,16 +166,18 @@ export function useCreateTaskChecklistItem(taskId: string) {
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
-export function useUpdateTaskChecklistItem(taskId: string) {
+export function useUpdateTaskChecklistItem(
+  taskId: string,
+  { networkMode = 'always' }: { networkMode?: 'always' | 'online' } = {},
+) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode,
     mutationFn: async ({
       itemId,
       input,
@@ -188,9 +191,7 @@ export function useUpdateTaskChecklistItem(taskId: string) {
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -215,6 +216,7 @@ export function usePromoteTaskChecklistItem() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (itemId: string) => {
       const res = await api.api['checklist-items'][':itemId'].promote.$post({
         param: { itemId },
@@ -231,15 +233,14 @@ export function useDeleteTaskChecklistItem(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (itemId: string) => {
       const res = await api.api['checklist-items'][':itemId'].$delete({
         param: { itemId },
       })
       assertOkOrThrow(res)
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -247,6 +248,7 @@ export function useMoveTaskChecklistItem(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({
       itemId,
       input,
@@ -260,9 +262,7 @@ export function useMoveTaskChecklistItem(taskId: string) {
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
 
@@ -270,6 +270,7 @@ export function useSetTaskChecklistItemChecked(taskId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({
       itemId,
       checked,
@@ -283,8 +284,6 @@ export function useSetTaskChecklistItemChecked(taskId: string) {
         : await endpoint.uncheck.$post({ param: { itemId } })
       return unwrapOrThrow(assertOk(res)).json()
     },
-    onSettled: () => {
-      invalidateTaskChecklists(taskId, queryClient)
-    },
+    onSettled: () => invalidateTaskChecklists(taskId, queryClient),
   })
 }
