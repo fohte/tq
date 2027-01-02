@@ -6,15 +6,16 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { AuthorLabel } from '#components/task/author-label'
 import { StatusIcon } from '#components/task/status-icon'
 import { TaskActivity } from '#components/task/task-activity'
+import { TaskBlockingSection } from '#components/task/task-blocking-section'
 import { TaskChecklistSection } from '#components/task/task-checklist-section'
-import { TaskDependenciesSection } from '#components/task/task-dependencies-section'
 import { TaskDetailDates } from '#components/task/task-detail-dates'
 import { TaskDetailHeader } from '#components/task/task-detail-header'
 import { TaskSidebar } from '#components/task/task-detail-sidebar'
 import { TaskDetailTabList } from '#components/task/task-detail-tab-list'
 import { TaskDuplicateOfSection } from '#components/task/task-duplicate-of-section'
-import { TaskGithubLinksSection } from '#components/task/task-github-links-section'
+import { TaskGithubList } from '#components/task/task-github-list'
 import { TaskLinkedTasksSection } from '#components/task/task-linked-tasks-section'
+import { TaskLinksAddRow } from '#components/task/task-links-add-row'
 import {
   TaskPagesList,
   TaskPagesSection,
@@ -28,6 +29,7 @@ import {
   TaskSubtasksList,
   TaskSubtasksSection,
 } from '#components/task/task-subtasks-section'
+import { TaskWaitingList } from '#components/task/task-waiting-list'
 import { EditableMarkdownDescription } from '#components/ui/editable-markdown-description'
 import type { AgentSession } from '#hooks/use-agent-sessions'
 import { useDebouncedSave } from '#hooks/use-debounced-save'
@@ -69,6 +71,7 @@ export function TaskMainContent({
     projectId: task.projectId,
     labels: task.labels,
   }
+  const counts = getTaskDetailTabCounts(task)
   const titleRef = useRef<HTMLDivElement>(null)
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const titleScrolledOut = useScrolledOut(titleRef, PHONE_BAR_HEIGHT)
@@ -141,7 +144,7 @@ export function TaskMainContent({
         <div ref={tabsAnchorRef} className="scroll-mt-12 md:hidden" />
         <TaskDetailTabList
           tab={tab}
-          counts={getTaskDetailTabCounts(task)}
+          counts={counts}
           onTabChange={handleTabChange}
           getTabProps={getTabProps}
           className="max-md:sticky max-md:top-12 max-md:z-20 md:mb-4 @min-[920px]:hidden"
@@ -194,42 +197,6 @@ export function TaskMainContent({
         </div>
 
         <div
-          {...panelProps('links')}
-          className={cn(
-            panelClassName('links'),
-            'max-md:pt-4',
-            twoColumnSection,
-          )}
-        >
-          {pages ? (
-            <TaskPagesList taskId={task.id} pages={pages} />
-          ) : (
-            <TaskPagesSection taskId={task.id} />
-          )}
-
-          <TaskGithubLinksSection
-            taskId={task.id}
-            githubLinks={task.githubLinks}
-          />
-
-          <TaskDuplicateOfSection duplicateOfTask={task.duplicateOfTask} />
-
-          <TaskDependenciesSection
-            taskId={task.id}
-            blockedBy={task.blockedBy}
-            blocking={task.blocking}
-            githubBlockers={task.githubBlockers}
-            githubSubjects={task.githubLinks}
-            waits={task.waits ?? []}
-          />
-
-          <TaskLinkedTasksSection
-            outgoing={task.links.outgoing}
-            incoming={task.links.incoming}
-          />
-        </div>
-
-        <div
           {...panelProps('activity')}
           className={cn(
             panelClassName('activity'),
@@ -246,25 +213,67 @@ export function TaskMainContent({
           <TaskActivity taskId={task.id} />
         </div>
 
-        <div
-          {...panelProps('overview', detailsId)}
-          className={cn(
-            tab === 'overview' ? 'block' : 'hidden @min-[920px]:block',
-            'mt-5 border-t border-surface-strong pt-2 pl-6 max-md:mt-0 max-md:pr-4 max-md:pl-10',
-            '@min-[920px]:col-start-2 @min-[920px]:row-span-full @min-[920px]:mt-0 @min-[920px]:border-t-0 @min-[920px]:p-0 @min-[920px]:pt-7',
-          )}
-        >
-          <h2 className="hidden min-h-11 items-center font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
-            details
-          </h2>
-          <div className="md:max-w-100">
-            {/* Open rows and failed saves belong to one task. */}
-            <TaskSidebar key={task.id} task={task} />
-            <TaskDetailDates
-              createdAt={task.createdAt}
-              updatedAt={task.updatedAt}
-              createdBy={task.createdBy}
+        {/* The right column in two columns; elsewhere each is its own tab panel. */}
+        <div className="contents @min-[920px]:col-start-2 @min-[920px]:row-span-full @min-[920px]:block">
+          <div
+            {...panelProps('overview', detailsId)}
+            className={cn(
+              tab === 'overview' ? 'block' : 'hidden @min-[920px]:block',
+              'mt-5 border-t border-surface-strong pt-2 pl-6 max-md:mt-0 max-md:pr-4 max-md:pl-10',
+              '@min-[920px]:mt-0 @min-[920px]:border-t-0 @min-[920px]:p-0 @min-[920px]:pt-7',
+            )}
+          >
+            <h2 className="hidden min-h-11 items-center font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
+              details
+            </h2>
+            <div className="md:max-w-100">
+              {/* Open rows and failed saves belong to one task. */}
+              <TaskSidebar key={task.id} task={task} />
+              <TaskDetailDates
+                createdAt={task.createdAt}
+                updatedAt={task.updatedAt}
+                createdBy={task.createdBy}
+              />
+            </div>
+          </div>
+
+          <div
+            {...panelProps('links')}
+            className={cn(
+              panelClassName('links'),
+              'max-md:pt-4',
+              twoColumnSection,
+            )}
+          >
+            <h2 className="-mb-5 hidden min-h-11 items-center gap-2.5 font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
+              links
+              <span className="font-normal text-muted-foreground">
+                {counts.links}
+              </span>
+            </h2>
+
+            <TaskDuplicateOfSection duplicateOfTask={task.duplicateOfTask} />
+
+            {/* Grouped so that only a rule separates the two. */}
+            <div className="empty:hidden">
+              <TaskWaitingList task={task} />
+              <TaskGithubList task={task} />
+            </div>
+
+            {pages ? (
+              <TaskPagesList taskId={task.id} pages={pages} />
+            ) : (
+              <TaskPagesSection taskId={task.id} />
+            )}
+
+            <TaskBlockingSection blocking={task.blocking} />
+
+            <TaskLinkedTasksSection
+              outgoing={task.links.outgoing}
+              incoming={task.links.incoming}
             />
+
+            <TaskLinksAddRow task={task} />
           </div>
         </div>
       </div>
