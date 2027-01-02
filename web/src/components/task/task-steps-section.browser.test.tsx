@@ -712,6 +712,28 @@ describe('TaskStepsSection adding', () => {
     expect(textboxes()).toEqual(['Print badges', ''])
   })
 
+  it('opens an empty field when asked again while the item saves', async () => {
+    let saved: (response: Response) => void = () => {}
+    mocks.postItem.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          saved = resolve
+        }),
+    )
+    const user = renderSteps()
+    const addItem = await screen.findByRole('button', { name: 'add item' })
+
+    await user.click(addItem)
+    await user.keyboard('Print badges{Enter}')
+    await user.click(addItem)
+    saved(await json({}))
+
+    await vi.waitFor(() => {
+      expect(textboxes()).toEqual([''])
+    })
+    expect(mocks.postItem.mock.calls.length).toEqual(1)
+  })
+
   it('creates an unnamed checklist and opens its first item', async () => {
     checklists = []
     mocks.postChecklist.mockImplementation(() => {
@@ -766,14 +788,11 @@ describe('TaskStepsSection adding', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Add subtask' }))
 
-    expect(
-      (
-        await screen.findAllByText(
-          `subtask of #${String(task.number)} ${task.title}`,
-          { exact: false },
-        )
-      ).length > 0,
-    ).toEqual(true)
+    const line = `subtask of #${String(task.number)} ${task.title}`
+    const shown = await screen.findAllByText(line)
+
+    // The dialog says it in its header and beside the parent field.
+    expect(shown.map((element) => element.textContent)).toEqual([line, line])
   })
 })
 
