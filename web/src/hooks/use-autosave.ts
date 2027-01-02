@@ -6,8 +6,9 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
 
 /**
  * A debounced save that reports its state. `save` must resolve (never reject)
- * with whether it succeeded; a value that failed to save is kept until the
- * next `onChange` or `flush`. Saves run one at a time.
+ * with whether it succeeded. A value that failed to save is retried by `flush`
+ * until it succeeds, `onChange` replaces it, or `reset` discards it. Unsaved
+ * values are flushed on unmount. Saves run one at a time.
  */
 export function useAutosave<T>(save: (value: T) => Promise<boolean>) {
   const [state, setState] = useState<SaveState>('idle')

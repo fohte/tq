@@ -2,6 +2,7 @@ import { Button } from '@fohte/ui/button'
 
 import { SaveStateLabel } from '#components/ui/save-state'
 import type { SaveState } from '#hooks/use-autosave'
+import { taskTextEditingProps } from '#lib/task-text-editing'
 
 export interface TextEditingControls {
   saveState: SaveState
@@ -16,7 +17,7 @@ export function EditControls({
 }: TextEditingControls) {
   return (
     <div
-      data-task-text-editing=""
+      {...taskTextEditingProps}
       className="flex shrink-0 items-center md:gap-1"
     >
       <div className="md:pr-2">

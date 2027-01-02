@@ -45,6 +45,7 @@ import {
   getTaskDetailTabCounts,
   type TaskDetailTab,
 } from '#lib/task-detail-tabs'
+import { taskTextEditingProps } from '#lib/task-text-editing'
 import { tagFilterSearch } from '#lib/tasks-query'
 import { cn } from '#lib/utils'
 
@@ -167,7 +168,7 @@ export function TaskMainContent({
         {/* Status + Title */}
         <div
           ref={titleRef}
-          className="mt-3 mb-4 -ml-2 flex items-start max-md:m-0 max-md:px-4 max-md:pt-2.75 max-md:pb-3 @min-[920px]:col-start-1"
+          className="mt-3 mb-4 -ml-2 flex items-start max-md:m-0 max-md:px-4 max-md:pt-3 max-md:pb-3 @min-[920px]:col-start-1"
         >
           <TaskStatusToggle
             taskId={task.id}
@@ -176,11 +177,10 @@ export function TaskMainContent({
             statusReason={task.statusReason}
           />
           <div
-            data-task-text-editing={editing ? '' : undefined}
+            {...(editing ? taskTextEditingProps : {})}
             className="flex min-w-0 flex-1"
           >
             <EditableTitle
-              title={text.title}
               savedTitle={task.title}
               editing={editing}
               autoFocus={text.focusField === 'title'}

@@ -5,10 +5,8 @@ import { useAutosave } from '#hooks/use-autosave'
 import type { UpdateTaskInput } from '#hooks/use-task-mutations'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
-import { usesMetaKey } from '#lib/keybindings'
-
-// Marks the parts of the page where Escape and ⌘Enter end the editing.
-const TASK_TEXT_EDITING_ATTRIBUTE = 'data-task-text-editing'
+import { isImeKeyEvent, usesMetaKey } from '#lib/keybindings'
+import { taskTextEditingSelector } from '#lib/task-text-editing'
 
 export type TaskTextField = 'title' | 'description'
 
@@ -27,7 +25,6 @@ export function useTaskTextEditing(
   const [focusField, setFocusField] = useState<TaskTextField | null>(
     initiallyEditing ? 'title' : null,
   )
-  const [title, setTitle] = useState(task.title)
   const savedRef = useRef(task)
   const typedRef = useRef<TaskText>({})
 
@@ -61,7 +58,6 @@ export function useTaskTextEditing(
   const start = (field: TaskTextField) => {
     savedRef.current = task
     typedRef.current = {}
-    setTitle(task.title)
     reset()
     setFocusField(field)
   }
@@ -71,7 +67,6 @@ export function useTaskTextEditing(
   }, [flush])
 
   const changeTitle = (value: string) => {
-    setTitle(value)
     typedRef.current = { ...typedRef.current, title: value }
     onChange(typedRef.current)
   }
@@ -91,16 +86,14 @@ export function useTaskTextEditing(
     if (!editing) return
     const handleKeyDown = (e: KeyboardEvent) => {
       // The editor's menus, code blocks, and tables claim these keys first.
-      // Safari reports the Enter that ends an IME composition as 229.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- no replacement covers that Safari case
-      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+      if (e.defaultPrevented || isImeKeyEvent(e)) return
       const modifier = usesMetaKey(navigator.platform) ? e.metaKey : e.ctrlKey
       if (e.key !== 'Escape' && !(e.key === 'Enter' && modifier)) return
 
       const target = e.target instanceof Element ? e.target : null
       if (
         target !== document.body &&
-        target?.closest(`[${TASK_TEXT_EDITING_ATTRIBUTE}]`) == null
+        target?.closest(taskTextEditingSelector) == null
       )
         return
       e.preventDefault()
@@ -123,7 +116,6 @@ export function useTaskTextEditing(
 
   return {
     focusField,
-    title,
     saveState: autosave.state,
     start,
     finish,

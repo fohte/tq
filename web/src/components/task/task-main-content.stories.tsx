@@ -410,8 +410,6 @@ export const ActivityTab: Story = {
   args: { ...tabbedArgs, narrow: true, tab: 'activity' },
 }
 
-// --- Editing ---
-
 export const Editing: Story = {
   name: 'edits the title and description together',
   args: {

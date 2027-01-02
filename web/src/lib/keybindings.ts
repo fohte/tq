@@ -109,3 +109,10 @@ export const calendarKeybindings: Keybinding[] = [
 export const filterKeybindings: Keybinding[] = [
   { id: 'focus-filter', keys: '/', description: 'focus filter' },
 ]
+
+// Whether the key belongs to an IME composition.
+export function isImeKeyEvent(e: KeyboardEvent): boolean {
+  // Safari reports the Enter that ends an IME composition as 229.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- no replacement covers that Safari case
+  return e.isComposing || e.keyCode === 229
+}

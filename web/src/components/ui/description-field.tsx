@@ -2,6 +2,7 @@ import { Button } from '@fohte/ui/button'
 import type { Ref } from 'react'
 
 import { MarkdownEditor } from '#components/ui/markdown-editor'
+import { taskTextEditingProps } from '#lib/task-text-editing'
 import { cn } from '#lib/utils'
 
 const PLACEHOLDER = 'Add description...'
@@ -37,9 +38,9 @@ export function DescriptionField({
   return (
     <div
       ref={ref}
-      data-task-text-editing={editing ? '' : undefined}
+      {...(editing ? taskTextEditingProps : {})}
       // The frame sits outside the text column, so the text keeps its left
-      // edge when editing starts.
+      // edge when editing starts. The quarter steps cancel the 1px border.
       className={cn(
         'text-sm leading-relaxed [&_.ProseMirror]:p-0!',
         editing &&
@@ -51,7 +52,7 @@ export function DescriptionField({
         placeholder={PLACEHOLDER}
         onChange={onChange}
         editing={editing}
-        // Only `done`, Escape, and ⌘Enter end the editing, not a blur.
+        // A blur must not end the editing; the caller decides when it ends.
         onEditingChange={() => {}}
         autoFocus={autoFocus}
         reportChangesImmediately

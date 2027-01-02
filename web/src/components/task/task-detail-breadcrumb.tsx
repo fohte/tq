@@ -15,7 +15,7 @@ export function TaskDetailBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex min-w-0 flex-1 items-baseline gap-2.5 md:gap-1.75"
+      className="flex min-w-0 flex-1 items-baseline gap-2.5 md:gap-2"
     >
       <Link to="/tasks" className="hover:text-foreground max-md:hidden">
         tasks

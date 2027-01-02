@@ -8,7 +8,6 @@ const meta = {
   title: 'UI/EditableTitle',
   component: EditableTitle,
   args: {
-    title,
     savedTitle: title,
     editing: false,
     autoFocus: false,
@@ -46,5 +45,5 @@ export const Editing: Story = {
 
 export const Blank: Story = {
   name: 'shows the previous title faintly while the field is emptied',
-  args: { editing: true, autoFocus: true, title: '' },
+  args: { editing: true, autoFocus: true, defaultValue: '' },
 }
