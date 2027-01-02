@@ -20,6 +20,8 @@ export interface HtmlPageEditorProps {
    * ancestor that already has a defined height (e.g. a full-page layout).
    */
   size?: 'default' | 'fill'
+  /** The view shown first. */
+  defaultMode?: HtmlEditorMode
 }
 
 export function HtmlPageEditor({
@@ -29,8 +31,9 @@ export function HtmlPageEditor({
   className,
   onExitSourceMode,
   size = 'default',
+  defaultMode = 'preview',
 }: HtmlPageEditorProps) {
-  const [mode, setMode] = useState<HtmlEditorMode>('preview')
+  const [mode, setMode] = useState<HtmlEditorMode>(defaultMode)
   const [value, setValue] = useState(defaultValue)
 
   return (

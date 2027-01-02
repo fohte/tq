@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 
 export function DetailListAddRow({
   items,
-  error,
+  errors = [],
 }: {
   items: {
     label: string
@@ -11,7 +11,8 @@ export function DetailListAddRow({
     onClick: () => void
     disabled?: boolean
   }[]
-  error?: string | undefined
+  /** Messages for the additions that failed. */
+  errors?: string[]
 }) {
   return (
     <div className="flex items-start font-mono text-xs text-muted-foreground max-md:mt-2">
@@ -34,11 +35,15 @@ export function DetailListAddRow({
             </Button>
           ))}
         </div>
-        {error != null && (
-          <p role="alert" className="pb-2 leading-4 text-destructive">
+        {errors.map((error) => (
+          <p
+            key={error}
+            role="alert"
+            className="pb-2 leading-4 text-destructive"
+          >
             {error}
           </p>
-        )}
+        ))}
       </div>
     </div>
   )

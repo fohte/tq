@@ -98,7 +98,6 @@ async function renderMobileTaskDetail(task: TaskDetail, nextTask?: TaskDetail) {
             task={shown}
             tab="overview"
             onTabChange={() => {}}
-            pages={[]}
             subtasks={[]}
             sessions={[]}
           />

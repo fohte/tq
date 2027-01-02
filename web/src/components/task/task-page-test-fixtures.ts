@@ -1,4 +1,7 @@
-import type { TaskPage, TaskPageBody } from '#hooks/use-task-pages'
+import type { TaskPageBody } from '#hooks/use-task-pages'
+import type { TaskDetail } from '#hooks/use-tasks'
+
+type TaskPage = TaskDetail['pages'][number]
 
 const defaultPageMetadata = {
   id: 'page-001',

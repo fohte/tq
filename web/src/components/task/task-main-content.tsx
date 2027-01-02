@@ -3,31 +3,29 @@ import { useId, useRef } from 'react'
 
 import { StatusIcon } from '#components/task/status-icon'
 import { TaskActivity } from '#components/task/task-activity'
-import { TaskBlockingSection } from '#components/task/task-blocking-section'
 import { TaskDetailDates } from '#components/task/task-detail-dates'
 import { TaskDetailHeader } from '#components/task/task-detail-header'
 import { TaskDetailPinnedBar } from '#components/task/task-detail-pinned-bar'
 import { TaskSidebar } from '#components/task/task-detail-sidebar'
 import { TaskDetailTabList } from '#components/task/task-detail-tab-list'
-import { TaskDuplicateOfSection } from '#components/task/task-duplicate-of-section'
-import { TaskGithubList } from '#components/task/task-github-list'
-import { TaskLinkedTasksSection } from '#components/task/task-linked-tasks-section'
-import { TaskLinksAddRow } from '#components/task/task-links-add-row'
 import {
-  TaskPagesList,
-  TaskPagesSection,
-} from '#components/task/task-pages-section'
+  TaskLinksAddRow,
+  useTaskLinksAdd,
+} from '#components/task/task-links-add-row'
+import { TaskLinksList } from '#components/task/task-links-list'
 import {
   TaskSessionsList,
   TaskSessionsSection,
 } from '#components/task/task-sessions-section'
-import { TaskStepsSection } from '#components/task/task-steps-section'
-import { TaskWaitingList } from '#components/task/task-waiting-list'
+import {
+  TaskStepsSection,
+  useTaskSteps,
+} from '#components/task/task-steps-section'
 import { DescriptionField } from '#components/ui/description-field'
+import { DetailListAddRow } from '#components/ui/detail-list-add-row'
 import { EditableTitle } from '#components/ui/editable-title'
 import type { AgentSession } from '#hooks/use-agent-sessions'
 import { useScrolledOut } from '#hooks/use-scrolled-out'
-import type { TaskPage } from '#hooks/use-task-pages'
 import {
   type TaskTextField,
   useTaskTextEditing,
@@ -53,7 +51,6 @@ export function TaskMainContent({
   task,
   tab,
   onTabChange,
-  pages,
   subtasks,
   sessions,
   initiallyEditing,
@@ -61,12 +58,16 @@ export function TaskMainContent({
   task: TaskDetail
   tab: TaskDetailTab
   onTabChange: (tab: TaskDetailTab) => void
-  pages?: TaskPage[]
   subtasks?: Task[]
   sessions?: AgentSession[]
   initiallyEditing?: boolean
 }) {
   const counts = getTaskDetailTabCounts(task)
+  const steps = useTaskSteps(task, subtasks)
+  const links = useTaskLinksAdd(task)
+  // With neither, two columns show one `+` row under the description. Tabs keep
+  // a row each.
+  const empty = !steps.isPresent && counts.links == null
   const titleRef = useRef<HTMLDivElement>(null)
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const titleScrolledOut = useScrolledOut(titleRef, PHONE_BAR_HEIGHT)
@@ -212,15 +213,25 @@ export function TaskMainContent({
           />
         </div>
 
+        {empty && (
+          <div className="mt-3 hidden @min-[920px]:col-start-1 @min-[920px]:block">
+            <DetailListAddRow
+              items={[...steps.items, ...links.items]}
+              errors={[...steps.errors, ...links.errors]}
+            />
+          </div>
+        )}
+
         <div
           {...panelProps('steps')}
           className={cn(
             panelClassName('steps'),
             'max-md:pt-4',
             twoColumnSection,
+            empty && '@min-[920px]:hidden',
           )}
         >
-          <TaskStepsSection task={task} subtasks={subtasks} />
+          <TaskStepsSection steps={steps} />
         </div>
 
         <div
@@ -268,39 +279,22 @@ export function TaskMainContent({
             {...panelProps('links')}
             className={cn(
               panelClassName('links'),
-              'max-md:pt-4',
+              'gap-0 max-md:pt-4',
               twoColumnSection,
+              empty && '@min-[920px]:hidden',
             )}
           >
-            <h2 className="-mb-5 hidden min-h-11 items-center gap-2.5 font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
+            <h2 className="hidden min-h-11 items-center gap-2.5 font-mono text-xs font-medium text-muted-foreground-strong @min-[920px]:flex">
               links
               <span className="font-normal text-muted-foreground">
                 {counts.links}
               </span>
             </h2>
 
-            <TaskDuplicateOfSection duplicateOfTask={task.duplicateOfTask} />
+            {/* Opened lists and failed deletions belong to one task. */}
+            <TaskLinksList key={task.id} task={task} />
 
-            {/* Grouped so that only a rule separates the two. */}
-            <div className="empty:hidden">
-              <TaskWaitingList task={task} />
-              <TaskGithubList task={task} />
-            </div>
-
-            {pages ? (
-              <TaskPagesList taskId={task.id} pages={pages} />
-            ) : (
-              <TaskPagesSection taskId={task.id} />
-            )}
-
-            <TaskBlockingSection blocking={task.blocking} />
-
-            <TaskLinkedTasksSection
-              outgoing={task.links.outgoing}
-              incoming={task.links.incoming}
-            />
-
-            <TaskLinksAddRow task={task} />
+            <TaskLinksAddRow links={links} />
           </div>
         </div>
       </div>

@@ -36,6 +36,6 @@ describe('useCreateTaskPage', () => {
 
     expect(
       invalidateQueries.mock.calls.map(([filters]) => filters?.queryKey),
-    ).toEqual([['tasks', 'detail', 'task-1', 'pages'], taskKeys.details])
+    ).toEqual([taskKeys.details])
   })
 })

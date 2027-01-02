@@ -94,6 +94,7 @@ export function PageEditorInner({
             onChange={handleContentChange}
             onExitSourceMode={flushContent}
             size="fill"
+            defaultMode={defaultContentEditing ? 'source' : 'preview'}
           />
         </div>
       </div>
