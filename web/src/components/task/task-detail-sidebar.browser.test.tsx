@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { userEvent as browserUserEvent } from 'vitest/browser'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cdp, userEvent as browserUserEvent } from 'vitest/browser'
 
+import { TaskCompletionFailurePanel } from '#components/layout/task-completion-failure-panel'
 import {
   makeProjectDetail,
   makeProjectField,
@@ -16,22 +17,19 @@ import { TaskSidebarStoryProviders } from '#components/task/task-sidebar-story-t
 import { makeTimeBlock } from '#components/task/time-block-test-fixtures'
 import type { ProjectField } from '#hooks/use-project-fields'
 import type { ProjectDetail } from '#hooks/use-projects'
-import {
-  type TaskDetail,
-  useCompleteTask,
-  useUpdateTask,
-  useUpdateTaskStatus,
-} from '#hooks/use-tasks'
+import { type TaskDetail, useUpdateTask } from '#hooks/use-tasks'
 import { formatLocalDate } from '#lib/date-range'
 import { partialMutation } from '#lib/test-utils'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 vi.mock('#hooks/use-tasks', async (importOriginal) => {
   const original = await importOriginal<typeof import('#hooks/use-tasks')>()
   return {
     ...original,
     useUpdateTask: vi.fn(),
-    useUpdateTaskStatus: vi.fn(),
-    useCompleteTask: vi.fn(),
   }
 })
 
@@ -39,31 +37,10 @@ type UpdateTaskResult = ReturnType<typeof useUpdateTask>
 
 const mutateAsync = vi.fn<UpdateTaskResult['mutateAsync']>()
 
-function isCallback(value: unknown): value is () => void {
-  return typeof value === 'function'
-}
-
-/** A `mutate` that reports its failure to the caller at once. */
-function failingMutate(_input: unknown, options?: object) {
-  if (options != null && 'onError' in options && isCallback(options.onError)) {
-    options.onError()
-  }
-}
-
 beforeEach(() => {
   mutateAsync.mockReset()
   vi.mocked(useUpdateTask).mockReturnValue(
     partialMutation<UpdateTaskResult>({ mutateAsync }),
-  )
-  vi.mocked(useUpdateTaskStatus).mockReturnValue(
-    partialMutation<ReturnType<typeof useUpdateTaskStatus>>({
-      mutate: failingMutate,
-    }),
-  )
-  vi.mocked(useCompleteTask).mockReturnValue(
-    partialMutation<ReturnType<typeof useCompleteTask>>({
-      mutate: failingMutate,
-    }),
   )
 })
 
@@ -130,6 +107,55 @@ function layoutAndAlerts() {
 
 function alerts() {
   return screen.queryAllByRole('alert').map((alert) => alert.textContent)
+}
+
+/** A finger tap: the browser sends mousedown only after the finger lifts. */
+async function tap(target: Element) {
+  const frame = window.frameElement?.getBoundingClientRect()
+  const scale = (frame?.width ?? window.innerWidth) / window.innerWidth
+  const rect = target.getBoundingClientRect()
+  const point = {
+    x: (frame?.left ?? 0) + (rect.left + rect.width / 2) * scale,
+    y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+  }
+  await cdp().send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [point],
+  })
+  await cdp().send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+}
+
+function rowNames() {
+  return layout().rows
+}
+
+function focusedAndRows() {
+  return {
+    focused: document.activeElement?.getAttribute('aria-label'),
+    rows: rowNames(),
+  }
+}
+
+function savedInputs() {
+  return mutateAsync.mock.calls.map(([variables]) => variables.input)
+}
+
+/** Each alert with the label of the row it is in; the add line has none. */
+function alertsByRow() {
+  return screen.queryAllByRole('alert').map((alert) => {
+    const labelId = alert
+      .closest('[role="group"]')
+      ?.getAttribute('aria-labelledby')
+    return [
+      labelId == null
+        ? undefined
+        : document.getElementById(labelId)?.textContent,
+      alert.textContent,
+    ]
+  })
 }
 
 async function pickDue(
@@ -227,27 +253,54 @@ describe('TaskSidebar', () => {
     expect(layoutAndSaves()).toEqual({ ...emptyLayout, saves: [] })
   })
 
-  // Real clicks, so a button that moves on mousedown misses its click.
-  it.each(['due', 'repeat'])(
-    'adds another row on the first click while an added %s row is blank',
-    async (blank) => {
-      await renderSidebar(emptyTask)
+  // Real pointer input, so a row closing mid-press moves the target away.
+  describe.each([
+    ['a mouse click', (target: Element) => browserUserEvent.click(target)],
+    ['a touch tap', tap],
+  ])('with %s while an added row is blank', (_, press) => {
+    const task = { ...emptyTask, parentNumber: 5, parentTitle: 'Old parent' }
 
-      await browserUserEvent.click(
-        screen.getByRole('button', { name: `Set ${blank}` }),
-      )
-      await browserUserEvent.click(
-        screen.getByRole('button', { name: 'Set start' }),
+    it.each([
+      ['start', 'due'],
+      ['repeat', 'start'],
+      ['project', 'start'],
+      ['tags', 'start'],
+    ])('swaps the blank %s row for the %s row', async (blank, next) => {
+      await renderSidebar(task)
+      await press(screen.getByRole('button', { name: `Set ${blank}` }))
+
+      await press(screen.getByRole('button', { name: `Set ${next}` }))
+
+      await waitFor(() => {
+        expect(rowNames()).toEqual([
+          'status',
+          'plan',
+          next,
+          'priority',
+          'context',
+          'parent',
+        ])
+      })
+    })
+
+    it('opens the value below the blank tags row', async () => {
+      await renderSidebar(task)
+      await press(screen.getByRole('button', { name: 'Set tags' }))
+
+      await press(
+        within(screen.getByRole('group', { name: 'parent' })).getByRole(
+          'button',
+        ),
       )
 
       await waitFor(() => {
-        expect(layout()).toEqual({
-          rows: ['status', 'plan', 'start', 'priority', 'context'],
-          addable: emptyLayout.addable.filter((name) => name !== 'start'),
+        expect(focusedAndRows()).toEqual({
+          focused: 'Parent task',
+          rows: ['status', 'plan', 'priority', 'context', 'parent'],
         })
       })
-    },
-  )
+    })
+  })
 
   it('reports a failed addition under the add line and drops the row', async () => {
     mutateAsync.mockRejectedValue(new Error('offline'))
@@ -278,27 +331,148 @@ describe('TaskSidebar', () => {
     expect(alerts()).toEqual([])
   })
 
-  it.each([
-    ['todo', 'completed'],
-    ['completed', 'todo'],
-  ] as const)(
-    'reports a failed change from %s to %s under the status row',
-    async (from, to) => {
-      const user = userEvent.setup()
-      await renderSidebar({ ...emptyTask, status: from })
+  describe('a failed status change', () => {
+    const statusAlerts = () =>
+      within(screen.getByRole('group', { name: 'status' }))
+        .queryAllByRole('alert')
+        .map((alert) => alert.textContent)
 
+    const respond = (status: number) => () =>
+      Promise.resolve(Response.json(emptyTask, { status }))
+
+    async function failStatusChange(
+      from: 'todo' | 'completed',
+      to: string,
+      failure = respond(500),
+    ) {
+      const fetch = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((_, init) =>
+          init?.method === 'GET' ? respond(200)() : failure(),
+        )
+      const user = userEvent.setup()
+      render(
+        <TaskSidebarStoryProviders>
+          <TaskSidebar task={{ ...emptyTask, status: from }} />
+          <TaskCompletionFailurePanel />
+        </TaskSidebarStoryProviders>,
+      )
       await user.click(
-        within(screen.getByRole('group', { name: 'status' })).getByRole(
+        within(await screen.findByRole('group', { name: 'status' })).getByRole(
           'combobox',
         ),
       )
       await user.click(await screen.findByRole('option', { name: to }))
+      await waitFor(() => {
+        expect(statusAlerts()).toEqual(['Could not change status.'])
+      })
+      return { fetch, user }
+    }
+
+    it.each([
+      ['todo', 'completed'],
+      ['completed', 'todo'],
+    ] as const)('from %s to %s is reported under the row', async (from, to) => {
+      await failStatusChange(from, to)
+
+      expect(statusAlerts()).toEqual(['Could not change status.'])
+    })
+
+    it('is cleared once the completion panel saves the status', async () => {
+      const blocked = {
+        blockedByNumbers: [2],
+        blockedByGithubRefs: [],
+        blockedByWaits: [],
+      }
+      const { fetch, user } = await failStatusChange('todo', 'completed', () =>
+        Promise.resolve(Response.json(blocked, { status: 409 })),
+      )
+      fetch.mockImplementation(respond(200))
+
+      // The blocker is gone from the refetched task, which enables the button.
+      await user.click(await screen.findByRole('button', { name: 'Complete' }))
 
       await waitFor(() => {
-        expect(alerts()).toEqual(['Could not change status.'])
+        expect(statusAlerts()).toEqual([])
       })
-    },
-  )
+    })
+  })
+
+  it('saves the context chosen in its row', async () => {
+    mutateAsync.mockResolvedValue(emptyTask)
+    const user = userEvent.setup()
+    await renderSidebar(emptyTask)
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'context' })).getByRole(
+        'combobox',
+      ),
+    )
+    await user.click(await screen.findByRole('option', { name: 'work' }))
+
+    expect(mutateAsync.mock.calls).toEqual([
+      [{ id: emptyTask.id, input: { context: 'work' } }],
+    ])
+  })
+
+  it.each([
+    ['changes', '{Enter}', () => formatLocalDate(new Date())],
+    ['clears', '{ArrowUp}{Enter}', () => null],
+  ])('%s the start date from its row', async (_, keys, startDate) => {
+    mutateAsync.mockResolvedValue(emptyTask)
+    const user = userEvent.setup()
+    await renderSidebar({ ...emptyTask, startDate: '2026-03-25' })
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'start' })).getByRole('button'),
+    )
+    await user.keyboard(keys)
+
+    expect(savedInputs()).toEqual([{ startDate: startDate() }])
+  })
+
+  it('ignores the failure of a save that a later save replaced', async () => {
+    let failFirst: (error: Error) => void = () => {}
+    mutateAsync
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          failFirst = reject
+        }),
+      )
+      .mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    await renderSidebar(emptyTask)
+    await user.click(screen.getByRole('button', { name: 'Set due' }))
+    await pickDue(user, 'today')
+    await user.click(
+      within(screen.getByRole('group', { name: 'due' })).getByRole('button'),
+    )
+    await pickDue(user, 'tomorrow')
+
+    await act(async () => {
+      failFirst(new Error('offline'))
+      await Promise.resolve()
+    })
+
+    expect(layoutAndAlerts()).toEqual({
+      alerts: [],
+      rows: ['status', 'plan', 'due', 'priority', 'context'],
+      addable: emptyLayout.addable.filter((name) => name !== 'due'),
+    })
+  })
+
+  it('reports a failed first tag under the add line while the row is open', async () => {
+    mutateAsync.mockRejectedValue(new Error('offline'))
+    const user = userEvent.setup()
+    await renderSidebar(emptyTask)
+
+    await user.click(screen.getByRole('button', { name: 'Set tags' }))
+    await user.keyboard('chore{Enter}')
+
+    await waitFor(() => {
+      expect(alertsByRow()).toEqual([[undefined, 'Could not set tags.']])
+    })
+  })
 
   it('reports a failed change under its row', async () => {
     mutateAsync.mockRejectedValue(new Error('offline'))
