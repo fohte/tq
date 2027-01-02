@@ -56,7 +56,8 @@ export function TaskWaitingGithubRow({
 
   const meta = [
     <span key="ref">{ref}</span>,
-    ...(blocker.state === 'open'
+    // A resolved reply offers only `acknowledge`.
+    ...(blocker.state === 'open' && activeWait?.resolvedAt == null
       ? [
           <GithubWaitModeSelect
             key="mode"

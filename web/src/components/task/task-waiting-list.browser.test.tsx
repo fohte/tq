@@ -425,7 +425,7 @@ describe('TaskWaitingList', () => {
       wait: { ...blockerWait, ...resolved },
       expected: {
         actions: ['Acknowledge wait: Reply on the blocker'],
-        waitMode: 'until reply',
+        waitMode: null,
         waitState: 'wait resolved',
         resolvedOn: 'resolved Oct 12, 2099',
       },
