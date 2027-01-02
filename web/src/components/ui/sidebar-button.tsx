@@ -24,7 +24,7 @@ export function SidebarButton({
         'h-11 md:h-8',
         look === 'add' && 'min-w-0 px-0 text-muted-foreground',
         look === 'corner' &&
-          'w-9 shrink-0 justify-end pe-px text-muted-foreground',
+          'w-6.5 shrink-0 justify-end pe-px text-muted-foreground',
         look === 'remove' &&
           'w-6 shrink-0 justify-center text-muted-foreground',
         look === 'retry' && 'px-0 text-foreground underline underline-offset-4',

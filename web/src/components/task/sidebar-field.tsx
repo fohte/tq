@@ -1,14 +1,18 @@
 import { useId } from 'react'
 
 import { SidebarFailure } from '#components/task/sidebar-failure'
+import { cn } from '#lib/utils'
 
 export function SidebarField({
   label,
   failure,
+  alignTop = false,
   children,
 }: {
   label: string
   failure?: string | undefined
+  /** Keeps the label beside the first line instead of the middle of the row. */
+  alignTop?: boolean
   children: React.ReactNode
 }) {
   const labelId = useId()
@@ -17,7 +21,10 @@ export function SidebarField({
     <div
       role="group"
       aria-labelledby={labelId}
-      className="grid grid-task-field items-start font-mono text-sm leading-5 text-foreground md:text-xs md:leading-5"
+      className={cn(
+        'grid grid-task-field font-mono text-sm leading-5 text-foreground md:text-xs md:leading-5',
+        (alignTop || failure != null) && 'items-start',
+      )}
     >
       <span
         id={labelId}

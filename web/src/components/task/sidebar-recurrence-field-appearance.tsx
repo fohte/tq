@@ -79,7 +79,7 @@ export function SidebarRecurrenceFieldAppearance({
   // editable popup below.
   if (templateId != null) {
     return (
-      <SidebarField label="repeat" failure={failure}>
+      <SidebarField label="repeat" failure={failure} alignTop>
         <div className="flex flex-wrap items-center gap-x-3">
           <span className="flex min-h-11 items-center md:min-h-8">
             {recurrenceRule != null
@@ -120,6 +120,7 @@ export function SidebarRecurrenceFieldAppearance({
     <SidebarField label="repeat" failure={failure}>
       <SidebarValueButton
         ref={anchorRef}
+        expanded={isEditing}
         onClick={() => {
           onOpenChange(true)
         }}

@@ -40,7 +40,7 @@ export function DeleteConfirmButton({
             className={cn(
               'rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-50',
               row &&
-                'flex h-11 w-9 shrink-0 items-center justify-end pe-px text-muted-foreground-faint md:h-8',
+                'flex h-11 w-6.5 shrink-0 items-center justify-end pe-px text-muted-foreground-faint md:h-8',
             )}
           />
         }

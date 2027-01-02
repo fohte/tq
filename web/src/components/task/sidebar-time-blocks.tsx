@@ -19,7 +19,7 @@ export function SidebarTimeBlocks({
   if (timeBlocks.length === 0) return null
 
   return (
-    <SidebarField label="time">
+    <SidebarField label="time" alignTop>
       {timeBlocks.map((block) => (
         <TimeBlockRow key={block.id} taskId={taskId} block={block} />
       ))}
