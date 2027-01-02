@@ -17,12 +17,14 @@ import { addLocalDays, formatLocalDate } from '#lib/date-range'
 export function useTaskLinksAdd(task: TaskDetail) {
   const [linkModalOpen, setLinkModalOpen] = useState(false)
   const [blockerDialogOpen, setBlockerDialogOpen] = useState(false)
-  const [waitDialogOpen, setWaitDialogOpen] = useState(false)
-  const [body, setBody] = useState('')
-  const [followUpDate, setFollowUpDate] = useState('')
+  // A new `id` for each request starts the dialog over.
+  const [wait, setWait] = useState<{
+    id: number
+    body: string
+    open: boolean
+  } | null>(null)
   const updateBlockedBy = useUpdateTaskBlockedBy()
   const isUpdatingBlockedBy = useIsUpdatingTaskBlockedBy()
-  const createWait = useCreateTaskWait()
   const createPage = useCreateTaskPage(task.id)
   const blockedByIds = task.blockedBy.map(({ id }) => id)
   const githubBlockerUrls = task.githubBlockers.map(({ url }) => url)
@@ -88,36 +90,66 @@ export function useTaskLinksAdd(task: TaskDetail) {
             setBlockerDialogOpen(false)
           }}
           onSelectWait={(body) => {
-            createWait.reset()
             setBlockerDialogOpen(false)
-            setBody(body)
-            setFollowUpDate(addLocalDays(formatLocalDate(new Date()), 3))
-            setWaitDialogOpen(true)
+            setWait({ id: (wait?.id ?? 0) + 1, body, open: true })
           }}
         />
-        <TaskWaitFormDialog
-          open={waitDialogOpen}
-          onOpenChange={setWaitDialogOpen}
-          body={body}
-          followUpDate={followUpDate}
-          onBodyChange={setBody}
-          onFollowUpDateChange={setFollowUpDate}
-          isPending={createWait.isPending}
-          errorMessage={createWait.error?.message}
-          onSubmit={() => {
-            createWait.mutate(
-              { taskId: task.id, body, followUpDate },
-              {
-                onSuccess: () => {
-                  setWaitDialogOpen(false)
-                },
-              },
-            )
-          }}
-        />
+        {wait != null && (
+          <NewWaitDialog
+            key={wait.id}
+            taskId={task.id}
+            initialBody={wait.body}
+            open={wait.open}
+            onOpenChange={(open) => {
+              setWait({ ...wait, open })
+            }}
+          />
+        )}
       </>
     ),
   }
+}
+
+/** Holds what is typed, so that typing redraws only the dialog. */
+function NewWaitDialog({
+  taskId,
+  initialBody,
+  open,
+  onOpenChange,
+}: {
+  taskId: string
+  initialBody: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [body, setBody] = useState(initialBody)
+  const [followUpDate, setFollowUpDate] = useState(() =>
+    addLocalDays(formatLocalDate(new Date()), 3),
+  )
+  const createWait = useCreateTaskWait()
+
+  return (
+    <TaskWaitFormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      body={body}
+      followUpDate={followUpDate}
+      onBodyChange={setBody}
+      onFollowUpDateChange={setFollowUpDate}
+      isPending={createWait.isPending}
+      errorMessage={createWait.error?.message}
+      onSubmit={() => {
+        createWait.mutate(
+          { taskId, body, followUpDate },
+          {
+            onSuccess: () => {
+              onOpenChange(false)
+            },
+          },
+        )
+      }}
+    />
+  )
 }
 
 export function TaskLinksAddRow({
