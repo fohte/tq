@@ -14,23 +14,17 @@ export interface HtmlPageEditorProps {
   className?: string
   /** Called right before switching from source back to preview; hook up a debounced save's `flush` here. */
   onExitSourceMode?: () => void
-  /**
-   * 'default' is a fixed 400px height, for a standalone editor with no
-   * sized ancestor. 'fill' bakes in `h-full`, stretching to match a flex
-   * ancestor that already has a defined height (e.g. a full-page layout).
-   */
-  size?: 'default' | 'fill'
   /** The view shown first. */
   defaultMode?: HtmlEditorMode
 }
 
+/** Takes the height of its parent, which has to define one. */
 export function HtmlPageEditor({
   defaultValue = '',
   onChange,
   placeholder,
   className,
   onExitSourceMode,
-  size = 'default',
   defaultMode = 'preview',
 }: HtmlPageEditorProps) {
   const [mode, setMode] = useState<HtmlEditorMode>(defaultMode)
@@ -39,11 +33,7 @@ export function HtmlPageEditor({
   return (
     <div
       data-slot="html-page-editor"
-      className={cn(
-        'flex flex-col gap-2',
-        size === 'fill' ? 'h-full' : 'h-100',
-        className,
-      )}
+      className={cn('flex h-full flex-col gap-2', className)}
     >
       <div className="self-end shrink-0">
         <SegmentedControl

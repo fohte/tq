@@ -93,7 +93,6 @@ export function PageEditorInner({
             placeholder="Write HTML..."
             onChange={handleContentChange}
             onExitSourceMode={flushContent}
-            size="fill"
             defaultMode={defaultContentEditing ? 'source' : 'preview'}
           />
         </div>

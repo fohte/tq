@@ -4,7 +4,7 @@ export function HtmlPageViewer({
   content,
   // 'default' (400px, a fixed height) suits a standalone viewer with no
   // sized ancestor; 'fill' stretches to fill a flex-column ancestor that
-  // already has a defined height (e.g. HtmlPageEditor in 'fill' mode).
+  // already has a defined height (e.g. HtmlPageEditor).
   size = 'default',
   className,
 }: {
