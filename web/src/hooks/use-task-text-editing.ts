@@ -6,6 +6,7 @@ import type { UpdateTaskInput } from '#hooks/use-task-mutations'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { isEndEditingKey, isImeKeyEvent } from '#lib/keybindings'
+import { leaveMathInputEvent, openMathInputSelector } from '#lib/math-input'
 import { taskTextEditingSelector } from '#lib/task-text-editing'
 
 export type TaskTextField = 'title' | 'description'
@@ -77,6 +78,10 @@ export function useTaskTextEditing(
 
   // Stable: the Markdown editor keeps the callback it was created with.
   const finish = useCallback(async () => {
+    // A formula still being typed is not in the description yet.
+    document
+      .querySelector(`${taskTextEditingSelector} ${openMathInputSelector}`)
+      ?.dispatchEvent(new CustomEvent(leaveMathInputEvent, { bubbles: true }))
     if (await flush()) setFocusField(null)
   }, [flush])
 

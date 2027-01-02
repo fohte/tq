@@ -1,7 +1,9 @@
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state'
+import type { EditorView } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
 
 import { isEndEditingKey, isImeKeyEvent } from '#lib/keybindings'
+import { leaveMathInputEvent, openMathInputSelector } from '#lib/math-input'
 
 /**
  * Reports Escape and ⌘/Ctrl+Enter that nothing else in the editor took.
@@ -14,38 +16,7 @@ export function createEndKeyPlugin(onEndKey: () => void) {
     () =>
       new Plugin({
         key: new PluginKey('end-editing-key'),
-        // The inline math input is an editor of its own beside this one, so its
-        // keys do not reach `handleKeyDown`. Leaving it applies the typed formula.
-        view(view) {
-          const host = view.dom.parentElement
-          const leaveMathInput = (event: KeyboardEvent) => {
-            const input =
-              event.target instanceof Element
-                ? event.target.closest(
-                    '.milkdown-latex-inline-edit .ProseMirror',
-                  )
-                : null
-            if (
-              input == null ||
-              isImeKeyEvent(event) ||
-              !isEndEditingKey(event, navigator.platform)
-            )
-              return
-            // The formula stays selected while its input is open.
-            const { from, to } = view.state.selection
-            view.focus()
-            const tr = view.state.tr.setNodeAttribute(
-              from,
-              'value',
-              input.textContent,
-            )
-            view.dispatch(tr.setSelection(TextSelection.create(tr.doc, to)))
-          }
-          host?.addEventListener('keydown', leaveMathInput)
-          return {
-            destroy: () => host?.removeEventListener('keydown', leaveMathInput),
-          }
-        },
+        view: listenToMathInput,
         props: {
           handleKeyDown(view, event) {
             if (
@@ -67,4 +38,39 @@ export function createEndKeyPlugin(onEndKey: () => void) {
         },
       }),
   )
+}
+
+// The keys pressed in the inline math input do not reach `handleKeyDown`.
+function listenToMathInput(view: EditorView) {
+  const host = view.dom.parentElement
+  const leave = () => {
+    // Its button confirms on `pointerdown`, reading the input as Enter does.
+    host
+      ?.querySelector(`${openMathInputSelector} button`)
+      ?.dispatchEvent(new PointerEvent('pointerdown'))
+    // The input stays open while the formula is selected.
+    const { to } = view.state.selection
+    view.focus()
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, to)),
+    )
+  }
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest(openMathInputSelector) == null ||
+      isImeKeyEvent(event) ||
+      !isEndEditingKey(event, navigator.platform)
+    )
+      return
+    leave()
+  }
+  host?.addEventListener('keydown', handleKeyDown)
+  host?.addEventListener(leaveMathInputEvent, leave)
+  return {
+    destroy: () => {
+      host?.removeEventListener('keydown', handleKeyDown)
+      host?.removeEventListener(leaveMathInputEvent, leave)
+    },
+  }
 }
