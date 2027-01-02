@@ -403,6 +403,18 @@ export const StepsTab: Story = {
   args: { ...tabbedArgs, narrow: true, tab: 'steps' },
 }
 
+export const EmptyStepsTab: Story = {
+  name: 'offers only the add row under the steps tab of a task without steps',
+  args: {
+    task: makeTaskDetail(),
+    pages: [],
+    subtasks: [],
+    checklists: [],
+    narrow: true,
+    tab: 'steps',
+  },
+}
+
 export const LinksTab: Story = {
   name: 'shows the pages and relations under the links tab',
   args: { ...tabbedArgs, narrow: true, tab: 'links' },

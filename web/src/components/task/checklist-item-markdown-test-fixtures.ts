@@ -12,7 +12,7 @@ import {
 export const CHECKLIST_ITEM_TASK_NUMBER = 7401
 const CHECKLIST_ITEM_TASK_ID = '00000000-0000-4000-8000-000000000741'
 export const CHECKLIST_ITEM_TASK_TITLE = 'Write sample release notes'
-const CHECKLIST_ITEM_GITHUB_URL =
+export const CHECKLIST_ITEM_GITHUB_URL =
   'https://github.com/example-org/sample-app/pull/14'
 const CHECKLIST_ITEM_GITHUB_TITLE = 'Add sample import flow'
 const CHECKLIST_ITEM_PROJECT_ID = '00000000-0000-4000-8000-000000000742'

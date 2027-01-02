@@ -2,6 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 
+import {
+  CHECKLIST_ITEM_GITHUB_URL,
+  seedChecklistItemMarkdownReferences,
+} from '#components/task/checklist-item-markdown-test-fixtures'
 import { makeGithubLink } from '#components/task/github-link-test-fixtures'
 import {
   makeTaskChecklist,
@@ -118,13 +122,19 @@ const meta = {
   title: 'Task/TaskStepsList',
   component: TaskStepsList,
   decorators: [
-    (Story) => (
-      <QueryClientProvider client={new QueryClient()}>
-        <div className="max-w-180 p-4">
-          <Story />
-        </div>
-      </QueryClientProvider>
-    ),
+    (Story) => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      })
+      seedChecklistItemMarkdownReferences(queryClient)
+      return (
+        <QueryClientProvider client={queryClient}>
+          <div className="max-w-180 p-4">
+            <Story />
+          </div>
+        </QueryClientProvider>
+      )
+    },
   ],
   args: {
     load: 'ready',
@@ -141,9 +151,21 @@ export const Default: Story = {
   name: 'lists the checklists and then the subtasks with their states',
 }
 
-export const Empty: Story = {
-  name: 'shows nothing for a task without steps',
-  args: { checklists: [], list: { ...baseList, subtasks: [] } },
+export const LongTitleWithReferences: Story = {
+  name: 'wraps a long title as one sentence around its link and chip',
+  args: {
+    checklists: [
+      makeTaskChecklist({
+        items: [
+          item(
+            'item-long',
+            `see **the plan** and [the doc](https://example.org/doc) then continue with ${CHECKLIST_ITEM_GITHUB_URL} before the rest of the team starts on the next step of the rollout`,
+          ),
+        ],
+      }),
+    ],
+    list: { ...baseList, subtasks: [] },
+  },
 }
 
 export const AddingItem: Story = {
