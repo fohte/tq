@@ -44,7 +44,7 @@ export interface ChecklistItemList {
   taskId: string
   githubLinks: GithubLink[]
   subtasks: Task[]
-  adding: AddingChecklistItem | undefined
+  adding: AddingChecklistItem[]
   onStartAdding: (checklistId: string, parentItemId: string | null) => void
   onCloseAdding: (adding: AddingChecklistItem) => void
   initial?:
@@ -72,11 +72,10 @@ export function ChecklistItemRows({
   depth?: number
 }) {
   const parentItemId = parentItem?.id ?? null
-  const adding =
-    list.adding?.checklistId === checklistId &&
-    list.adding.parentItemId === parentItemId
-      ? list.adding
-      : undefined
+  const adding = list.adding.find(
+    (open) =>
+      open.checklistId === checklistId && open.parentItemId === parentItemId,
+  )
 
   return (
     <>

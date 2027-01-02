@@ -109,7 +109,7 @@ const baseList: Args['list'] = {
   taskId: 'task-1',
   githubLinks: [pullRequest],
   subtasks,
-  adding: undefined,
+  adding: [],
   onStartAdding: noop,
   onCloseAdding: noop,
 }
@@ -151,12 +151,14 @@ export const AddingItem: Story = {
   args: {
     list: {
       ...baseList,
-      adding: {
-        checklistId: errands.id,
-        parentItemId: null,
-        request: 1,
-        generation: 0,
-      },
+      adding: [
+        {
+          checklistId: errands.id,
+          parentItemId: null,
+          request: 1,
+          generation: 0,
+        },
+      ],
     },
   },
 }
@@ -166,12 +168,14 @@ export const AddingSubitem: Story = {
   args: {
     list: {
       ...baseList,
-      adding: {
-        checklistId: release.id,
-        parentItemId: 'item-announce',
-        request: 1,
-        generation: 0,
-      },
+      adding: [
+        {
+          checklistId: release.id,
+          parentItemId: 'item-announce',
+          request: 1,
+          generation: 0,
+        },
+      ],
     },
   },
 }
@@ -209,12 +213,14 @@ export const NewChecklist: Story = {
     list: {
       ...baseList,
       subtasks: [],
-      adding: {
-        checklistId: makeTaskChecklist().id,
-        parentItemId: null,
-        request: 1,
-        generation: 0,
-      },
+      adding: [
+        {
+          checklistId: makeTaskChecklist().id,
+          parentItemId: null,
+          request: 1,
+          generation: 0,
+        },
+      ],
     },
   },
 }

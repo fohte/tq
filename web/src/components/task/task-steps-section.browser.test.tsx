@@ -1,5 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,6 +37,7 @@ import { StoryRouter } from '#storybook-config/story-router'
 
 const mocks = vi.hoisted(() => ({
   getTasks: vi.fn(),
+  previewTasks: vi.fn(),
   setParent: vi.fn(),
   getChecklists: vi.fn(),
   postChecklist: vi.fn(),
@@ -46,6 +57,7 @@ vi.mock('#lib/api', () => ({
     api: {
       tasks: {
         $get: mocks.getTasks,
+        preview: { $get: mocks.previewTasks },
         ':id': { parent: { $patch: mocks.setParent } },
         ':taskId': {
           checklists: {
@@ -109,6 +121,7 @@ beforeEach(() => {
     mock.mockReset().mockImplementation(() => json({}))
   }
   mocks.getTasks.mockImplementation(() => json([]))
+  mocks.previewTasks.mockImplementation(() => json([]))
   mocks.getChecklists.mockImplementation(() => json(checklists))
   vi.mocked(useSearchTasks).mockReturnValue(
     partialMutation<ReturnType<typeof useSearchTasks>>({
@@ -125,7 +138,7 @@ function renderSteps({
     defaultOptions: { queries: { retry: false } },
   }),
 }: {
-  subtasks?: Task[] | undefined
+  subtasks?: Task[] | null
   githubLinks?: ReturnType<typeof makeGithubLink>[]
   queryClient?: QueryClient
 } = {}) {
@@ -137,7 +150,7 @@ function renderSteps({
           <>
             <TaskStepsSection
               task={{ ...task, githubLinks }}
-              subtasks={subtasks}
+              subtasks={subtasks ?? undefined}
             />
             <button type="button">elsewhere</button>
           </>
@@ -186,6 +199,19 @@ describe('TaskStepsSection loading', () => {
 })
 
 describe('TaskStepsSection subtasks', () => {
+  it('reads the subtasks again after they fail to load', async () => {
+    checklists = []
+    mocks.getTasks.mockImplementation(() =>
+      json([makeTask({ number: 27, title: 'Draft agenda' })]),
+    )
+    mocks.getTasks.mockImplementationOnce(failure)
+    const user = renderSteps({ subtasks: null })
+
+    await user.click(await screen.findByRole('button', { name: 'retry' }))
+
+    expect((await row('Subtask #27')).textContent).toEqual('Draft agenda#27')
+  })
+
   it('shows the most urgent fact of each subtask at its right edge', async () => {
     checklists = []
     const wait = (followUpDate: string, resolvedAt: string | null = null) =>
@@ -333,6 +359,36 @@ describe('TaskStepsSection items', () => {
       expect(alert.textContent).toEqual(message)
     },
   )
+
+  it.each([
+    {
+      title: 'Send invites',
+      action: 'move up',
+      itemId: secondId,
+      afterItemId: null,
+    },
+    {
+      title: 'Book a room',
+      action: 'move down',
+      itemId: firstId,
+      afterItemId: secondId,
+    },
+  ])('sends "$action" of an item', async (move) => {
+    const user = renderSteps()
+
+    await chooseAction(user, `Actions for ${move.title}`, move.action)
+
+    await vi.waitFor(() => {
+      expect(mocks.moveItem.mock.calls).toEqual([
+        [
+          {
+            param: { itemId: move.itemId },
+            json: { parentItemId: null, afterItemId: move.afterItemId },
+          },
+        ],
+      ])
+    })
+  })
 
   it('deletes an item after confirming, and reports a failure', async () => {
     mocks.deleteItem.mockImplementationOnce(failure)
@@ -632,6 +688,30 @@ describe('TaskStepsSection adding', () => {
     })
   })
 
+  it('keeps a failed field while another one is typed in', async () => {
+    checklists = [
+      checklist({ name: 'Venue' }),
+      checklist({
+        id: '20000000-0000-4000-8000-000000000002',
+        name: 'Food',
+        items: [],
+      }),
+    ]
+    mocks.postItem.mockImplementation(failure)
+    const user = renderSteps()
+    const addTo = async (name: string) => {
+      const list = await screen.findByRole('region', { name })
+      await user.click(within(list).getByRole('button', { name: 'add item' }))
+    }
+
+    await addTo('Venue')
+    await user.keyboard('Print badges{Enter}')
+    await screen.findByRole('alert')
+    await addTo('Food')
+
+    expect(textboxes()).toEqual(['Print badges', ''])
+  })
+
   it('creates an unnamed checklist and opens its first item', async () => {
     checklists = []
     mocks.postChecklist.mockImplementation(() => {
@@ -770,6 +850,26 @@ describe('TaskStepsSection item details', () => {
         [{ param: { itemId: firstId }, json: { note: 'Near the station\n' } }],
       ])
       expect(screen.queryByRole('button', { name: 'done' })).toEqual(null)
+    })
+  })
+
+  it('saves what was typed once back online after the screen is left', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    // Stays subscribed to the connection once the screen is gone, as the app is.
+    queryClient.mount()
+    const user = renderSteps({ queryClient })
+
+    await editDetails(user)
+    onlineManager.setOnline(false)
+    cleanup()
+    onlineManager.setOnline(true)
+
+    await vi.waitFor(() => {
+      expect(mocks.patchItem.mock.calls).toEqual([
+        [{ param: { itemId: firstId }, json: { note: 'Near the station\n' } }],
+      ])
     })
   })
 

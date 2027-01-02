@@ -22,7 +22,7 @@ const meta = {
       taskId: 'task-1',
       githubLinks: [],
       subtasks: [],
-      adding: undefined,
+      adding: [],
       onStartAdding: fn(),
       onCloseAdding: fn(),
     },

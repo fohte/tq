@@ -27,33 +27,44 @@ export function TaskStepsSection({
     { enabled: subtasks == null },
   )
   const createChecklist = useCreateTaskChecklist(task.id)
-  const [adding, setAdding] = useState<AddingChecklistItem>()
+  // A field that failed to save stays open while another one is typed in.
+  const [adding, setAdding] = useState<AddingChecklistItem[]>([])
   const requestRef = useRef(0)
   const [subtaskModalOpen, setSubtaskModalOpen] = useState(false)
   const [linkMenuOpen, setLinkMenuOpen] = useState(false)
   const [linkFailed, setLinkFailed] = useState(false)
 
+  const samePlace =
+    (checklistId: string, parentItemId: string | null) =>
+    (field: AddingChecklistItem) =>
+      field.checklistId === checklistId && field.parentItemId === parentItemId
+
   const startAdding = (checklistId: string, parentItemId: string | null) => {
     requestRef.current += 1
     const request = requestRef.current
-    setAdding((current) => ({
-      checklistId,
-      parentItemId,
-      request,
-      generation: current?.generation ?? 0,
-    }))
+    const isHere = samePlace(checklistId, parentItemId)
+    setAdding((fields) => [
+      ...fields.filter((field) => !isHere(field)),
+      {
+        checklistId,
+        parentItemId,
+        request,
+        generation: fields.find(isHere)?.generation ?? 0,
+      },
+    ])
   }
 
   const closeAdding = (closed: AddingChecklistItem) => {
-    setAdding((current) => {
-      if (current == null || current.request === closed.request)
-        return undefined
-      // Asked for again while the field was saving: leave an empty one open.
-      return current.checklistId === closed.checklistId &&
-        current.parentItemId === closed.parentItemId
-        ? { ...current, generation: current.generation + 1 }
-        : current
-    })
+    const isHere = samePlace(closed.checklistId, closed.parentItemId)
+    setAdding((fields) =>
+      fields.flatMap((field) => {
+        if (!isHere(field)) return [field]
+        // Asked for again while the field was saving: leave an empty one open.
+        return field.request === closed.request
+          ? []
+          : [{ ...field, generation: field.generation + 1 }]
+      }),
+    )
   }
 
   const subtasksPending = subtasks == null && subtaskQuery.isPending
