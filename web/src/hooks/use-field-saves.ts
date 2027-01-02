@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 function withKey(
   keys: ReadonlySet<string>,
@@ -19,23 +19,30 @@ export function useFieldSaves(initialFailed: readonly string[] = []) {
     () => new Set(initialFailed),
   )
 
-  const fail = (key: string) => {
-    setFailed((keys) => withKey(keys, key, true))
-  }
+  // Only the save started last for an attribute reports its result.
+  const latest = useRef(new Map<string, Promise<unknown>>())
+
   const clear = (key: string) => {
     setFailed((keys) => withKey(keys, key, false))
   }
   const save = (key: string, saving: Promise<unknown>, isAdd: boolean) => {
     clear(key)
     if (isAdd) setAdding((keys) => withKey(keys, key, true))
-    const settle = () => {
+    latest.current.set(key, saving)
+    const settle = (ok: boolean) => {
+      if (latest.current.get(key) !== saving) return
       setAdding((keys) => withKey(keys, key, false))
+      if (!ok) setFailed((keys) => withKey(keys, key, true))
     }
-    void saving.then(settle, () => {
-      settle()
-      fail(key)
-    })
+    void saving.then(
+      () => {
+        settle(true)
+      },
+      () => {
+        settle(false)
+      },
+    )
   }
 
-  return { adding, failed, save, fail, clear }
+  return { adding, failed, save, clear }
 }

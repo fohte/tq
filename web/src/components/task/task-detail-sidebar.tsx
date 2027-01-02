@@ -96,8 +96,11 @@ export function TaskSidebar({
   const visible = (key: RowKey) =>
     present(key) || openField === key || saves.adding.has(key)
 
+  // A failed add is reported by the add line, even while its row is still open.
   const failureOf = (key: RowKey, label: string) =>
-    saves.failed.has(key) ? `Could not change ${label}.` : undefined
+    saves.failed.has(key) && present(key)
+      ? `Could not change ${label}.`
+      : undefined
 
   const save = (key: RowKey) => (saving: Promise<unknown>) => {
     saves.save(key, saving, !present(key))
@@ -239,7 +242,7 @@ export function TaskSidebar({
       <SidebarAddLine
         items={addable.filter((field) => !visible(field.key))}
         failures={addable
-          .filter((field) => !visible(field.key) && saves.failed.has(field.key))
+          .filter((field) => !field.present && saves.failed.has(field.key))
           .map((field) => `Could not set ${field.label}.`)}
         onAdd={(key) => {
           setOpen(key, true)
