@@ -87,3 +87,29 @@ export const MobileItemsHidden: Story = {
     mobileItems: [],
   },
 }
+
+const checkboxItems = [
+  { type: 'heading' as const, label: 'Notify on' },
+  { label: 'closed / merged', checked: true, onClick: fn() },
+  { label: 'reopened', checked: false, onClick: fn() },
+  { type: 'separator' as const },
+  { label: 'unlink', onClick: fn() },
+]
+
+export const DesktopCheckboxes: Story = {
+  name: 'shows checkboxes under a heading in a desktop menu',
+  tags: ['desktop-only'],
+  args: {
+    defaultOpen: 'desktop',
+    items: checkboxItems,
+  },
+}
+
+export const MobileCheckboxes: Story = {
+  name: 'shows checkboxes under a heading in a mobile sheet',
+  tags: ['mobile-only'],
+  args: {
+    defaultOpen: 'mobile',
+    items: checkboxItems,
+  },
+}

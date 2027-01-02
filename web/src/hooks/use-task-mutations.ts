@@ -304,6 +304,7 @@ export {
   useUpdateTaskStatus,
 } from '#hooks/use-task-completion-mutations'
 export {
+  useIsUpdatingTaskBlockedBy,
   useUpdateTaskBlockedBy,
   useUpdateTaskParent,
 } from '#hooks/use-task-relation-mutations'
