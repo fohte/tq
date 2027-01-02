@@ -206,7 +206,7 @@ export default mainContentMeta
 type Story = StoryObj<typeof mainContentMeta>
 
 export const Default: Story = {
-  name: 'shows an open task with its description and details',
+  name: 'shows an open task without steps or links, with the add row under the description only in two columns',
   args: {
     task: { ...baseTask },
     subtasks: [],
@@ -385,14 +385,6 @@ export const OverviewTab: Story = {
 export const StepsTab: Story = {
   name: 'shows the checklists and subtasks under the steps tab',
   args: { ...tabbedArgs, narrow: true, tab: 'steps' },
-}
-
-export const Empty: Story = {
-  name: 'shows a task without steps or links, with the add row under the description only in two columns',
-  args: {
-    task: makeTaskDetail(),
-    subtasks: [],
-  },
 }
 
 export const EmptyStepsTab: Story = {
