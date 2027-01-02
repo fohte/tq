@@ -4,7 +4,6 @@ import { useId, useRef } from 'react'
 import { StatusIcon } from '#components/task/status-icon'
 import { TaskActivity } from '#components/task/task-activity'
 import { TaskBlockingSection } from '#components/task/task-blocking-section'
-import { TaskChecklistSection } from '#components/task/task-checklist-section'
 import { TaskDetailDates } from '#components/task/task-detail-dates'
 import { TaskDetailHeader } from '#components/task/task-detail-header'
 import { TaskDetailPinnedBar } from '#components/task/task-detail-pinned-bar'
@@ -22,11 +21,7 @@ import {
   TaskSessionsList,
   TaskSessionsSection,
 } from '#components/task/task-sessions-section'
-import type { InheritedTaskAttributes } from '#components/task/task-subtasks-section'
-import {
-  TaskSubtasksList,
-  TaskSubtasksSection,
-} from '#components/task/task-subtasks-section'
+import { TaskStepsSection } from '#components/task/task-steps-section'
 import { TaskWaitingList } from '#components/task/task-waiting-list'
 import { DescriptionField } from '#components/ui/description-field'
 import { EditableTitle } from '#components/ui/editable-title'
@@ -71,11 +66,6 @@ export function TaskMainContent({
   sessions?: AgentSession[]
   initiallyEditing?: boolean
 }) {
-  const inheritedSubtaskAttributes: InheritedTaskAttributes = {
-    context: task.context,
-    projectId: task.projectId,
-    labels: task.labels,
-  }
   const counts = getTaskDetailTabCounts(task)
   const titleRef = useRef<HTMLDivElement>(null)
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
@@ -230,28 +220,7 @@ export function TaskMainContent({
             twoColumnSection,
           )}
         >
-          <TaskChecklistSection
-            taskId={task.id}
-            githubLinks={task.githubLinks}
-            subtasks={subtasks}
-          />
-
-          {subtasks ? (
-            <TaskSubtasksList
-              taskId={task.id}
-              parentTaskNumber={task.number}
-              parentTaskTitle={task.title}
-              subtasks={subtasks}
-              inherited={inheritedSubtaskAttributes}
-            />
-          ) : (
-            <TaskSubtasksSection
-              taskId={task.id}
-              parentTaskNumber={task.number}
-              parentTaskTitle={task.title}
-              inherited={inheritedSubtaskAttributes}
-            />
-          )}
+          <TaskStepsSection task={task} subtasks={subtasks} />
         </div>
 
         <div

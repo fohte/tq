@@ -15,6 +15,7 @@ import { makeGithubLink } from '#components/task/github-link-test-fixtures'
 import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
 import { makeTimeBlock } from '#components/task/time-block-test-fixtures'
 import { allTasksFilter, type TaskDetail } from '#hooks/use-tasks'
+import { taskChecklistKeys } from '#lib/query-keys'
 import { atIndex } from '#lib/test-utils'
 // Import after mocks
 import { Route as TaskDetailRoute } from '#routes/tasks/$taskId'
@@ -129,6 +130,8 @@ async function renderTaskPage(initialEntry = `/tasks/${mockTask.id}`) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
+  // The steps list shows its subtasks only once the checklists are read too.
+  queryClient.setQueryData(taskChecklistKeys.all(mockTask.id), [])
   const { router, element } = await buildTaskDetailTree(
     queryClient,
     initialEntry,
@@ -274,10 +277,10 @@ describe('TaskPage', () => {
 
     await renderTaskPage()
 
-    expect(mockUseTaskList).toHaveBeenCalledWith({
-      ...allTasksFilter,
-      parentId: mockTask.id,
-    })
+    expect(mockUseTaskList).toHaveBeenCalledWith(
+      { ...allTasksFilter, parentId: mockTask.id },
+      { enabled: true },
+    )
 
     // The row's title sits inside a larger `<Link>` alongside the status picker
     // and metadata, so match by text and walk up to the anchor.

@@ -371,6 +371,67 @@
   z-index: 10;
 }
 
+/* A note under a list item: every block takes the note's own small text, so
+   that it can be cut after a number of lines. */
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .ProseMirror
+  :is(h1, h2, h3, h4, h5, h6, p, ul, ol, li, blockquote) {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .ProseMirror
+  :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+}
+
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .ProseMirror
+  :is(h2, h3)::before {
+  content: none;
+}
+
+/* A list item is one line of the note, its marker included. */
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .ProseMirror
+  :is(ul, ol) {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .milkdown-list-item-block
+  li {
+  gap: 0.25rem;
+}
+
+[data-markdown-flow='note']
+  .milkdown-wrapper
+  .milkdown
+  .milkdown-list-item-block
+  li
+  .label-wrapper
+  :is(.label, svg) {
+  width: 0.75rem;
+  height: 1.125rem;
+}
+
 [data-markdown-flow='inline'] .milkdown-wrapper,
 [data-markdown-flow='inline'] [data-milkdown-root],
 [data-markdown-flow='inline'] .milkdown-wrapper .milkdown,

@@ -10,12 +10,15 @@ export function LinkExistingTaskMenu({
   parentId,
   parentNumber,
   parentTitle,
+  onLinkError,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   parentId: string
   parentNumber: number
   parentTitle: string
+  /** Closes the dialogs on a failed link, for a caller that shows the failure. */
+  onLinkError?: () => void
 }) {
   const [linkDialogCandidate, setLinkDialogCandidate] =
     useState<SearchResult | null>(null)
@@ -40,22 +43,47 @@ export function LinkExistingTaskMenu({
     onOpenChange(false)
   }, [onOpenChange])
 
+  const linkTask = useCallback(
+    (id: string) => {
+      const close = () => {
+        setLinkDialogCandidate(null)
+        closeAndReset()
+      }
+      updateTaskParent.mutate(
+        {
+          id,
+          parentId,
+          parent: { number: parentNumber, title: parentTitle },
+        },
+        {
+          onSuccess: close,
+          ...(onLinkError == null
+            ? {}
+            : {
+                onError: () => {
+                  close()
+                  onLinkError()
+                },
+              }),
+        },
+      )
+    },
+    [
+      parentId,
+      parentNumber,
+      parentTitle,
+      updateTaskParent,
+      closeAndReset,
+      onLinkError,
+    ],
+  )
+
   const selectCandidate = useCallback(
     (candidate: SearchResult) => {
-      if (candidate.parentId == null) {
-        updateTaskParent.mutate(
-          {
-            id: candidate.id,
-            parentId,
-            parent: { number: parentNumber, title: parentTitle },
-          },
-          { onSuccess: closeAndReset },
-        )
-      } else {
-        setLinkDialogCandidate(candidate)
-      }
+      if (candidate.parentId == null) linkTask(candidate.id)
+      else setLinkDialogCandidate(candidate)
     },
-    [parentId, parentNumber, parentTitle, updateTaskParent, closeAndReset],
+    [linkTask],
   )
 
   return (
@@ -73,20 +101,7 @@ export function LinkExistingTaskMenu({
         if (!nextOpen) setLinkDialogCandidate(null)
       }}
       onConfirm={() => {
-        if (linkDialogCandidate == null) return
-        updateTaskParent.mutate(
-          {
-            id: linkDialogCandidate.id,
-            parentId,
-            parent: { number: parentNumber, title: parentTitle },
-          },
-          {
-            onSuccess: () => {
-              setLinkDialogCandidate(null)
-              closeAndReset()
-            },
-          },
-        )
+        if (linkDialogCandidate != null) linkTask(linkDialogCandidate.id)
       }}
     />
   )

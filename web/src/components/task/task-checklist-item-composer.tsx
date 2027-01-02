@@ -1,57 +1,59 @@
-import { Input } from '@fohte/ui/input'
-import { useState } from 'react'
-
-import {
-  type ChecklistIndentStyle,
-  getChecklistIndent,
-} from '#components/task/checklist-indent-style'
+import { TaskStepRow } from '#components/task/task-step-row'
+import { InlineNameInput } from '#components/ui/inline-name-input'
+import { useCreateTaskChecklistItem } from '#hooks/use-task-checklists'
+import { isSaved } from '#lib/is-saved'
 
 export function ChecklistItemComposer({
+  taskId,
+  checklistId,
+  parentItemId,
   depth,
-  onSave,
-  onCancel,
+  request,
+  onClose,
 }: {
+  taskId: string
+  checklistId: string
+  parentItemId: string | null
   depth: number
-  onSave: (content: string) => void
-  onCancel: () => void
+  /** Changes each time the field is asked for again. */
+  request: number
+  onClose: () => void
 }) {
-  const [content, setContent] = useState('')
+  const createItem = useCreateTaskChecklistItem(taskId)
 
-  const save = () => {
-    const trimmed = content.trim()
-    if (trimmed.length > 0) onSave(trimmed)
-    else onCancel()
+  const save = async (content: string) => {
+    if (content === '') return true
+    return isSaved(
+      createItem.mutateAsync({
+        checklistId,
+        input: {
+          content,
+          ...(parentItemId == null ? {} : { parentItemId }),
+        },
+      }),
+    )
   }
 
   return (
-    <div
-      className="flex min-h-10 items-center py-1 pl-(--checklist-indent) pr-3"
-      style={
-        {
-          '--checklist-indent': getChecklistIndent(36 + depth * 20),
-        } as ChecklistIndentStyle
+    <TaskStepRow
+      label="New checklist item"
+      depth={depth}
+      leading={
+        <span
+          aria-hidden="true"
+          className="size-4 border border-muted-foreground"
+        />
       }
     >
-      <Input
-        aria-label="New checklist item"
-        variant="ghost"
-        autoFocus
-        value={content}
-        onChange={(event) => {
-          setContent(event.currentTarget.value)
-        }}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
-
-          if (event.key === 'Enter') event.currentTarget.blur()
-          if (event.key === 'Escape') {
-            onCancel()
-          }
-        }}
+      <InlineNameInput
+        label="Item title"
         placeholder="Item title"
-        className="h-7 min-w-0"
+        variant={depth === 0 ? 'strong' : 'body'}
+        className="-my-0.5"
+        focusRequest={request}
+        onSave={save}
+        onClose={onClose}
       />
-    </div>
+    </TaskStepRow>
   )
 }
