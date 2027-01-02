@@ -120,7 +120,9 @@ export function SidebarTagsField({
                 key={label}
                 to="/tasks"
                 search={tagFilterSearch(label)}
-                className="inline-flex min-h-11 min-w-0 items-center break-all underline decoration-muted-foreground-faint underline-offset-4 md:min-h-8"
+                // Positioned to stay above the pencil button, which reaches over
+                // the end of the line.
+                className="relative inline-flex min-h-11 min-w-0 items-center break-all underline decoration-muted-foreground-faint underline-offset-4 md:min-h-8"
               >
                 <span className="text-primary">#</span>
                 {label}
