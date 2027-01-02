@@ -58,7 +58,6 @@ function Page({
       task={shownTask}
       tab={tab}
       onTabChange={setTab}
-      pages={[]}
       subtasks={[]}
       sessions={[]}
     />

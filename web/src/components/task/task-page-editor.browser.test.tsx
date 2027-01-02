@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { PageEditorInner } from '#components/task/task-page-editor-inner'
 import { assertDefined } from '#lib/test-utils'
 
-function renderPageEditor() {
+function renderPageEditor(
+  overrides: Partial<ComponentProps<typeof PageEditorInner>> = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -21,6 +24,7 @@ function renderPageEditor() {
           '## Discussion Points\n\nThe editor starts in read mode.'
         }
         format="markdown"
+        {...overrides}
       />
     </QueryClientProvider>,
   )
@@ -71,4 +75,36 @@ describe('PageEditorInner', () => {
       })
     })
   })
+
+  it('starts in edit mode when opened for editing', async () => {
+    const { container } = renderPageEditor({ defaultContentEditing: true })
+    await screen.findByText('Discussion Points', {}, { timeout: 5000 })
+
+    await waitFor(() => {
+      expect(getEditorState(container).mode).toEqual('edit')
+    })
+  })
+
+  it.each([
+    { opened: 'to read', defaultContentEditing: false, source: null },
+    {
+      opened: 'for editing',
+      defaultContentEditing: true,
+      source: '<p>Example</p>',
+    },
+  ])(
+    'shows the source of an HTML page opened $opened only when editing',
+    ({ defaultContentEditing, source }) => {
+      renderPageEditor({
+        format: 'html',
+        defaultContent: '<p>Example</p>',
+        defaultContentEditing,
+      })
+
+      const textarea =
+        screen.queryByPlaceholderText<HTMLTextAreaElement>('Write HTML...')
+
+      expect(textarea?.value ?? null).toEqual(source)
+    },
+  )
 })

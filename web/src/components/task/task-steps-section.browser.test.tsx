@@ -27,11 +27,14 @@ import {
   makeTask,
   makeTaskDetail,
 } from '#components/task/task-row-test-fixtures'
-import { TaskStepsSection } from '#components/task/task-steps-section'
+import {
+  TaskStepsSection,
+  useTaskSteps,
+} from '#components/task/task-steps-section'
 import { makeTaskWaitSummary } from '#components/task/task-wait-test-fixtures'
 import { useSearchTasks } from '#hooks/use-search'
 import type { TaskChecklist } from '#hooks/use-task-checklists'
-import type { Task } from '#hooks/use-tasks'
+import type { Task, TaskDetail } from '#hooks/use-tasks'
 import {
   assertDefined,
   findVisible,
@@ -138,6 +141,16 @@ beforeEach(() => {
   )
 })
 
+function Steps({
+  task,
+  subtasks,
+}: {
+  task: TaskDetail
+  subtasks: Task[] | undefined
+}) {
+  return <TaskStepsSection steps={useTaskSteps(task, subtasks)} />
+}
+
 function renderSteps({
   subtasks = [],
   githubLinks = [],
@@ -157,7 +170,7 @@ function renderSteps({
       <StoryRouter
         component={() => (
           <>
-            <TaskStepsSection
+            <Steps
               task={{ ...task, ...overrides, githubLinks }}
               subtasks={subtasks ?? undefined}
             />

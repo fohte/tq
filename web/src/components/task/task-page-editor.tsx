@@ -6,9 +6,12 @@ import { useTaskPage } from '#hooks/use-task-pages'
 export function TaskPageEditor({
   taskId,
   pageId,
+  defaultContentEditing = false,
 }: {
   taskId: string
   pageId: string
+  /** Opens the content ready to be edited. */
+  defaultContentEditing?: boolean | undefined
 }) {
   const { data: page, isLoading } = useTaskPage(taskId, pageId)
 
@@ -36,6 +39,7 @@ export function TaskPageEditor({
       defaultTitle={page.title}
       defaultContent={page.content}
       format={page.format}
+      defaultContentEditing={defaultContentEditing}
     />
   )
 }

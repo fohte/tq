@@ -24,5 +24,5 @@ export const Default: Story = {
 
 export const Failed: Story = {
   name: 'shows under the row that a blocker could not be added',
-  args: { error: 'Could not add this blocker.' },
+  args: { errors: ['Could not add this blocker.'] },
 }

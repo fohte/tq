@@ -23,7 +23,6 @@ import type { ProjectDetail } from '#hooks/use-projects'
 import { ALL_PROJECTS_FILTER, projectKeys } from '#hooks/use-projects'
 import { DAY_QUEUE_KEY, queueKeys, WEEK_QUEUE_KEY } from '#hooks/use-queues'
 import type { TaskChecklist } from '#hooks/use-task-checklists'
-import type { TaskPage } from '#hooks/use-task-pages'
 import type { Task, TaskDetail } from '#hooks/use-tasks'
 import { allTasksFilter, taskKeys } from '#hooks/use-tasks'
 import { formatLocalDate } from '#lib/date-range'
@@ -37,7 +36,7 @@ import {
 import type { TaskDetailTab } from '#lib/task-detail-tabs'
 import { StoryRouter } from '#storybook-config/story-router'
 
-const samplePages: TaskPage[] = [
+const samplePages: TaskDetail['pages'] = [
   makeTaskPage({ taskId: '550e8400-e29b-41d4-a716-446655440000' }),
   makeTaskPage({
     id: 'page-002',
@@ -158,7 +157,6 @@ function Providers({
 
 function MainContentStory({
   task,
-  pages,
   subtasks,
   sessions,
   project,
@@ -168,7 +166,6 @@ function MainContentStory({
   initiallyEditing = false,
 }: {
   task: TaskDetail
-  pages: TaskPage[]
   subtasks: Task[]
   sessions: AgentSession[]
   project?: ProjectDetail | undefined
@@ -185,7 +182,6 @@ function MainContentStory({
           task={task}
           tab={tab}
           onTabChange={() => {}}
-          pages={pages}
           subtasks={subtasks}
           sessions={sessions}
           initiallyEditing={initiallyEditing}
@@ -210,10 +206,9 @@ export default mainContentMeta
 type Story = StoryObj<typeof mainContentMeta>
 
 export const Default: Story = {
-  name: 'shows an open task with its description and details',
+  name: 'shows an open task without steps or links, with the add row under the description only in two columns',
   args: {
     task: { ...baseTask },
-    pages: [],
     subtasks: [],
   },
 }
@@ -226,7 +221,6 @@ export const Completed: Story = {
       status: 'completed',
       title: 'Set up CI pipeline',
     },
-    pages: [],
     subtasks: [],
   },
 }
@@ -235,7 +229,6 @@ export const NoDescription: Story = {
   name: 'shows a task without a description',
   args: {
     task: { ...baseTask, description: null, title: 'Task without description' },
-    pages: [],
     subtasks: [],
   },
 }
@@ -248,7 +241,6 @@ export const WithTags: Story = {
       title: 'Task with tags',
       labels: ['dev:tq', 'chore'],
     },
-    pages: [],
     subtasks: [],
   },
 }
@@ -276,7 +268,6 @@ export const WithMultipleGithubLinks: Story = {
         }),
       ],
     },
-    pages: [],
     subtasks: [],
   },
 }
@@ -289,7 +280,6 @@ export const WithParent: Story = {
       parentId: 'abcd0000-0000-0000-0000-000000000000',
       title: 'Subtask with parent',
     },
-    pages: [],
     subtasks: [],
   },
 }
@@ -298,8 +288,7 @@ export const WithPages: Story = {
   name: 'shows a task with its attached pages',
   args: {
     tab: 'links',
-    task: { ...baseTask, title: 'Task with pages' },
-    pages: samplePages,
+    task: { ...baseTask, title: 'Task with pages', pages: samplePages },
     subtasks: [],
   },
 }
@@ -309,7 +298,6 @@ export const WithChecklists: Story = {
   args: {
     tab: 'steps',
     task: { ...baseTask },
-    pages: [],
     subtasks: [],
     checklists: sampleChecklists,
   },
@@ -324,7 +312,6 @@ export const WithSubtasks: Story = {
       title: 'Task with subtasks',
       childCompletionCount: { completed: 1, total: 2 },
     },
-    pages: [],
     subtasks: sampleSubtasks,
   },
 }
@@ -334,7 +321,6 @@ export const WithSessions: Story = {
   args: {
     tab: 'activity',
     task: { ...baseTask, title: 'Task with sessions' },
-    pages: [],
     subtasks: [],
     sessions: sampleSessions,
   },
@@ -354,7 +340,6 @@ export const WithProject: Story = {
       projectId: sampleProject.id,
       title: 'Task with project',
     },
-    pages: [],
     subtasks: [],
     project: sampleProject,
   },
@@ -381,7 +366,6 @@ const tabbedTask = makeTaskDetail({
 
 const tabbedArgs = {
   task: tabbedTask,
-  pages: samplePages,
   subtasks: sampleSubtasks,
   sessions: sampleSessions,
   checklists: sampleChecklists,
@@ -407,11 +391,20 @@ export const EmptyStepsTab: Story = {
   name: 'offers only the add row under the steps tab of a task without steps',
   args: {
     task: makeTaskDetail(),
-    pages: [],
     subtasks: [],
     checklists: [],
     narrow: true,
     tab: 'steps',
+  },
+}
+
+export const EmptyLinksTab: Story = {
+  name: 'offers only the add row under the links tab of a task without links',
+  args: {
+    task: makeTaskDetail(),
+    subtasks: [],
+    narrow: true,
+    tab: 'links',
   },
 }
 
@@ -429,7 +422,6 @@ export const Editing: Story = {
   name: 'edits the title and description together',
   args: {
     task: { ...baseTask },
-    pages: [],
     subtasks: [],
     initiallyEditing: true,
   },

@@ -29,6 +29,7 @@ export function DetailListRow({
   struck = false,
   meta = [],
   metaAsPhoneSide = false,
+  side,
   action,
   menu,
   errors = [],
@@ -38,14 +39,16 @@ export function DetailListRow({
   icon: ReactNode
   iconTone?: keyof typeof ICON_TONES | undefined
   title: ReactNode
-  /** Makes the whole row open a task or an outside page. */
-  link?: { taskId: string } | { href: string } | undefined
+  /** Makes the whole row open a task, one of its pages or an outside page. */
+  link?: { taskId: string; pageId?: string } | { href: string } | undefined
   strong?: boolean
   /** The row no longer blocks the task. */
   struck?: boolean
   meta?: ReactNode[]
   /** On a phone, puts the meta at the right of the title. */
   metaAsPhoneSide?: boolean
+  /** A short fact kept at the right edge of the row. */
+  side?: ReactNode
   action?:
     | {
         label: string
@@ -94,15 +97,7 @@ export function DetailListRow({
           >
             {link == null ? (
               title
-            ) : 'taskId' in link ? (
-              <Link
-                to="/tasks/$taskId"
-                params={{ taskId: link.taskId }}
-                className={ROW_LINK_CLASS_NAME}
-              >
-                {title}
-              </Link>
-            ) : (
+            ) : 'href' in link ? (
               <a
                 href={link.href}
                 target="_blank"
@@ -111,6 +106,22 @@ export function DetailListRow({
               >
                 {title}
               </a>
+            ) : link.pageId != null ? (
+              <Link
+                to="/tasks/$taskId/pages/$pageId"
+                params={{ taskId: link.taskId, pageId: link.pageId }}
+                className={ROW_LINK_CLASS_NAME}
+              >
+                {title}
+              </Link>
+            ) : (
+              <Link
+                to="/tasks/$taskId"
+                params={{ taskId: link.taskId }}
+                className={ROW_LINK_CLASS_NAME}
+              >
+                {title}
+              </Link>
             )}
           </div>
           {meta.length > 0 && (
@@ -140,6 +151,11 @@ export function DetailListRow({
         )}
         <RowErrors messages={errors} />
       </div>
+      {side != null && (
+        <span className="ml-3 flex h-10 shrink-0 items-center font-mono text-xs leading-4 text-muted-foreground md:h-7.5">
+          {side}
+        </span>
+      )}
       {menu != null && <div className="relative z-10 flex">{menu}</div>}
     </div>
   )

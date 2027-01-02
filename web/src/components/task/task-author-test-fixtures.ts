@@ -1,4 +1,6 @@
-import type { AuthorInfo } from '#components/task/author-label'
+import type { TaskDetail } from '#hooks/use-tasks'
+
+type AuthorInfo = NonNullable<TaskDetail['createdBy']>
 
 export function makeAuthorInfo(
   overrides: Partial<AuthorInfo> = {},

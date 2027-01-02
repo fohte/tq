@@ -4,10 +4,12 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { expect, vi } from 'vitest'
 
-import { TaskGithubList } from '#components/task/task-github-list'
-import { TaskLinksAddRow } from '#components/task/task-links-add-row'
+import {
+  TaskLinksAddRow,
+  useTaskLinksAdd,
+} from '#components/task/task-links-add-row'
+import { TaskLinksList } from '#components/task/task-links-list'
 import { makeTaskDetail } from '#components/task/task-row-test-fixtures'
-import { TaskWaitingList } from '#components/task/task-waiting-list'
 import { type TaskDetail, useTask } from '#hooks/use-tasks'
 import { clickSelectOption } from '#lib/test-utils'
 import { createStoryRouter } from '#storybook-config/story-router'
@@ -20,15 +22,18 @@ interface SentRequest {
   body?: unknown
 }
 
+function AddRow({ task }: { task: TaskDetail }) {
+  return <TaskLinksAddRow links={useTaskLinksAdd(task)} />
+}
+
 function TaskLinks() {
   const { data: task } = useTask(taskId)
   if (task == null) return null
 
   return (
     <>
-      <TaskWaitingList task={task} />
-      <TaskGithubList task={task} />
-      <TaskLinksAddRow task={task} />
+      <TaskLinksList task={task} />
+      <AddRow task={task} />
     </>
   )
 }
@@ -104,13 +109,13 @@ export async function renderTaskLinks(
         <TaskLinks />
       </QueryClientProvider>
     ),
-    paths: ['/tasks/$taskId'],
+    paths: ['/tasks/$taskId', '/tasks/$taskId/pages/$pageId'],
   })
   await router.load()
   render(<RouterProvider router={router} />)
   await screen.findByRole('button', { name: 'Add blocker' })
 
-  return server
+  return Object.assign(server, { router })
 }
 
 export function findRow(name: string) {

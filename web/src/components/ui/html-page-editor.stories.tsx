@@ -14,7 +14,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-full max-w-3xl border border-border bg-card p-2.5 text-sm">
+      <div className="flex h-105.5 w-full max-w-3xl flex-col border border-border bg-card p-2.5 text-sm">
         <Story />
       </div>
     ),
@@ -39,22 +39,4 @@ export const WithContent: Story = {
   args: {
     defaultValue: SAMPLE_HTML,
   },
-}
-
-// Regression check: 'fill' (a full-page editor, e.g. task-page-editor.tsx's
-// HTML branch) must stretch to match a sized flex ancestor rather than the
-// 'default' size's fixed 400px.
-export const Fill: Story = {
-  name: 'fills a flex container with the HTML editor',
-  args: {
-    defaultValue: SAMPLE_HTML,
-    size: 'fill',
-  },
-  decorators: [
-    (Story) => (
-      <div className="flex h-70 flex-col">
-        <Story />
-      </div>
-    ),
-  ],
 }

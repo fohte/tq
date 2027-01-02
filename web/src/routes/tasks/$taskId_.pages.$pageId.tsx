@@ -8,11 +8,17 @@ import { useTaskPage } from '#hooks/use-task-pages'
 import { useTask } from '#hooks/use-tasks'
 
 export const Route = createFileRoute('/tasks/$taskId_/pages/$pageId')({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { edit?: true | undefined } => ({
+    edit: search['edit'] === true ? true : undefined,
+  }),
   component: TaskPageView,
 })
 
 function TaskPageView() {
   const { taskId, pageId } = Route.useParams()
+  const { edit } = Route.useSearch()
   const { data: task } = useTask(taskId)
   const { data: page, isLoading } = useTaskPage(taskId, pageId)
 
@@ -33,7 +39,11 @@ function TaskPageView() {
       </ScreenHeaderBar>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <TaskPageEditor taskId={taskId} pageId={pageId} />
+        <TaskPageEditor
+          taskId={taskId}
+          pageId={pageId}
+          defaultContentEditing={edit}
+        />
       </div>
     </div>
   )
