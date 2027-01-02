@@ -136,11 +136,7 @@ export function TaskSidebar({
         status={task.status}
         statusReason={task.statusReason}
         defaultOpen={defaultOpenField === 'status'}
-        failure={
-          statusFailed || saves.failed.has('status')
-            ? 'Could not change status.'
-            : undefined
-        }
+        failure={statusFailed ? 'Could not change status.' : undefined}
       />
       <SidebarPlanField
         taskId={task.id}

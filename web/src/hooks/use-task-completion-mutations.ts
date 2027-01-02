@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useMutationState,
-  useQueryClient,
-} from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 import {
   assertTaskCompletionOk,
@@ -15,43 +11,47 @@ import type { Task, TaskDetail } from '#hooks/use-task-queries'
 import { taskKeys } from '#hooks/use-task-queries'
 import { api } from '#lib/api'
 
-// Shared by both mutations that change a task's status. Kept in the cache, so
-// that a dropped success can't bring an older failure back.
-const statusMutationOptions = {
-  mutationKey: ['task-status'],
-  gcTime: Infinity,
-}
+// Shared by both mutations that change a task's status.
+const statusMutationKey = ['task-status']
 
 /**
  * Whether the last status change of the task failed, wherever it was started
- * from. Changes older than the caller's mount are ignored.
+ * from, among the changes made while the caller is mounted.
  */
 export function useStatusSaveFailed(taskId: string) {
-  const [mountedAt] = useState(() => Date.now())
-  const statuses = useMutationState({
-    filters: {
-      mutationKey: statusMutationOptions.mutationKey,
-      predicate: ({ state }) => {
-        const input: unknown = state.variables
-        return (
-          state.submittedAt >= mountedAt &&
-          typeof input === 'object' &&
-          input != null &&
-          'id' in input &&
-          input.id === taskId
-        )
-      },
-    },
-    select: (mutation) => mutation.state.status,
-  })
-  return statuses.at(-1) === 'error'
+  const queryClient = useQueryClient()
+  const [failed, setFailed] = useState(false)
+
+  // Subscribed to, since a finished mutation leaves the cache after a while.
+  useEffect(() => {
+    let latest = 0
+    return queryClient.getMutationCache().subscribe((event) => {
+      if (event.type !== 'updated') return
+      const { mutationId, options, state } = event.mutation
+      const input: unknown = state.variables
+      if (
+        options.mutationKey !== statusMutationKey ||
+        mutationId < latest ||
+        typeof input !== 'object' ||
+        input == null ||
+        !('id' in input) ||
+        input.id !== taskId
+      ) {
+        return
+      }
+      latest = mutationId
+      setFailed(state.status === 'error')
+    })
+  }, [queryClient, taskId])
+
+  return failed
 }
 
 export function useUpdateTaskStatus() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    ...statusMutationOptions,
+    mutationKey: statusMutationKey,
     mutationFn: async ({
       id,
       status,
@@ -154,7 +154,7 @@ export function useCompleteTask() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    ...statusMutationOptions,
+    mutationKey: statusMutationKey,
     mutationFn: async ({
       id,
       statusReason,

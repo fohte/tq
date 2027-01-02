@@ -19,7 +19,7 @@ import type { ProjectField } from '#hooks/use-project-fields'
 import type { ProjectDetail } from '#hooks/use-projects'
 import { type TaskDetail, useUpdateTask } from '#hooks/use-tasks'
 import { formatLocalDate } from '#lib/date-range'
-import { partialMutation } from '#lib/test-utils'
+import { assertDefined, partialMutation } from '#lib/test-utils'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -424,6 +424,26 @@ describe('TaskSidebar', () => {
       await failStatusChange(from, to)
 
       expect(statusAlerts()).toEqual(['Could not change status.'])
+    })
+
+    it('is reported only by the task it belongs to', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(respond(500))
+      const user = userEvent.setup()
+      render(
+        <TaskSidebarStoryProviders>
+          <TaskSidebar task={emptyTask} />
+          <TaskSidebar task={{ ...emptyTask, id: 'another-task' }} />
+        </TaskSidebarStoryProviders>,
+      )
+      const [status] = await screen.findAllByRole('group', { name: 'status' })
+      await user.click(
+        within(assertDefined(status, 'two sidebars')).getByRole('combobox'),
+      )
+      await user.click(await screen.findByRole('option', { name: 'completed' }))
+
+      await waitFor(() => {
+        expect(alertsByRow()).toEqual([['status', 'Could not change status.']])
+      })
     })
 
     it('is cleared once the completion panel saves the status', async () => {
