@@ -150,8 +150,10 @@ async function focusTaskDescriptionEditor(
     { timeout: 10_000 },
   )
   await user.click(
-    screen.getByRole('button', { name: 'Edit task description' }),
+    screen.getByRole('button', { name: 'Edit title and description' }),
   )
+  // The pencil focuses the title, so the description takes a click.
+  await user.click(editor)
   await waitForEditorFocus(editor)
 }
 

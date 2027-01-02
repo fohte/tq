@@ -15,14 +15,19 @@ export interface NavKeybinding extends Keybinding {
   to: NavRoutePath
 }
 
+// Whether the platform's primary modifier is ⌘ rather than Ctrl.
+export function usesMetaKey(platform: string): boolean {
+  return /^(mac|iphone|ipad|ipod)/i.test(platform)
+}
+
 export function getSearchKeybinding(platform: string): SearchKeybinding {
-  const usesMetaKey = /^(mac|iphone|ipad|ipod)/i.test(platform)
+  const meta = usesMetaKey(platform)
 
   return {
     id: 'search',
-    keys: usesMetaKey ? '⌘K' : 'Ctrl+K',
+    keys: meta ? '⌘K' : 'Ctrl+K',
     description: 'search tasks',
-    modifier: usesMetaKey ? 'meta' : 'ctrl',
+    modifier: meta ? 'meta' : 'ctrl',
   }
 }
 

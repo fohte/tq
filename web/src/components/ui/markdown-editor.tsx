@@ -30,12 +30,18 @@ type MarkdownEditorProps = MarkdownEditorCommonProps &
         onEditingChange: (editing: boolean) => void
         /** Called before leaving edit mode (blur or Escape), e.g. to flush autosave. */
         onExitEditMode?: () => void
+        /** Take focus on entering edit mode; defaults to true. */
+        autoFocus?: boolean
+        /** Call `onChange` on every edit instead of after a pause. */
+        reportChangesImmediately?: boolean
       }
     | {
         /** Editors that are always editable do not support an editing toggle. */
         editing?: never
         onEditingChange?: never
         onExitEditMode?: never
+        autoFocus?: never
+        reportChangesImmediately?: never
       }
   )
 
@@ -71,6 +77,8 @@ export function MarkdownEditor({
   editing,
   onEditingChange,
   onExitEditMode,
+  autoFocus = true,
+  reportChangesImmediately = false,
   focusAtEnd = false,
   size = 'default',
   ...editorProps
@@ -139,7 +147,8 @@ export function MarkdownEditor({
         <CrepeEditorRoot
           {...editorProps}
           mode={mode}
-          focusOnEdit={isControlled || focusAtEnd}
+          focusOnEdit={(isControlled && autoFocus) || focusAtEnd}
+          reportChangesImmediately={reportChangesImmediately}
           focusAtEnd={focusAtEnd}
           skipNoopChanges={isControlled || focusAtEnd}
         />

@@ -7,7 +7,7 @@ import { assertDefined, findEditorText } from '#lib/test-utils'
 
 function renderDescription(
   defaultValue: string | null,
-  variant: 'task' | 'inline' = 'task',
+  variant: 'project' | 'inline' = 'project',
 ) {
   return render(
     <EditableMarkdownDescription

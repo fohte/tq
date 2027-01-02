@@ -82,7 +82,7 @@ export function ActionsMenu({
                   'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100',
                 desktopTriggerLayout === 'compact' && 'h-3.5 w-3.5',
                 desktopTriggerLayout === 'large' &&
-                  'h-7 w-7 justify-end text-muted-foreground-strong data-popup-open:text-foreground',
+                  'h-7 w-5.5 justify-end text-muted-foreground-strong data-popup-open:text-foreground',
               )}
             />
           }

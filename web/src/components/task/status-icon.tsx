@@ -41,10 +41,13 @@ export function StatusIcon({
   status,
   statusReason,
   ignoreAncestorSvgSizing = false,
+  large = false,
 }: {
   status: Task['status']
   statusReason: Task['statusReason']
   ignoreAncestorSvgSizing?: boolean
+  // A wider open circle, for the toggle beside a page title.
+  large?: boolean
 }) {
   const completedGlyphSizeClass = ignoreAncestorSvgSizing ? 'size-3' : 'h-3 w-3'
   const iconSizeClass = ignoreAncestorSvgSizing ? 'size-5' : 'h-5 w-5'
@@ -68,17 +71,21 @@ export function StatusIcon({
 
   return (
     <svg
-      viewBox="0 0 20 20"
-      className={cn(iconSizeClass, 'shrink-0 text-muted-foreground')}
+      viewBox={large ? '0 0 24 24' : '0 0 20 20'}
+      className={cn(
+        iconSizeClass,
+        'shrink-0',
+        large ? 'text-muted-foreground-strong' : 'text-muted-foreground',
+      )}
       aria-hidden="true"
     >
       <circle
-        cx="10"
-        cy="10"
-        r="7"
+        cx={large ? '12' : '10'}
+        cy={large ? '12' : '10'}
+        r={large ? '10' : '7'}
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth={large ? '2' : '1.5'}
       />
     </svg>
   )
