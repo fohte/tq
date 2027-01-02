@@ -3,8 +3,8 @@ import { fromMarkdown } from 'mdast-util-from-markdown'
 import { type ReactNode, useState } from 'react'
 
 import { TaskWaitFormDialog } from '#components/task/task-wait-form-dialog'
+import { WaitBody } from '#components/task/wait-body'
 import type { ActionsMenuItem } from '#components/ui/actions-menu'
-import { MarkdownEditor } from '#components/ui/markdown-editor'
 import {
   useAcknowledgeTaskWait,
   useResolveTaskWait,
@@ -16,37 +16,15 @@ import { formatShortDate, isTaskOverdue } from '#lib/task-due-date'
 import { needsWaitAcknowledgement } from '#lib/task-waits'
 import { cn } from '#lib/utils'
 
-// Read-only, in the typography of the row line that holds it.
-export function WaitBody({
-  body,
-  inline = false,
-}: {
-  body: string
-  inline?: boolean
-}) {
-  const Wrapper = inline ? 'span' : 'div'
-
-  return (
-    <Wrapper data-markdown-flow={inline ? 'inline' : 'block'}>
-      <MarkdownEditor
-        key={body}
-        defaultValue={body}
-        editing={false}
-        onEditingChange={() => {}}
-        size="fit"
-      />
-    </Wrapper>
-  )
-}
-
 function isSingleParagraph(markdown: string) {
   const { children } = fromMarkdown(markdown)
   return children.length === 1 && children[0]?.type === 'paragraph'
 }
 
 /**
- * The state of a wait, for a row's second line. `withBody` puts the body before
- * the follow-up date, for a row whose title is the GitHub item.
+ * The state of a wait, for a row's second line: the follow-up date, or the
+ * resolved date once resolved. `withBody` adds the body of an unresolved wait,
+ * for a row whose title is the GitHub item.
  */
 export function waitMeta(wait: TaskWait, { withBody = false } = {}) {
   if (wait.resolvedAt != null) {

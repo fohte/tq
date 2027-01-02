@@ -1,9 +1,9 @@
-import { X } from 'lucide-react'
 import { useState } from 'react'
 
 import { GithubKindIcon } from '#components/task/github-kind-icon'
 import { useNotifyEventsMenu } from '#components/task/github-link-menu'
 import { GithubWaitModeSelect } from '#components/task/github-wait-mode-select'
+import { useRemoveBlockerMenuItem } from '#components/task/task-blocker-menu'
 import { TaskWaitFormDialog } from '#components/task/task-wait-form-dialog'
 import {
   useWaitRowActions,
@@ -14,10 +14,6 @@ import { DetailListRow } from '#components/ui/detail-list-row'
 import type { GithubBlocker } from '#hooks/use-github-link'
 import { useCreateTaskWait, useDeleteTaskWait } from '#hooks/use-task-waits'
 import type { LinkedTaskSummary, TaskWait } from '#hooks/use-tasks'
-import {
-  useIsUpdatingTaskBlockedBy,
-  useUpdateTaskBlockedBy,
-} from '#hooks/use-tasks'
 import { addLocalDays, formatLocalDate } from '#lib/date-range'
 import { isTaskWaitBlocking } from '#lib/task-waits'
 
@@ -46,8 +42,12 @@ export function TaskWaitingGithubRow({
 
   const actions = useWaitRowActions(taskId, activeWait)
   const notify = useNotifyEventsMenu(taskId, blocker)
-  const updateBlockedBy = useUpdateTaskBlockedBy()
-  const isUpdatingBlockedBy = useIsUpdatingTaskBlockedBy()
+  const remove = useRemoveBlockerMenuItem(taskId, {
+    blockedByIds: blockedBy.map(({ id }) => id),
+    githubBlockerUrls: githubBlockers
+      .map(({ url }) => url)
+      .filter((url) => url !== blocker.url),
+  })
   const createWait = useCreateTaskWait()
   const deleteWait = useDeleteTaskWait(taskId)
   const [waitDialogOpen, setWaitDialogOpen] = useState(false)
@@ -94,9 +94,7 @@ export function TaskWaitingGithubRow({
         errors={[
           ...actions.errors,
           ...(deleteWait.isError ? ['Could not change this wait.'] : []),
-          ...(updateBlockedBy.isError
-            ? ['Could not remove this blocker.']
-            : []),
+          ...remove.errors,
           ...notify.errors,
         ]}
         menu={
@@ -110,20 +108,7 @@ export function TaskWaitingGithubRow({
                 : [actions.editItem, { type: 'separator' as const }]),
               ...notify.items,
               { type: 'separator' },
-              {
-                icon: <X />,
-                label: 'remove blocker',
-                disabled: isUpdatingBlockedBy,
-                onClick: () => {
-                  updateBlockedBy.mutate({
-                    id: taskId,
-                    blockedBy,
-                    githubBlockerUrls: githubBlockers
-                      .map(({ url }) => url)
-                      .filter((url) => url !== blocker.url),
-                  })
-                },
-              },
+              remove.item,
             ]}
           />
         }

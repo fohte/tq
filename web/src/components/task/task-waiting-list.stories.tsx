@@ -15,7 +15,7 @@ import type { GithubBlocker, GithubLink } from '#hooks/use-github-link'
 import type { LinkedTaskSummary, TaskWait } from '#hooks/use-tasks'
 import { StoryRouter } from '#storybook-config/story-router'
 
-// In the order of the arguments, which is what the API's `waiting` decides.
+// `waiting` sets the row order: waits, task blockers, then GitHub blockers.
 function makeWaitingTask({
   waits = [],
   blockedBy = [],

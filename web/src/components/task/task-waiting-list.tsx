@@ -1,6 +1,7 @@
-import { Circle, X } from 'lucide-react'
+import { Circle } from 'lucide-react'
 
 import { TaskStatusGlyph } from '#components/task/status-icon'
+import { useRemoveBlockerMenuItem } from '#components/task/task-blocker-menu'
 import { TaskWaitingGithubRow } from '#components/task/task-waiting-github-row'
 import {
   TaskWaitingReplyRow,
@@ -10,10 +11,6 @@ import { ActionsMenu } from '#components/ui/actions-menu'
 import { DetailListGroup } from '#components/ui/detail-list-group'
 import { DetailListRow } from '#components/ui/detail-list-row'
 import type { LinkedTaskSummary, TaskDetail } from '#hooks/use-tasks'
-import {
-  useIsUpdatingTaskBlockedBy,
-  useUpdateTaskBlockedBy,
-} from '#hooks/use-tasks'
 
 export function TaskWaitingList({ task }: { task: TaskDetail }) {
   if (task.waiting.length === 0) return null
@@ -67,8 +64,12 @@ function TaskBlockerRow({
   task: TaskDetail
   blocker: LinkedTaskSummary
 }) {
-  const updateBlockedBy = useUpdateTaskBlockedBy()
-  const isUpdatingBlockedBy = useIsUpdatingTaskBlockedBy()
+  const remove = useRemoveBlockerMenuItem(task.id, {
+    blockedByIds: task.blockedBy
+      .map(({ id }) => id)
+      .filter((id) => id !== blocker.id),
+    githubBlockerUrls: task.githubBlockers.map(({ url }) => url),
+  })
   const completed = blocker.status === 'completed'
 
   return (
@@ -90,28 +91,13 @@ function TaskBlockerRow({
       strong={!completed}
       struck={completed}
       meta={[<span key="number">#{blocker.number}</span>]}
-      errors={updateBlockedBy.isError ? ['Could not remove this blocker.'] : []}
+      errors={remove.errors}
       menu={
         <ActionsMenu
           aria-label="More actions"
           desktopTriggerLayout="detail-row"
           mobileTriggerLayout="detail-row"
-          items={[
-            {
-              icon: <X />,
-              label: 'remove blocker',
-              disabled: isUpdatingBlockedBy,
-              onClick: () => {
-                updateBlockedBy.mutate({
-                  id: task.id,
-                  blockedBy: task.blockedBy.filter(
-                    (other) => other.id !== blocker.id,
-                  ),
-                  githubBlockerUrls: task.githubBlockers.map(({ url }) => url),
-                })
-              },
-            },
-          ]}
+          items={[remove.item]}
         />
       }
     />

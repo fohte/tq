@@ -50,10 +50,9 @@ export function useNotifyEventsMenu(
 
 export function useUnlinkMenuItem(
   taskId: string,
-  link: Pick<GithubLink, 'id' | 'repo' | 'number'> | undefined,
+  link: Pick<GithubLink, 'id' | 'repo' | 'number'>,
 ) {
   const unlink = useUnlinkTaskFromGithub(taskId)
-  if (link == null) return { item: null, errors: [] }
 
   return {
     item: {

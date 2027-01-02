@@ -15,7 +15,6 @@ import {
   makeTaskDetail,
   makeTaskWithDescription,
 } from '#components/task/task-row-test-fixtures'
-import { addLocalDays, formatLocalDate } from '#lib/date-range'
 
 const existingTask = makeTaskWithDescription({
   id: 'task-blocker-existing',
@@ -42,7 +41,8 @@ const task = () =>
     githubBlockers: [existingBlocker],
   })
 const responses = {
-  'GET /api/tasks': [pickedTask],
+  // The task itself and its blocker come back too, and must not be offered.
+  'GET /api/tasks': [makeTaskDetail(), existingTask, pickedTask],
   'POST /api/github/resolve': resolution,
 }
 
@@ -64,10 +64,32 @@ const blockedByRequest = (blockedBy: string[]) => ({
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 describe('TaskLinksAddRow', () => {
+  it('offers neither the task itself nor a task that already blocks it', async () => {
+    await renderTaskLinks(task(), { responses })
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add blocker' }))
+    await user.type(
+      screen.getByPlaceholderText(
+        'Search tasks or paste a GitHub issue/PR URL...',
+      ),
+      'the',
+    )
+    const dialog = screen.getByRole('dialog')
+    await within(dialog).findByText(pickedTask.title)
+
+    expect(
+      [makeTaskDetail(), existingTask, pickedTask]
+        .map(({ title }) => title)
+        .filter((title) => within(dialog).queryByText(title) != null),
+    ).toEqual([pickedTask.title])
+  })
+
   it.each([
     {
       kind: 'a task ahead of the existing blockers',
@@ -124,11 +146,13 @@ describe('TaskLinksAddRow', () => {
   })
 
   it('adds a free-text wait, clearing the previous failure when reopened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-10T12:00:00'))
     const server = await renderTaskLinks(makeTaskDetail(), {
       responses: { 'GET /api/tasks': [] },
     })
     const user = userEvent.setup()
-    const followUpDate = addLocalDays(formatLocalDate(new Date()), 3)
+    const followUpDate = '2026-03-13'
     const open = () =>
       searchBlocker(user, 'Review feedback', 'Wait for “Review feedback”')
     const readForm = () => {

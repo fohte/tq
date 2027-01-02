@@ -23,7 +23,6 @@ import {
 } from '#components/task/task-row-test-fixtures'
 import { makeTaskWait } from '#components/task/task-wait-test-fixtures'
 import type { TaskDetail } from '#hooks/use-tasks'
-import { addLocalDays, formatLocalDate } from '#lib/date-range'
 import { clickSelectOption } from '#lib/test-utils'
 import { MOBILE_VIEWPORT } from '#storybook-config/screenshot-viewports'
 
@@ -192,6 +191,7 @@ beforeAll(async () => {
 }, 20_000)
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -444,9 +444,11 @@ describe('TaskWaitingList', () => {
   ])(
     'enables a reply wait on a blocker with the body "$input"',
     async ({ input, extra }) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-03-10T12:00:00'))
       const server = await renderTaskLinks(blockerTask())
       const user = userEvent.setup()
-      const followUpDate = addLocalDays(formatLocalDate(new Date()), 3)
+      const followUpDate = '2026-03-13'
 
       await chooseWaitMode(user, 'until reply')
       const form = readForm()

@@ -8,9 +8,9 @@ import {
 } from '#components/task/github-link-menu'
 import {
   useWaitRowActions,
-  WaitBody,
   waitMeta,
 } from '#components/task/task-wait-row-parts'
+import { WaitBody } from '#components/task/wait-body'
 import { ActionsMenu } from '#components/ui/actions-menu'
 import { DeleteConfirmDialog } from '#components/ui/delete-confirm-dialog'
 import { DetailListRow } from '#components/ui/detail-list-row'
@@ -156,7 +156,7 @@ export function TaskWaitingReplyRow({
               { type: 'separator' },
               ...notify.items,
               { type: 'separator' },
-              ...(unlink.item == null ? [] : [unlink.item]),
+              unlink.item,
             ]}
           />
         }

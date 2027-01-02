@@ -43,11 +43,7 @@ function TaskGithubRow({ taskId, link }: { taskId: string; link: GithubLink }) {
           aria-label="More actions"
           desktopTriggerLayout="detail-row"
           mobileTriggerLayout="detail-row"
-          items={[
-            ...notify.items,
-            { type: 'separator' },
-            ...(unlink.item == null ? [] : [unlink.item]),
-          ]}
+          items={[...notify.items, { type: 'separator' }, unlink.item]}
         />
       }
     />

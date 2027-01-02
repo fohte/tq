@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   makeTask,
   makeTaskDetail,
-  makeTaskWithDescription,
 } from '#components/task/task-row-test-fixtures'
 import { projectKeys } from '#hooks/use-projects'
 import { type TaskDetail, taskKeys } from '#hooks/use-task-queries'
@@ -198,7 +197,7 @@ describe('useUpdateTaskBlockedBy', () => {
     await act(async () =>
       result.current.mutateAsync({
         id: 'blocked-task',
-        blockedBy: [makeTaskWithDescription({ id: 'task-blocker' })],
+        blockedByIds: ['task-blocker'],
         githubBlockerUrls: [
           'https://github.com/example-owner/example-repo/issues/17',
         ],
@@ -238,7 +237,7 @@ describe('useUpdateTaskBlockedBy', () => {
     await act(async () =>
       result.current.mutateAsync({
         id: 'blocked-task',
-        blockedBy: [],
+        blockedByIds: [],
         githubBlockerUrls: [
           'https://github.com/example-owner/example-repo/issues/17',
         ],
@@ -275,7 +274,7 @@ describe('useUpdateTaskBlockedBy', () => {
     act(() => {
       mutationPromise = result.current.mutateAsync({
         id: 'blocked-task',
-        blockedBy: [],
+        blockedByIds: [],
         githubBlockerUrls: [
           'https://github.com/example-owner/example-repo/issues/17',
         ],

@@ -21,6 +21,7 @@ export function TaskLinksAddRow({ task }: { task: TaskDetail }) {
   const updateBlockedBy = useUpdateTaskBlockedBy()
   const isUpdatingBlockedBy = useIsUpdatingTaskBlockedBy()
   const createWait = useCreateTaskWait()
+  const blockedByIds = task.blockedBy.map(({ id }) => id)
   const githubBlockerUrls = task.githubBlockers.map(({ url }) => url)
 
   return (
@@ -56,18 +57,13 @@ export function TaskLinksAddRow({ task }: { task: TaskDetail }) {
         open={blockerDialogOpen}
         onOpenChange={setBlockerDialogOpen}
         title="Add blocker"
-        excludedTaskIds={
-          new Set([task.id, ...task.blockedBy.map(({ id }) => id)])
-        }
+        excludedTaskIds={new Set([task.id, ...blockedByIds])}
         excludedGithubUrls={githubBlockerUrls}
         allowGithubUrls
         onSelectCandidate={(candidate) => {
           updateBlockedBy.mutate({
             id: task.id,
-            blockedBy: [
-              { ...candidate, description: candidate.description ?? null },
-              ...task.blockedBy,
-            ],
+            blockedByIds: [candidate.id, ...blockedByIds],
             githubBlockerUrls,
           })
           setBlockerDialogOpen(false)
@@ -75,7 +71,7 @@ export function TaskLinksAddRow({ task }: { task: TaskDetail }) {
         onSelectGithubCandidate={(candidate) => {
           updateBlockedBy.mutate({
             id: task.id,
-            blockedBy: task.blockedBy,
+            blockedByIds,
             githubBlockerUrls: [...githubBlockerUrls, candidate.url],
           })
           setBlockerDialogOpen(false)

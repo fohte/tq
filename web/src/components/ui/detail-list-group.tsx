@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import { cn } from '#lib/utils'
 
-// A kind of rows on the task detail: its name on the left, the rows beside it.
 export function DetailListGroup({
   name,
   strong = false,

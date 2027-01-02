@@ -5,11 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { projectKeys } from '#hooks/use-projects'
-import type {
-  LinkedTaskSummary,
-  Task,
-  TaskDetail,
-} from '#hooks/use-task-queries'
+import type { Task, TaskDetail } from '#hooks/use-task-queries'
 import { taskKeys } from '#hooks/use-task-queries'
 import { api } from '#lib/api'
 import { assertOk, unwrapOrThrow } from '#lib/assert-response'
@@ -115,21 +111,16 @@ export function useUpdateTaskBlockedBy() {
     mutationKey: blockedByMutationKey,
     mutationFn: async ({
       id,
-      blockedBy,
+      blockedByIds,
       githubBlockerUrls,
     }: {
       id: string
-      blockedBy: LinkedTaskSummary[]
+      blockedByIds: string[]
       githubBlockerUrls: string[]
     }) => {
       const res = await api.api.tasks[':id'].$patch({
         param: { id },
-        json: {
-          blockedBy: [
-            ...blockedBy.map((task) => task.id),
-            ...githubBlockerUrls,
-          ],
-        },
+        json: { blockedBy: [...blockedByIds, ...githubBlockerUrls] },
       })
       return unwrapOrThrow(assertOk(res)).json()
     },
