@@ -1,5 +1,4 @@
 import { Button } from '@fohte/ui/button'
-import { ResultAsync } from 'neverthrow'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { FramedEditor } from '#components/ui/framed-editor'
@@ -9,6 +8,7 @@ import {
   type TaskChecklistItem,
   useUpdateTaskChecklistItem,
 } from '#hooks/use-task-checklists'
+import { isSaved } from '#lib/is-saved'
 import { cn } from '#lib/utils'
 
 // Three lines of the note's text.
@@ -117,19 +117,14 @@ function NoteEditor({
   const savedRef = useRef(item.note ?? '')
   const autosave = useAutosave(async (note: string) => {
     if (note === savedRef.current) return true
-    return ResultAsync.fromPromise(
+    const saved = await isSaved(
       (mountedRef.current ? updateItem : updateItemLater).mutateAsync({
         itemId: item.id,
         input: { note },
       }),
-      (error) => error,
-    ).match(
-      () => {
-        savedRef.current = note
-        return true
-      },
-      () => false,
     )
+    if (saved) savedRef.current = note
+    return saved
   })
   const { flush } = autosave
 

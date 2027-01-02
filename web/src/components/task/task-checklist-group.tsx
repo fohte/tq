@@ -1,6 +1,5 @@
 import { Button } from '@fohte/ui/button'
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
-import { ResultAsync } from 'neverthrow'
 import { useState } from 'react'
 
 import {
@@ -17,6 +16,7 @@ import {
   useReorderTaskChecklists,
   useUpdateTaskChecklist,
 } from '#hooks/use-task-checklists'
+import { isSaved } from '#lib/is-saved'
 import { countChecklistLeaves } from '#lib/task-checklist-tree'
 
 export function TaskChecklistGroup({
@@ -45,15 +45,11 @@ export function TaskChecklistGroup({
   const saveName = async (value: string) => {
     const name = value || null
     if (name === checklist.name) return true
-    return ResultAsync.fromPromise(
+    return isSaved(
       updateChecklist.mutateAsync({
         checklistId: checklist.id,
         input: { name },
       }),
-      (error) => error,
-    ).match(
-      () => true,
-      () => false,
     )
   }
 

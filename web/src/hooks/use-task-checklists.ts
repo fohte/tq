@@ -43,6 +43,9 @@ export type MoveTaskChecklistItemInput = InferRequestType<
   (typeof api.api)['checklist-items'][':itemId']['move']['$patch']
 >['json']
 
+// Checklist mutations are 'always' so that they fail offline, and show it,
+// instead of waiting for the connection.
+
 // A mutation stays pending until the list is read again, so that a field closes
 // only once the list shows what was typed.
 function invalidateTaskChecklists(
@@ -79,7 +82,6 @@ export function useTaskChecklists(taskId: string) {
 export function useCreateTaskChecklist(taskId: string) {
   const queryClient = useQueryClient()
 
-  // Offline, a checklist mutation fails rather than waits, so that it shows.
   return useMutation({
     networkMode: 'always',
     mutationFn: async (input: CreateTaskChecklistInput) => {

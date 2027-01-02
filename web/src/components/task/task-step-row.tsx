@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { RowErrors } from '#components/ui/row-errors'
 import { cn } from '#lib/utils'
 
 /** One line of the steps list: guides, a state, the content and a short fact. */
@@ -49,15 +50,7 @@ export function TaskStepRow({
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5 md:py-1.25">
         {children}
-        {errors.map((message) => (
-          <p
-            key={message}
-            role="alert"
-            className="py-0.5 font-mono text-xs leading-4.5 text-destructive"
-          >
-            {message}
-          </p>
-        ))}
+        <RowErrors messages={errors} />
       </div>
       {side != null && (
         <div className="ml-3 flex h-10 shrink-0 items-center gap-2 font-mono text-xs leading-4 text-muted-foreground md:h-7.5">

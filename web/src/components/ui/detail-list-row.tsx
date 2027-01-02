@@ -2,6 +2,7 @@ import { Button } from '@fohte/ui/button'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { RowErrors } from '#components/ui/row-errors'
 import { cn } from '#lib/utils'
 
 // Above content that is positioned itself, as a markdown body is. What stays
@@ -137,15 +138,7 @@ export function DetailListRow({
             {action.label}
           </Button>
         )}
-        {errors.map((message) => (
-          <p
-            key={message}
-            role="alert"
-            className="py-0.5 font-mono text-xs leading-4.5 text-destructive"
-          >
-            {message}
-          </p>
-        ))}
+        <RowErrors messages={errors} />
       </div>
       {menu != null && <div className="relative z-10 flex">{menu}</div>}
     </div>

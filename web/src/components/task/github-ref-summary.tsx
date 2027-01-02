@@ -1,13 +1,8 @@
 import { CircleDot, GitPullRequest } from 'lucide-react'
 
 import type { GithubLink } from '#hooks/use-github-link'
+import { GITHUB_STATE_COLORS } from '#lib/github-state-colors'
 import { cn } from '#lib/utils'
-
-const STATE_COLORS: Record<GithubLink['state'], string> = {
-  open: 'text-github-open',
-  closed: 'text-github-closed',
-  merged: 'text-github-merged',
-}
 
 export interface GithubRef {
   kind: GithubLink['kind']
@@ -32,7 +27,7 @@ export function GithubRefSummary({
 
   return (
     <>
-      <Icon className={cn('size-3.5 shrink-0', STATE_COLORS[state])} />
+      <Icon className={cn('size-3.5 shrink-0', GITHUB_STATE_COLORS[state])} />
       <span className={cn('shrink-0 text-muted-foreground', refClassName)}>
         {owner}/{repo}#{number}
       </span>

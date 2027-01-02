@@ -1,15 +1,14 @@
 import { Button } from '@fohte/ui/button'
 import { Link } from '@tanstack/react-router'
-import { ResultAsync } from 'neverthrow'
 import { useState } from 'react'
 
 import { ChecklistItemGithubLinkDialog } from '#components/task/checklist-item-github-link-dialog'
 import { GithubKindIcon } from '#components/task/github-kind-icon'
+import { SubtaskStateIcon } from '#components/task/subtask-state-icon'
 import { createChecklistItemActions } from '#components/task/task-checklist-item-actions'
 import { ChecklistItemComposer } from '#components/task/task-checklist-item-composer'
 import { ChecklistItemNote } from '#components/task/task-checklist-item-note'
 import { TaskStepRow } from '#components/task/task-step-row'
-import { SubtaskStateIcon } from '#components/task/task-subtask-step-row'
 import { ActionsMenu } from '#components/ui/actions-menu'
 import { Checkbox } from '#components/ui/checkbox'
 import { DeleteConfirmDialog } from '#components/ui/delete-confirm-dialog'
@@ -27,6 +26,8 @@ import {
 } from '#hooks/use-task-checklists'
 import type { Task } from '#hooks/use-tasks'
 import { renderChecklistItemMarkdown } from '#lib/checklist-item-markdown'
+import { GITHUB_STATE_COLORS } from '#lib/github-state-colors'
+import { isSaved } from '#lib/is-saved'
 import { countChecklistLeaves } from '#lib/task-checklist-tree'
 import { cn } from '#lib/utils'
 
@@ -54,12 +55,6 @@ export interface ChecklistItemList {
         editingNoteItemId?: string
       }
     | undefined
-}
-
-const STATE_COLORS = {
-  open: 'text-github-open',
-  closed: 'text-github-closed',
-  merged: 'text-github-merged',
 }
 
 // The rows of the items under one parent, followed by the field for a new one.
@@ -209,12 +204,8 @@ function ChecklistItemRow({
 
   const saveContent = async (content: string) => {
     if (content === '' || content === item.content) return true
-    return ResultAsync.fromPromise(
+    return isSaved(
       updateItem.mutateAsync({ itemId: item.id, input: { content } }),
-      (error) => error,
-    ).match(
-      () => true,
-      () => false,
     )
   }
 
@@ -233,7 +224,7 @@ function ChecklistItemRow({
         label={item.content}
         depth={depth}
         iconClassName={
-          githubLink != null ? STATE_COLORS[githubLink.state] : undefined
+          githubLink != null ? GITHUB_STATE_COLORS[githubLink.state] : undefined
         }
         leading={
           githubLink != null ? (
@@ -278,7 +269,7 @@ function ChecklistItemRow({
                   rel="noopener noreferrer"
                   className={cn(
                     'flex items-center self-stretch',
-                    STATE_COLORS[githubLink.state],
+                    GITHUB_STATE_COLORS[githubLink.state],
                   )}
                 >
                   {githubLink.repo}#{githubLink.number}

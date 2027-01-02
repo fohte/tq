@@ -1,8 +1,7 @@
-import { ResultAsync } from 'neverthrow'
-
 import { TaskStepRow } from '#components/task/task-step-row'
 import { InlineNameInput } from '#components/ui/inline-name-input'
 import { useCreateTaskChecklistItem } from '#hooks/use-task-checklists'
+import { isSaved } from '#lib/is-saved'
 
 export function ChecklistItemComposer({
   taskId,
@@ -21,7 +20,7 @@ export function ChecklistItemComposer({
 
   const save = async (content: string) => {
     if (content === '') return true
-    return ResultAsync.fromPromise(
+    return isSaved(
       createItem.mutateAsync({
         checklistId,
         input: {
@@ -29,10 +28,6 @@ export function ChecklistItemComposer({
           ...(parentItemId == null ? {} : { parentItemId }),
         },
       }),
-      (error) => error,
-    ).match(
-      () => true,
-      () => false,
     )
   }
 

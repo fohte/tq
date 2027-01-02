@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { RowErrors } from '#components/ui/row-errors'
 import { cn } from '#lib/utils'
 
 /**
@@ -78,15 +79,7 @@ export function TaskStepGroup({
               </div>
             )}
           </div>
-          {errors.map((message) => (
-            <p
-              key={message}
-              role="alert"
-              className="py-0.5 font-mono text-xs leading-4.5 text-destructive"
-            >
-              {message}
-            </p>
-          ))}
+          <RowErrors messages={errors} />
         </div>
       )}
       <div className="min-w-0 flex-1">{children}</div>
