@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { page } from '@vitest/browser/context'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -592,14 +592,17 @@ describe('TaskWaitingList', () => {
       screen.getByRole('textbox', { name: 'Wait description' }),
       'Budget sign-off',
     )
+    fireEvent.change(screen.getByLabelText('Follow-up date'), {
+      target: { value: '2099-11-02' },
+    })
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitForNoDialog()
 
-    const request = {
+    const request = (followUpDate: string) => ({
       method: 'PATCH',
       path: waitPath(standaloneWait.id),
-      body: { body: 'Budget sign-off', followUpDate: '2099-10-13' },
-    }
+      body: { body: 'Budget sign-off', followUpDate },
+    })
     const readActual = () => ({
       opened,
       emptied,
@@ -618,7 +621,7 @@ describe('TaskWaitingList', () => {
       emptied: true,
       failed: ['API request failed: 500'],
       reopened: [],
-      sent: [request, request],
+      sent: [request('2099-10-13'), request('2099-11-02')],
     })
   })
 

@@ -139,6 +139,27 @@ export const FollowUpOverdue: Story = {
   },
 }
 
+export const AwaitingBlockerReply: Story = {
+  name: 'offers to resolve the reply wait on an open blocker',
+  args: {
+    task: makeWaitingTask({
+      waits: [
+        makeTaskWait({
+          id: 'wait-blocker',
+          githubLinkId: 'github-blocker-1',
+          body: 'Wait for the maintainer to answer',
+        }),
+      ],
+      githubBlockers: [
+        makeGithubBlocker({
+          number: 77,
+          title: 'Add a redirect parameter to the session API',
+        }),
+      ],
+    }),
+  },
+}
+
 export const Resolved: Story = {
   name: 'asks to acknowledge the resolved waits',
   args: {
