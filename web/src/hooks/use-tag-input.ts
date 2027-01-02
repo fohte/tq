@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { type LabelFilter, useLabelsForContext } from '#hooks/use-labels'
+import { isImeKeyEvent } from '#lib/keybindings'
 import { buildLabelTree, flattenLabelTree } from '#lib/tag-tree'
 
 /** The tag name being typed, its suggestions, and the keys that pick one. */
@@ -73,7 +74,7 @@ export function useTagInput({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return
+    if (isImeKeyEvent(e.nativeEvent)) return
 
     switch (e.key) {
       case 'ArrowDown':

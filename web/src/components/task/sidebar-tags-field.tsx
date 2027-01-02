@@ -9,6 +9,7 @@ import { SidebarButton } from '#components/ui/sidebar-button'
 import { SidebarInput } from '#components/ui/sidebar-input'
 import { useTagInput } from '#hooks/use-tag-input'
 import { useUpdateTask } from '#hooks/use-tasks'
+import { isImeKeyEvent } from '#lib/keybindings'
 import { tagFilterSearch } from '#lib/tasks-query'
 
 export function SidebarTagsField({
@@ -59,7 +60,7 @@ export function SidebarTagsField({
             if (e.key !== 'Escape') return
             // Escape ends tag editing only, never the screen around it.
             e.stopPropagation()
-            if (!e.nativeEvent.isComposing) tagInput.close()
+            if (!isImeKeyEvent(e.nativeEvent)) tagInput.close()
           }}
         >
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">

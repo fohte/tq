@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -98,6 +98,26 @@ describe('SidebarTagsField', () => {
     ])
   })
 
+  // Safari reports the key that ends an IME composition as 229.
+  it.each(['Enter', 'Escape'])(
+    'keeps the typed tag on the %s that ends an IME composition',
+    async (key) => {
+      const mutate = mockMutate()
+      const user = userEvent.setup()
+      renderEditingTags([])
+      const input = screen.getByRole('textbox', { name: 'Tag name' })
+      await user.type(input, 'new')
+
+      fireEvent.keyDown(input, { key, keyCode: 229 })
+
+      expect(typedTagOutcome(mutate.mock.calls)).toEqual({
+        closed: false,
+        saves: [],
+        typed: true,
+      })
+    },
+  )
+
   it('ends editing on Escape without saving the typed text', async () => {
     const mutate = mockMutate()
     const user = userEvent.setup()
@@ -117,4 +137,11 @@ describe('SidebarTagsField', () => {
 
 function editingOutcome(saves: unknown[]) {
   return { closed: screen.queryByText('closed') != null, saves }
+}
+
+function typedTagOutcome(saves: unknown[]) {
+  return {
+    ...editingOutcome(saves),
+    typed: screen.queryByDisplayValue('new') != null,
+  }
 }

@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, userEvent as browserUserEvent } from 'vitest/browser'
@@ -224,6 +231,29 @@ describe('TaskSidebar', () => {
       addable: ['UnsetField'],
     })
   })
+
+  // Safari reports the key that ends an IME composition as 229.
+  it.each(['Enter', 'Escape'])(
+    'leaves a date input as it is on the %s that ends an IME composition',
+    async (key) => {
+      const user = userEvent.setup()
+      await renderSidebar(emptyTask)
+      await user.click(screen.getByRole('button', { name: 'Set due' }))
+      // "None" closes the row at once when Enter gets through.
+      await user.keyboard('{ArrowUp}')
+
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Due date' }), {
+        key,
+        keyCode: 229,
+      })
+
+      expect(layoutAndSaves()).toEqual({
+        rows: ['status', 'plan', 'due', 'priority', 'context'],
+        addable: emptyLayout.addable.filter((name) => name !== 'due'),
+        saves: [],
+      })
+    },
+  )
 
   it('saves the value chosen in a row added from the add line', async () => {
     mutateAsync.mockResolvedValue(emptyTask)

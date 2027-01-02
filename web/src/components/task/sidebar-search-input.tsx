@@ -2,6 +2,7 @@ import { Popover, PopoverContent } from '@fohte/ui/popover'
 import { type ReactNode, useRef, useState } from 'react'
 
 import { SidebarInput } from '#components/ui/sidebar-input'
+import { isImeKeyEvent } from '#lib/keybindings'
 import { cn } from '#lib/utils'
 
 /**
@@ -40,7 +41,7 @@ export function SidebarSearchInput({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Escape closes only this input, never the screen around it.
     if (e.key === 'Escape') e.stopPropagation()
-    if (e.nativeEvent.isComposing) return
+    if (isImeKeyEvent(e.nativeEvent)) return
 
     switch (e.key) {
       case 'ArrowDown':
