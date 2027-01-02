@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -120,7 +121,6 @@ function done() {
   return screen.getByRole('button', { name: 'done' })
 }
 
-// The save state and the title field as shown.
 function shown() {
   return {
     editing: isEditing(),
@@ -267,14 +267,54 @@ describe('editing the title and description', () => {
   }, 30_000)
 
   it('ignores the Enter and Escape of an IME composition', async () => {
-    const { user } = await renderDetail()
+    const { user, container } = await renderDetail()
+    await editor(container)
     await user.click(pencil())
 
     fireEvent.keyDown(titleInput(), { key: 'Enter', isComposing: true })
     fireEvent.keyDown(titleInput(), { key: 'Escape', isComposing: true })
+    // Lets a finish that should not have started run to its end.
+    await act(async () => {})
 
-    expect(titleInput()).toHaveFocus()
-  })
+    const read = () => ({
+      editing: isEditing(),
+      focused: document.activeElement === titleInput(),
+    })
+    expect(read()).toEqual({ editing: true, focused: true })
+  }, 30_000)
+
+  it('closes only the code block language list with Escape', async () => {
+    const { user, container } = await renderDetail({
+      shownTask: { ...task, description: '```\nsample code\n```' },
+    })
+    await editor(container)
+    await user.click(pencil())
+    const button = await waitFor(
+      () =>
+        assertDefined(
+          container.querySelector<HTMLElement>('.language-button'),
+          'the code block renders its language button',
+        ),
+      { timeout: 10_000 },
+    )
+    const search = () =>
+      container.querySelector<HTMLElement>('.language-picker input')
+    await user.click(button)
+    await waitFor(() => {
+      expect(search()).toHaveFocus()
+    })
+
+    await user.keyboard('{Escape}')
+    await act(async () => {})
+
+    const read = () => ({
+      expanded: button.getAttribute('data-expanded'),
+      editing: isEditing(),
+    })
+    await waitFor(() => {
+      expect(read()).toEqual({ expanded: 'false', editing: true })
+    })
+  }, 30_000)
 
   it('closes only the editor menu with the first Escape', async () => {
     const { user, container } = await renderDetail({
@@ -424,8 +464,6 @@ describe('editing the title and description', () => {
       )
 
       await waitFor(() => {
-        // The hidden overview panel keeps the description out of the roles,
-        // but the title and the bar above the tabs stay.
         expect(shown()).toEqual(expected)
       })
       expect(mutateAsync.mock.calls).toEqual([
@@ -441,10 +479,14 @@ describe('editing the title and description', () => {
 
     unmount()
 
-    await waitFor(() => {
-      expect(mutateAsync.mock.calls).toEqual([
-        [{ id: task.id, input: { title: 'Sample title edited' } }],
-      ])
-    })
+    // Shorter than the debounce, so only the save on leaving can pass.
+    await waitFor(
+      () => {
+        expect(mutateAsync.mock.calls).toEqual([
+          [{ id: task.id, input: { title: 'Sample title edited' } }],
+        ])
+      },
+      { timeout: 300 },
+    )
   })
 })
