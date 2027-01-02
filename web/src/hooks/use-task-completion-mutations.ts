@@ -1,4 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { useState } from 'react'
 
 import {
   assertTaskCompletionOk,
@@ -10,10 +15,43 @@ import type { Task, TaskDetail } from '#hooks/use-task-queries'
 import { taskKeys } from '#hooks/use-task-queries'
 import { api } from '#lib/api'
 
+// Shared by both mutations that change a task's status. Kept in the cache, so
+// that a dropped success can't bring an older failure back.
+const statusMutationOptions = {
+  mutationKey: ['task-status'],
+  gcTime: Infinity,
+}
+
+/**
+ * Whether the last status change of the task failed, wherever it was started
+ * from. Changes older than the caller's mount are ignored.
+ */
+export function useStatusSaveFailed(taskId: string) {
+  const [mountedAt] = useState(() => Date.now())
+  const statuses = useMutationState({
+    filters: {
+      mutationKey: statusMutationOptions.mutationKey,
+      predicate: ({ state }) => {
+        const input: unknown = state.variables
+        return (
+          state.submittedAt >= mountedAt &&
+          typeof input === 'object' &&
+          input != null &&
+          'id' in input &&
+          input.id === taskId
+        )
+      },
+    },
+    select: (mutation) => mutation.state.status,
+  })
+  return statuses.at(-1) === 'error'
+}
+
 export function useUpdateTaskStatus() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    ...statusMutationOptions,
     mutationFn: async ({
       id,
       status,
@@ -116,6 +154,7 @@ export function useCompleteTask() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    ...statusMutationOptions,
     mutationFn: async ({
       id,
       statusReason,

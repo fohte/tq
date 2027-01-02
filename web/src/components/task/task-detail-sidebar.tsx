@@ -29,6 +29,7 @@ import { SidebarSelectTrigger } from '#components/ui/sidebar-select-trigger'
 import { useAfterPress } from '#hooks/use-after-press'
 import { useFieldSaves } from '#hooks/use-field-saves'
 import { useProjectFields } from '#hooks/use-project-fields'
+import { useStatusSaveFailed } from '#hooks/use-task-completion-mutations'
 import type { TaskDetail } from '#hooks/use-tasks'
 import { useUpdateTask } from '#hooks/use-tasks'
 import { selectValueHandler } from '#lib/form-utils'
@@ -61,6 +62,7 @@ export function TaskSidebar({
   const [openField, setOpenField] = useState(defaultOpenField)
   const saves = useFieldSaves(defaultFailedFields)
   const afterPress = useAfterPress()
+  const statusFailed = useStatusSaveFailed(task.id)
   const projectFields = useProjectFields(task.projectId ?? '', {
     enabled: task.projectId != null,
   })
@@ -131,13 +133,11 @@ export function TaskSidebar({
         status={task.status}
         statusReason={task.statusReason}
         defaultOpen={defaultOpenField === 'status'}
-        failure={failureOf('status', 'status')}
-        onChange={() => {
-          saves.clear('status')
-        }}
-        onError={() => {
-          saves.fail('status')
-        }}
+        failure={
+          statusFailed || saves.failed.has('status')
+            ? 'Could not change status.'
+            : undefined
+        }
       />
       <SidebarPlanField
         taskId={task.id}
@@ -256,8 +256,6 @@ function SidebarStatusField({
   statusReason,
   defaultOpen,
   failure,
-  onChange,
-  onError,
 }: {
   taskId: string
   taskNumber: number
@@ -265,15 +263,12 @@ function SidebarStatusField({
   statusReason: TaskDetail['statusReason']
   defaultOpen: boolean
   failure: string | undefined
-  onChange: () => void
-  onError: () => void
 }) {
   const { handleValueChange, duplicatePicker } = useHandleStatusChange(
     taskId,
     taskNumber,
     status,
     statusReason,
-    onError,
   )
   const value = status === 'completed' ? (statusReason ?? 'completed') : 'todo'
 
@@ -281,13 +276,12 @@ function SidebarStatusField({
     <SidebarField label="status" failure={failure}>
       <Select
         value={value}
-        onValueChange={selectValueHandler(
-          (next) => {
-            onChange()
-            handleValueChange(next)
-          },
-          ['todo', 'completed', 'not_planned', 'duplicate'],
-        )}
+        onValueChange={selectValueHandler(handleValueChange, [
+          'todo',
+          'completed',
+          'not_planned',
+          'duplicate',
+        ])}
         defaultOpen={defaultOpen}
       >
         <SidebarSelectTrigger>
