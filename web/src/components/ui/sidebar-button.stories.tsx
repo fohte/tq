@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Pencil, X } from 'lucide-react'
+import { Check, Pencil, X } from 'lucide-react'
 
 import { SidebarButton } from '#components/ui/sidebar-button'
 
@@ -32,6 +32,15 @@ export const Corner: Story = {
     look: 'corner',
     'aria-label': 'Edit tags',
     children: <Pencil className="size-3.5" />,
+  },
+}
+
+export const Done: Story = {
+  name: 'the ✓ that ends tag editing',
+  args: {
+    look: 'done',
+    'aria-label': 'Finish editing tags',
+    children: <Check className="size-3.5" />,
   },
 }
 

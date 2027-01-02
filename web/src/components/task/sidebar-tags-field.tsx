@@ -98,7 +98,7 @@ export function SidebarTagsField({
             />
           </span>
           <SidebarButton
-            look="corner"
+            look="done"
             aria-label="Finish editing tags"
             onClick={tagInput.close}
           >
