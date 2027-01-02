@@ -358,6 +358,13 @@
   font: inherit;
 }
 
+/* A reference chip opens its card on hover, so it stays above a link stretched
+   over the row. */
+[data-markdown-flow] .inline-reference-chip {
+  position: relative;
+  z-index: 10;
+}
+
 [data-markdown-flow='inline'] .milkdown-wrapper,
 [data-markdown-flow='inline'] [data-milkdown-root],
 [data-markdown-flow='inline'] .milkdown-wrapper .milkdown,

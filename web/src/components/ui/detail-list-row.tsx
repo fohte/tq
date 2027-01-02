@@ -4,7 +4,9 @@ import type { ReactNode } from 'react'
 
 import { cn } from '#lib/utils'
 
-const ROW_LINK_CLASS_NAME = 'block after:absolute after:inset-0'
+// Above content that is positioned itself, as a markdown body is. What stays
+// pressable inside the row needs a higher z-index.
+const ROW_LINK_CLASS_NAME = 'block after:absolute after:inset-0 after:z-1'
 
 const ICON_TONES = {
   open: 'text-github-open',

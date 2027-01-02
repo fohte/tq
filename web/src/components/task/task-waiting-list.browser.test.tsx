@@ -17,6 +17,7 @@ import {
   renderTaskLinks,
   taskId,
 } from '#components/task/task-links-test-fixtures'
+import { makeTaskPreview } from '#components/task/task-preview-test-fixtures'
 import {
   makeTaskDetail,
   makeTaskWithDescription,
@@ -186,6 +187,22 @@ async function waitForNoDialog() {
   })
 }
 
+/** The element that a press in the middle of `text` lands on. */
+function hitTest(container: HTMLElement, text: string) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+    const start = node.textContent?.indexOf(text) ?? -1
+    if (start === -1) continue
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, start + text.length)
+    node.parentElement?.scrollIntoView({ block: 'center' })
+    const { x, y, width, height } = range.getBoundingClientRect()
+    return document.elementFromPoint(x + width / 2, y + height / 2)
+  }
+  return null
+}
+
 beforeAll(async () => {
   await import('#components/ui/markdown-editor-crepe')
 }, 20_000)
@@ -288,6 +305,51 @@ describe('TaskWaitingList', () => {
       { href: `/tasks/${taskBlocker.id}`, title: 'Write the outline' },
     ])
   })
+
+  it.each([
+    { shape: 'a single paragraph', ending: '' },
+    { shape: 'several paragraphs', ending: '\n\nThen tag the release' },
+  ])(
+    'opens the pull request from the text of a wait body in $shape, leaving its links and task references pressable',
+    async ({ ending }) => {
+      const fieldsUrl = 'https://example.com/fields'
+      await renderTaskLinks(
+        replyTask({
+          ...replyWait,
+          body: `Confirm the [field names](${fieldsUrl}) of tq-101${ending}`,
+        }),
+        {
+          responses: {
+            'GET /api/tasks/preview': {
+              '101': makeTaskPreview({
+                id: 'task-mentioned',
+                number: 101,
+                title: 'Collect samples',
+              }),
+            },
+          },
+        },
+      )
+      const row = findRow(REPLY_ROW)
+      await within(row).findByText('Collect samples')
+
+      const hrefAt = (text: string) =>
+        hitTest(row, text)?.closest('a')?.getAttribute('href') ?? null
+      const readActual = () => ({
+        text: hrefAt('Confirm'),
+        link: hrefAt('field names'),
+        referenceHitsItsChip:
+          hitTest(row, 'Collect samples')?.closest('.inline-reference-chip') !=
+          null,
+      })
+
+      expect(readActual()).toEqual({
+        text: pullRequest.url,
+        link: fieldsUrl,
+        referenceHitsItsChip: true,
+      })
+    },
+  )
 
   it.each([
     {
