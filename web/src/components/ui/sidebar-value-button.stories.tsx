@@ -33,3 +33,11 @@ export const LongValue: Story = {
     children: '#112 Rework the sign-in flow for the mobile app',
   },
 }
+
+export const Expanded: Story = {
+  name: 'the button keeps its underline while its popup is open',
+  args: {
+    children: 'every Monday',
+    expanded: true,
+  },
+}

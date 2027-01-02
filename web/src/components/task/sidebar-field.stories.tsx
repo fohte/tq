@@ -44,3 +44,18 @@ export const Failed: Story = {
     failure: 'Could not change due.',
   },
 }
+
+export const AlignedTop: Story = {
+  name: 'the label stays beside the first line of a value with several lines',
+  args: {
+    label: 'time',
+    alignTop: true,
+    children: (
+      <>
+        <span>Nov 25 09:00–10:30</span>
+        <span>Nov 26 13:00–13:45</span>
+        <span>Nov 27 10:00–11:00</span>
+      </>
+    ),
+  },
+}
