@@ -258,7 +258,8 @@ export function TaskMainContent({
             details
           </h2>
           <div className="md:max-w-100">
-            <TaskSidebar task={task} />
+            {/* Open rows and failed saves belong to one task. */}
+            <TaskSidebar key={task.id} task={task} />
             <TaskDetailDates
               createdAt={task.createdAt}
               updatedAt={task.updatedAt}
