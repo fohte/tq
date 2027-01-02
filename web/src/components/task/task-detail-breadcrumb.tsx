@@ -15,15 +15,15 @@ export function TaskDetailBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex min-w-0 flex-1 items-baseline gap-2.5 md:gap-2"
+      className="flex min-w-0 flex-1 items-baseline gap-2.5"
     >
-      <Link to="/tasks" className="hover:text-foreground max-md:hidden">
-        tasks
-      </Link>
-      <span className="max-md:hidden">/</span>
-      <span className="shrink-0 md:text-muted-foreground-strong">
-        #{number}
-      </span>
+      <div className="flex shrink-0 items-baseline gap-1.75">
+        <Link to="/tasks" className="hover:text-foreground max-md:hidden">
+          tasks
+        </Link>
+        <span className="max-md:hidden">/</span>
+        <span className="md:text-muted-foreground-strong">#{number}</span>
+      </div>
       {title != null && (
         <span
           className={cn(
