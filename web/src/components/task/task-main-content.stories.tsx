@@ -17,6 +17,7 @@ import {
   makeTaskDetail,
   makeTaskWithDescription,
 } from '#components/task/task-row-test-fixtures'
+import { makeTaskWait } from '#components/task/task-wait-test-fixtures'
 import type { AgentSession } from '#hooks/use-agent-sessions'
 import type { ProjectDetail } from '#hooks/use-projects'
 import { ALL_PROJECTS_FILTER, projectKeys } from '#hooks/use-projects'
@@ -366,6 +367,8 @@ const tabbedTask = makeTaskDetail({
   childCompletionCount: { completed: 1, total: 2 },
   commentCount: 3,
   githubLinks: [makeGithubLink()],
+  waits: [makeTaskWait({ body: 'Wait for the design review' })],
+  waiting: [{ type: 'wait', id: makeTaskWait().id }],
   pages: samplePages,
   blocking: [
     makeTaskWithDescription({
